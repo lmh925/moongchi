@@ -1,0 +1,11 @@
+Vertical 9:16 mobile game home screen, full screen, for an original cozy puppy-raising game.
+
+Scene: a cozy corner of a puppy's home in warm late-afternoon light. A large window with soft curtains, a woven dog bed with a cushion, a small food bowl, a round rug in the center, a potted plant, a low wooden shelf with a few toys, a wall clock, and a few collectible decorations that make the room feel personally decorated. A Welsh Corgi puppy sits on the rug with its head tilted, looking happily at the player, tail wagging; a tiny thought bubble with a bone icon floats above its head. The puppy is the clear focal point and fills about a quarter of the screen height.
+
+UI (minimal, so the player can focus on the puppy and the room): only a small coin counter with a bone-coin icon and a small round menu button with one notification dot in the top-right corner, and one round paw-print button at the bottom center. No other permanent buttons, gauges or text. The UI is drawn in the same art style as the scene.
+
+Quality goals: an extremely cute, lovable puppy that players instantly want to care for; accurate Welsh Corgi traits with a distinctive silhouette; a design attractive enough to become plush toys and stickers; a natural, warm facial expression; beautiful color harmony and composition; polished commercial mobile game quality; character, furniture, background and UI clearly made in one unified art style.
+
+Art style: simple, charming hand-drawn illustration. Clean, confident hand-drawn lines in a consistent warm brown, flat color fills with at most one soft shadow tone, airy composition with breathing room, simplified iconic shapes that read instantly on a phone. Expressions are clear and lively through the eyes, mouth, eyebrows, ears and posture. Light, friendly palette.
+
+Avoid generic AI-illustration tells: inconsistent line weight, melted or extra toes, muddy gradients without a light source, random sparkles, garbled text, a background drawn in a different style from the character.

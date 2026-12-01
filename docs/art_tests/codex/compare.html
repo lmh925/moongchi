@@ -1,0 +1,66 @@
+<title>멍뭉고치 스타일 비교</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday decision page, warm and calm
+   IDEA a gallery wall of four candidate game screens hung side by side
+   PICTURE the four full game screens at phone proportion, then the four breed sheets
+   COLOUR warm cream ground, cocoa ink, one honey accent for labels
+   TYPE Jua + system sans
+   LAYOUT laptop: 4 screens in a row; 720px: 2x2; phone: 2x2 small, sheets stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fbf5ec,#1c1512);--ink:light-dark(#3a2a22,#f3e6da);--soft:light-dark(#76604f,#c7b2a2);--line:light-dark(#ead9c6,#3b2c25);--acc:light-dark(#c9731f,#f0a24e);--card:light-dark(#fff,#261d19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:24px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font-family:Jua,system-ui,sans-serif;font-weight:400;font-size:clamp(30px,5vw,44px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-family:Jua,system-ui,sans-serif;font-weight:400;font-size:26px;margin:36px 0 12px}
+.sub{color:var(--soft);margin:0 0 18px;max-width:70ch}
+.screens{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.sheets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%;height:auto}
+figcaption{padding:10px 12px 12px}
+figcaption b{font-family:Jua,system-ui,sans-serif;font-weight:400;font-size:20px;color:var(--acc);margin-right:6px}
+figcaption span{color:var(--soft);font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+th{font-family:Jua,system-ui,sans-serif;font-weight:400;font-size:18px}
+td:first-child{white-space:nowrap;font-weight:600}
+.note{color:var(--soft);font-size:14px;margin-top:14px}
+@media(max-width:900px){.screens{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.sheets{grid-template-columns:1fr}figcaption span{font-size:13px}}
+</style>
+
+<div class="wrap">
+  <h1>네 가지 스타일 비교</h1>
+  <p class="sub">같은 장면, 같은 UI, 같은 품질 목표로 그림체만 바꿔 Codex 내장 이미지 생성으로 만든 결과예요. 추천 없이 나란히 놓았어요.</p>
+
+  <div class="screens">
+    <figure><img src="A_screen.webp" alt="A안 전체 화면"><figcaption><b>A</b><span>간결하고 귀여운 손그림</span></figcaption></figure>
+    <figure><img src="B_screen.webp" alt="B안 전체 화면"><figcaption><b>B</b><span>따뜻한 동화풍 일러스트</span></figcaption></figure>
+    <figure><img src="C_screen.webp" alt="C안 전체 화면"><figcaption><b>C</b><span>현대적인 코지 픽셀</span></figcaption></figure>
+    <figure><img src="D_screen.webp" alt="D안 전체 화면"><figcaption><b>D</b><span>프리미엄 손그림 코지</span></figcaption></figure>
+  </div>
+
+  <h2>다섯 견종과 아기 모습</h2>
+  <div class="sheets">
+    <figure><img src="A_breeds.webp" alt="A안 견종 시트"><figcaption><b>A</b><span>간결하고 귀여운 손그림</span></figcaption></figure>
+    <figure><img src="B_breeds.webp" alt="B안 견종 시트"><figcaption><b>B</b><span>따뜻한 동화풍 일러스트</span></figcaption></figure>
+    <figure><img src="C_breeds.webp" alt="C안 견종 시트"><figcaption><b>C</b><span>현대적인 코지 픽셀</span></figcaption></figure>
+    <figure><img src="D_breeds.webp" alt="D안 견종 시트"><figcaption><b>D</b><span>프리미엄 손그림 코지</span></figcaption></figure>
+  </div>
+
+  <h2>제작 관점에서 본 점</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>안</th><th>강점</th><th>확인할 점</th></tr></thead>
+    <tbody>
+      <tr><td>A</td><td>굵은 외곽선과 평면 채색이라 작은 화면에서 가장 또렷해요. 배경 제거와 부품 분리가 쉬워요.</td><td>단순한 만큼 표정·털 표현의 폭이 좁아질 수 있어요.</td></tr>
+      <tr><td>B</td><td>털과 빛의 표현이 가장 풍부하고 감성적이에요.</td><td>붓 질감 때문에 부품 분리와 투명 처리가 가장 어렵고, 장마다 질감을 맞추는 관리가 필요해요.</td></tr>
+      <tr><td>C</td><td>견종 실루엣이 또렷하고 파일이 가벼워요. 진짜 도트로 정리하면 움직임은 지금까지 만든 방식을 그대로 써요.</td><td>생성 결과는 '도트풍'이라 진짜 도트로 정리하는 단계가 꼭 필요해요. 배경도 마찬가지예요.</td></tr>
+      <tr><td>D</td><td>깔끔한 외곽선과 절제된 명암이라 부품 분리가 쉽고, 표정이 풍부해요.</td><td>A와 비슷해 보일 수 있어서 우리만의 개성을 정해 두어야 해요.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">스타일을 고르시면 13개 기준 평가와 움직임 시험을 그 스타일로 이어서 해요. 이 그림들은 시험용이고, 아직 게임 화면에는 넣지 않았어요.</p>
+</div>

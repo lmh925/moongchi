@@ -1,0 +1,13 @@
+Character comparison sheet for an original cozy puppy-raising mobile game: five puppy characters in one row, all in the same art style and at the same scale, three-quarter view facing right, each standing and smiling at the viewer. Each breed must have its own body proportions, face, muzzle, fur, ears, tail and a silhouette that is recognizable even as a solid shape:
+1) Welsh Corgi — long low loaf-shaped body, very short legs, big upright triangle ears, fox-like muzzle, fluffy rear with a tiny tail, white blaze and white socks.
+2) Shiba Inu — compact square body, small thick triangle ears, tail curled over the back, cream cheeks and chest, confident fox-like face.
+3) Maltese — tiny body under long silky white hair, round dark eyes and nose, long hair-covered drop ears, a small bow on the topknot.
+4) Toy Poodle — springy curly apricot fur in rounded puffs, long elegant legs, round curly ears, rounded muzzle.
+5) Chihuahua — tiny body, apple-domed head, enormous ears, big round eyes, short smooth fawn coat, thin tail.
+Under each adult, show the same individual as a baby puppy sitting: rounder, bigger head, shorter legs, softer ears, clearly the same dog. Plain warm cream background, evenly spaced, no text.
+
+Quality goals: extremely cute, lovable puppies that players instantly want to care for; breed-accurate traits and distinctive silhouettes; designs attractive enough to become plush toys and stickers; natural, warm facial expressions; beautiful color harmony; polished commercial mobile game quality; all ten figures clearly in one unified art style.
+
+Art style: an original premium hand-drawn cozy style. Simple but carefully designed shapes with appealing rounded silhouettes; restrained outlines in a soft warm color, slightly thicker on the outer silhouette and thinner inside; restrained cel shading with one shadow tone and one light tone; a warm, refined palette; breed-specific face and body shapes rather than a generic mascot; rich emotion through eyes, eyebrows, ears, tail and posture; clearly readable parts (head, ears, body, legs, tail) suited to 2D animation. No heavy watercolor texture and no complex strand-by-strand fur.
+
+Avoid generic AI-illustration tells: inconsistent line weight, melted or extra toes, muddy gradients without a light source, random sparkles, garbled text, breeds that look like the same body with different colors.
