@@ -1,0 +1,62 @@
+{
+ "cell": [
+  64,
+  64
+ ],
+ "ground": 60,
+ "colors": 18,
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 4,
+   "fps": 4,
+   "loop": true
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 12,
+   "loop": true
+  },
+  "blink": {
+   "row": 2,
+   "frames": 1,
+   "fps": 8,
+   "loop": false
+  },
+  "happy": {
+   "row": 3,
+   "frames": 4,
+   "fps": 10,
+   "loop": true
+  },
+  "sit_down": {
+   "row": 4,
+   "frames": 3,
+   "fps": 8,
+   "loop": false
+  },
+  "sit_idle": {
+   "row": 5,
+   "frames": 4,
+   "fps": 4,
+   "loop": true
+  },
+  "lie_down": {
+   "row": 6,
+   "frames": 3,
+   "fps": 8,
+   "loop": false
+  },
+  "sleep": {
+   "row": 7,
+   "frames": 4,
+   "fps": 3,
+   "loop": true
+  }
+ },
+ "image": "corgi.png",
+ "facing": "right",
+ "display_scale": 2,
+ "note": "ground = y of the first empty row under the paws (sprite origin for placement). walk: 8 frames, paws planted 5 of 8 frames."
+}

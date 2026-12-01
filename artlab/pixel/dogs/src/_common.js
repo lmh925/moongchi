@@ -98,7 +98,7 @@ export function fromRig(base, opt) {
     name: base.name, label: base.label, size: base.size, ground: base.ground, palette: PAL, bones, parts,
     flags: { ...base.flags, hd: 'px' },
     px: {
-      view: { default: opt.view, ...(opt.views || {}) }, lw: opt.lw, anchors: opt.anchors, stamps: opt.stamps, patches: opt.patches,
+      view: { default: opt.view, ...(opt.views || {}) }, lw: opt.lw, anchors: { headO: ['head', ...bones.head.p], ...(opt.anchors || {}) }, stamps: opt.stamps, patches: opt.patches,
       frames: (U) => ({
         hero: { fps: 1, frames: [{}] },
         ...stdFrames(U, { sit, lie, crouch: sample('sit_down', 0.45) || {}, lieUp: opt.lieUp ? opt.lieUp(U) : null, ...(opt.anim ? opt.anim(U, { sit, lie }) : {}) }),

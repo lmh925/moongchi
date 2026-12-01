@@ -36,7 +36,7 @@
 //   walk    { dur 초/사이클, stride 사이클당 전진 px(게임 이동속도 = stride/dur), duty 접지 비율,
 //             lift 발 들기 px, bob 몸 상하 px, pitch 몸 끄덕 각도, head 머리 끄덕 px,
 //             knee 아랫다리 굽힘 각도(_lo 본), reach 앞발 중심 전방 오프셋 px }
-//   run     { 같은 키 + gait:'trot'|'bound' }
+//   run     { 같은 키 + gait:'trot'|'bound'(토끼뜀), headX 머리 전방 오프셋 px }
 //   happy   { hop 점프 높이 px, dur }
 //   sit     { body:{r,x,y}, chest:{r,y}, head:{r,x,y}, tail:{r,x,y}, frontDx 앞발 이동 px, dur }
 //   lie     { body:{r,x,y}, chest:{r,y}, head:{r,x,y}, tail:{r,x,y}, earDrop 귀 처짐 각도, dur }
@@ -127,15 +127,27 @@ function kit(bones, ground) {
   /** root 공간 기준 본 행렬 (root 자체는 제외). */
   const world = (id, P) => { let m = [1, 0, 0, 1, 0, 0]; const chain = []; for (let b = id; b && b !== 'root'; b = bones[b].parent) chain.unshift(b); for (const b of chain) m = mul(m, local(b, P)); return m; };
   const parentM = (id, P) => (bones[id].parent && bones[id].parent !== 'root' ? world(bones[id].parent, P) : [1, 0, 0, 1, 0, 0]);
-  /** 다리의 접지점(피벗 바로 아래 지면)을 target 에 놓는다. 어깨는 몸에 붙어 있고 다리가 늘거나 줄어든다. */
-  const plant = (P, leg, target, min = 0.55, max = 1.3, L0) => {
+  /**
+   * 다리의 접지점(윗마디 피벗 바로 아래, y=ground)을 target 에 놓는다. 어깨는 몸에 붙어 있고 다리가 늘거나 줄어든다.
+   * 아랫마디(<leg>_lo)가 있으면 그 마디를 bend(도, 발이 뒤로 접히는 방향) 만큼 굽히고, flat 비율만큼
+   * 윗마디 기울기를 상쇄해 발바닥이 지면과 거의 평행하게 유지된다. 접지점 위치는 굽힘과 무관하게 정확하다.
+   */
+  const plant = (P, leg, target, min = 0.55, max = 1.3, bend = 0, flat = 0.3) => {
     if (!bones[leg]) return;
-    const pm = parentM(leg, P), p = bones[leg].p, W = apply(pm, p), L = L0 || ground - p[1];
-    const d = [target[0] - W[0], target[1] - W[1]], len = Math.hypot(d[0], d[1]);
+    const pm = parentM(leg, P), p = bones[leg].p, W = apply(pm, p), lo = bones[leg + '_lo'];
     const rho = Math.atan2(pm[1], pm[0]), ps = Math.hypot(pm[0], pm[1]);
-    P[`${leg}.r`] = (Math.atan2(-d[0], d[1]) - rho) * DEG;
-    P[`${leg}.sy`] = clamp(len / L, min, max) / ps;
-    P[`${leg}.sx`] = 1 / ps;
+    const dw = [(target[0] - W[0]) / ps, (target[1] - W[1]) / ps], cr = Math.cos(-rho), sr = Math.sin(-rho);
+    const d = [dw[0] * cr - dw[1] * sr, dw[0] * sr + dw[1] * cr]; // 부모 좌표계 기준 목표 벡터
+    let v = [0, ground - p[1]], delta = 0;
+    if (lo) {
+      delta = (bend - (1 - flat) * Math.atan2(-d[0], d[1]) * DEG) / DEG;
+      const q = [p[0] - lo.p[0], ground - lo.p[1]], c = Math.cos(delta), n = Math.sin(delta);
+      v = [lo.p[0] - p[0] + q[0] * c - q[1] * n, lo.p[1] - p[1] + q[0] * n + q[1] * c];
+      P[`${leg}_lo.r`] = delta * DEG;
+    }
+    const sy = clamp(Math.sqrt(Math.max(1e-6, d[0] * d[0] + d[1] * d[1] - v[0] * v[0])) / v[1], min, max);
+    P[`${leg}.r`] = (Math.atan2(d[1], d[0]) - Math.atan2(sy * v[1], v[0])) * DEG;
+    P[`${leg}.sy`] = sy; P[`${leg}.sx`] = 1 / ps;
   };
   /** 본을 root 공간에 고정한다(자세별 대체 파츠용): 기본 자세 그림 + (dx,dy). */
   const pin = (P, id, dx = 0, dy = 0) => {
@@ -144,23 +156,8 @@ function kit(bones, ground) {
     P[`${id}.r`] = -Math.atan2(pm[1], pm[0]) * DEG; P[`${id}.x`] = q[0] - p[0]; P[`${id}.y`] = q[1] - p[1];
     P[`${id}.s`] = 1 / Math.hypot(pm[0], pm[1]);
   };
-  /**
-   * 2마디 다리용: 아랫마디(<leg>_lo)가 있으면 발목을 따로 풀어 발바닥이 지면과 거의 평행하게 유지된다.
-   * flat = 아랫마디가 윗마디 기울기를 따라가는 비율(0 = 항상 수직), bend = 추가 굽힘 각도(발이 뒤로 접힘).
-   */
-  const plant2 = (P, leg, target, min, max, bend = 0, flat = 0.3) => {
-    const lo = bones[leg + '_lo'];
-    if (!bones[leg]) return;
-    if (!lo) return plant(P, leg, target, min, max);
-    plant(P, leg, target, min, max);
-    const pm = parentM(leg, P), rho = Math.atan2(pm[1], pm[0]) * DEG;
-    const psi = ((P[`${leg}.r`] + rho) * flat + bend) / DEG, Llo = ground - lo.p[1], Lup = lo.p[1] - bones[leg].p[1];
-    plant(P, leg, [target[0] + Math.sin(psi) * Llo, target[1] - Math.cos(psi) * Llo], min, max, Lup);
-    P[`${leg}_lo.r`] = psi * DEG - (P[`${leg}.r`] + rho);
-    P[`${leg}_lo.sy`] = 1 / (P[`${leg}.sy`] * Math.hypot(pm[0], pm[1]));
-  };
   const paw = (leg) => [bones[leg].p[0], ground];
-  return { plant, plant2, pin, paw, world };
+  return { plant, pin, paw, world };
 }
 
 /** fn(u) → 포즈 를 n+1 번 샘플해 선형 키 트랙으로 굽는다. */
@@ -182,7 +179,7 @@ const DEF = {
   ears: { flop: 0.6, twitch: 12 },
   tail: { wag: 24, idle: 4, sway: 8, lift: -10, hip: 1.2 },
   walk: { dur: 0.64, stride: 56, duty: 0.64, lift: 7, bob: 1.6, pitch: 1.0, head: 1.6, knee: 22, reach: 2 },
-  run: { dur: 0.4, stride: 110, duty: 0.4, lift: 12, bob: 6, pitch: 3, head: 2, knee: 40, reach: 4, gait: 'trot' },
+  run: { dur: 0.4, stride: 110, duty: 0.4, lift: 12, bob: 6, pitch: 3, head: 2, knee: 40, reach: 4, headX: 2, gait: 'trot' },
   happy: { hop: 12, dur: 0.52 },
   sit: { body: { r: -18, x: 0, y: 22 }, chest: { r: 0 }, head: { r: 12, x: 0, y: 0 }, tail: { r: 0 }, frontDx: 0, dur: 0.7 },
   lie: { body: { r: 0, x: 0, y: 26 }, chest: { r: 0, y: 0 }, head: { r: 8, x: 4, y: 12 }, tail: { r: 0 }, earDrop: 8, dur: 0.95 },
@@ -205,7 +202,7 @@ export function standardAnims(userCfg) {
   if (!bones) throw new Error('standardAnims: cfg.bones is required');
   const K = kit(bones, G), fl = cfg.ears.flop;
   const SLEEPY = cfg.sleepy ? 'sleepy' : 'closed';
-  const plantAll = (P, legs = LEGS, min, max) => { for (const l of legs) K.plant(P, l, K.paw(l), min, max); return P; };
+  const plantAll = (P, legs = LEGS, min, max) => { for (const l of legs) K.plant(P, l, K.paw(l), min, max, 0, 1); return P; };
   const breathe = (u, k = 1, ph = 0) => ({ 'chest.sy': 1 + cfg.breath.amp * k * sin(u, ph), 'chest.sx': 1 + cfg.breath.amp * 0.5 * k * sin(u, ph), 'head.y': -cfg.breath.head * k * sin(u, ph + 0.08) });
 
   // ───────────── idle / overlays ─────────────
@@ -242,7 +239,7 @@ export function standardAnims(userCfg) {
       P['chest.y'] = W.bob * 0.4 * Math.cos(TAU * 2 * (u - low - 0.06));
       P['head.y'] = W.head * Math.cos(TAU * 2 * (u - low - 0.13));
       P['head.r'] = (isRun ? -4 : 0) + W.head * 0.8 * Math.cos(TAU * 2 * (u - low - 0.18));
-      if (isRun) P['head.x'] = 2;
+      if (W.headX) P['head.x'] = W.headX;
       const earA = (isRun ? 9 : 3.5) * fl + (isRun ? 3 : 1);
       P['earN.r'] = (isRun ? -8 * fl - 3 : 0) + earA * Math.cos(TAU * 2 * (u - low - 0.22));
       P['earF.r'] = (isRun ? -8 * fl - 3 : 0) + earA * Math.cos(TAU * 2 * (u - low - 0.27));
@@ -259,12 +256,12 @@ export function standardAnims(userCfg) {
           x = cx - a + 2 * a * E.io(s); y = G - W.lift * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.85)), 1.2);
           bend = W.knee * Math.sin(Math.PI * Math.pow(s, 0.75));
         }
-        K.plant2(P, leg, [x, y], 0.5, isRun ? 1.12 : 1.06, front ? bend : bend * 0.8);
+        K.plant(P, leg, [x, y], 0.5, isRun ? 1.12 : 1.06, front ? bend : bend * 0.8, 0.3);
       }
       return P;
     };
     const ev = LEGS.map((l) => [phases[l], 'step']).sort((p, q) => p[0] - q[0]);
-    return { dur: W.dur, loop: true, stride: W.stride, speed: +(W.stride / W.dur).toFixed(1), tracks: bake(fn, isRun ? 20 : 32, true), events: ev, ...(isRun ? { flags: { mouth: [[0, 'open']] } } : {}) };
+    return { dur: W.dur, loop: true, stride: W.stride, speed: +(W.stride / W.dur).toFixed(1), tracks: bake(fn, isRun ? 24 : 40, true), events: ev, ...(isRun ? { flags: { mouth: [[0, 'open']] } } : {}) };
   }
   const walk = gaitClip(cfg.walk, GAITS.walk, false);
   const run = gaitClip(cfg.run, GAITS[cfg.run.gait] || GAITS.trot, true);
@@ -290,14 +287,16 @@ export function standardAnims(userCfg) {
   };
 
   // ───────────── sit ─────────────
-  const SIT = flat({ body: cfg.sit.body, chest: cfg.sit.chest, head: cfg.sit.head, tail: cfg.sit.tail });
+  const SIT_BASE = flat({ body: cfg.sit.body, chest: cfg.sit.chest, head: cfg.sit.head, tail: cfg.sit.tail });
   const FRONT = ['legNF', 'legFF'], HIND = ['legNH', 'legFH'];
   const sitLegs = (P, w, pinned) => {
-    for (const l of FRONT) if (bones[l]) { const c = K.paw(l); K.plant(P, l, [c[0] + cfg.sit.frontDx * w, G], 0.5, 1.6); }
+    for (const l of FRONT) if (bones[l]) { const c = K.paw(l); K.plant(P, l, [c[0] + cfg.sit.frontDx * w, G], 0.5, 1.6, 0, 1); }
     if (pinned) for (const l of HIND) K.pin(P, l); else plantAll(P, HIND, 0.35, 1.05);
     return P;
   };
-  const sitPose = (u) => sitLegs(addP(SIT, breathe(u, 0.9), { 'tail.r': cfg.tail.idle * sin(u, 0, 2), 'earN.r': 1.2 * fl * sin(u, 0.3), 'earF.r': 1.2 * fl * sin(u, 0.36), 'head.r': 0.8 * sin(u, 0.2) }), 1, true);
+  const sitExtra = (u) => addP(breathe(u, 0.9), { 'tail.r': cfg.tail.idle * sin(u, 0, 2), 'earN.r': 1.2 * fl * sin(u, 0.3), 'earF.r': 1.2 * fl * sin(u, 0.36), 'head.r': 0.8 * sin(u, 0.2) });
+  const sitPose = (u) => sitLegs(addP(SIT_BASE, sitExtra(u)), 1, true);
+  const SIT = addP(SIT_BASE, sitExtra(0)); // 전환 클립의 끝/시작 포즈 = sit_idle 의 첫 프레임
   const sit_idle = { dur: 3, loop: true, flags: { pose: [[0, 'sit']] }, tracks: bake(sitPose, 24, true) };
   const SWAP_SIT = 0.5;
   const sit_down = {
@@ -308,27 +307,29 @@ export function standardAnims(userCfg) {
       const P = mixP({}, SIT, w);
       for (const k of ['head.r', 'head.x', 'head.y']) P[k] = lerp(0, SIT[k] ?? 0, wHead);
       P['body.y'] = (P['body.y'] || 0) + 2 * ant + 2.5 * settle; P['head.y'] = (P['head.y'] || 0) + 3 * ant + 2 * settle; P['head.r'] = (P['head.r'] || 0) + 4 * ant;
-      P['chest.sy'] = 1 - 0.03 * settle;
-      P['earN.r'] = -6 * fl * Math.sin(Math.PI * w) + 3 * fl * settle; P['earF.r'] = -5 * fl * Math.sin(Math.PI * w) + 3 * fl * settle;
+      P['chest.sy'] = (P['chest.sy'] ?? 1) * (1 - 0.03 * settle);
+      P['earN.r'] = (P['earN.r'] || 0) - 6 * fl * Math.sin(Math.PI * w) + 3 * fl * settle; P['earF.r'] = (P['earF.r'] || 0) - 5 * fl * Math.sin(Math.PI * w) + 3 * fl * settle;
       return sitLegs(P, w, u >= SWAP_SIT);
     }, 24),
   };
   const stand_up = {
-    dur: cfg.sit.dur * 0.9, flags: { pose: [[0, 'sit'], [0.42, 'stand']] },
+    dur: +(cfg.sit.dur * 0.9).toFixed(2), flags: { pose: [[0, 'sit'], [0.42, 'stand']] },
     tracks: bake((u) => {
       const ant = bell(u, 0, 0.16, 0.18, 0.4), w = 1 - seg(u, 0.14, 0.78), over = bell(u, 0.7, 0.84, 0.84, 1, 'sine');
       const P = mixP({}, SIT, w);
       P['body.y'] = (P['body.y'] || 0) + 2 * ant - 2 * over; P['head.y'] = (P['head.y'] || 0) + 3 * ant - 1.5 * over; P['head.r'] = (P['head.r'] || 0) + 5 * ant;
-      P['earN.r'] = 5 * fl * Math.sin(Math.PI * (1 - w)) * (1 - over); P['earF.r'] = 4 * fl * Math.sin(Math.PI * (1 - w)) * (1 - over);
+      P['earN.r'] = (P['earN.r'] || 0) + 5 * fl * Math.sin(Math.PI * (1 - w)) * (1 - over); P['earF.r'] = (P['earF.r'] || 0) + 4 * fl * Math.sin(Math.PI * (1 - w)) * (1 - over);
       return sitLegs(P, w, u < 0.42);
     }, 22),
   };
 
   // ───────────── lie / sleep ─────────────
-  const LIE = flat({ body: cfg.lie.body, chest: cfg.lie.chest, head: cfg.lie.head, tail: cfg.lie.tail });
-  LIE['earN.r'] = cfg.lie.earDrop * -1; LIE['earF.r'] = cfg.lie.earDrop * 0.6;
+  const LIE_BASE = flat({ body: cfg.lie.body, chest: cfg.lie.chest, head: cfg.lie.head, tail: cfg.lie.tail });
+  LIE_BASE['earN.r'] = cfg.lie.earDrop * -1; LIE_BASE['earF.r'] = cfg.lie.earDrop * 0.6;
   const lieLegs = (P, pinned) => { if (pinned) for (const l of LEGS) K.pin(P, l); else plantAll(P, LEGS, 0.3, 1.1); return P; };
-  const sleepPose = (u) => lieLegs(addP(LIE, { 'chest.sy': 1 + cfg.breath.amp * 2.2 * sin(u), 'chest.sx': 1 + cfg.breath.amp * 0.6 * sin(u), 'body.sy': 1 + cfg.breath.amp * 1.2 * sin(u, 0.05), 'head.y': -1.4 * sin(u, 0.1), 'head.r': -0.8 * sin(u, 0.1), 'earN.r': 1.5 * fl * sin(u, 0.2), 'tail.r': 1.5 * sin(u, 0.3) }), true);
+  const sleepExtra = (u) => ({ 'chest.sy': 1 + cfg.breath.amp * 2.2 * sin(u), 'chest.sx': 1 + cfg.breath.amp * 0.6 * sin(u), 'body.sy': 1 + cfg.breath.amp * 1.2 * sin(u, 0.05), 'head.y': -1.4 * sin(u, 0.1), 'head.r': -0.8 * sin(u, 0.1), 'earN.r': 1.5 * fl * sin(u, 0.2), 'tail.r': 1.5 * sin(u, 0.3) });
+  const sleepPose = (u) => lieLegs(addP(LIE_BASE, sleepExtra(u)), true);
+  const LIE = addP(LIE_BASE, sleepExtra(0));
   const sleep_idle = { dur: 4.2, loop: true, flags: { pose: [[0, 'lie']], eyes: [[0, 'closed']] }, tracks: bake(sleepPose, 24, true) };
   const lie_down = {
     dur: cfg.lie.dur, flags: { pose: [[0, 'stand'], [0.5, 'lie']], eyes: [[0, 'open'], [0.62, SLEEPY], [0.9, 'closed']] }, events: [[0.6, 'flop']],
@@ -337,7 +338,7 @@ export function standardAnims(userCfg) {
       const wF = seg(u, 0.06, 0.52), wB = seg(u, 0.26, 0.7), w = (wF + wB) / 2, settle = bell(u, 0.62, 0.76, 0.76, 0.96, 'sine');
       const wHead = seg(u, 0.5, 0.98);
       const P = mixP({}, LIE, w);
-      P['body.r'] = (LIE['body.r'] || 0) * w + 9 * (wF - wB);
+      P['body.r'] = (P['body.r'] || 0) + 9 * (wF - wB);
       P['body.y'] = (P['body.y'] || 0) + 2 * settle;
       for (const k of ['head.r', 'head.x', 'head.y']) P[k] = lerp(0, LIE[k] ?? 0, wHead);
       P['head.r'] += -8 * (wF - wB); P['chest.sy'] = (P['chest.sy'] ?? 1) * (1 - 0.03 * settle);
@@ -346,11 +347,11 @@ export function standardAnims(userCfg) {
     }, 28),
   };
   const wake_up = {
-    dur: cfg.lie.dur * 1.15, flags: { pose: [[0, 'lie'], [0.6, 'stand']], eyes: [[0, 'closed'], [0.1, SLEEPY], [0.3, 'open'], [0.36, 'closed'], [0.42, 'open']] },
+    dur: +(cfg.lie.dur * 1.15).toFixed(2), flags: { pose: [[0, 'lie'], [0.6, 'stand']], eyes: [[0, 'closed'], [0.1, SLEEPY], [0.3, 'open'], [0.36, 'closed'], [0.42, 'open']] },
     tracks: bake((u) => {
       const wHead = 1 - seg(u, 0.04, 0.34), wF = 1 - seg(u, 0.3, 0.72), wB = 1 - seg(u, 0.42, 0.84), w = (wF + wB) / 2, over = bell(u, 0.78, 0.9, 0.9, 1, 'sine');
       const P = mixP({}, LIE, w);
-      P['body.r'] = (LIE['body.r'] || 0) * w - 7 * (wB - wF);
+      P['body.r'] = (P['body.r'] || 0) - 7 * (wB - wF);
       P['body.y'] = (P['body.y'] || 0) - 2 * over;
       for (const k of ['head.r', 'head.x', 'head.y', 'earN.r', 'earF.r']) P[k] = lerp(0, LIE[k] ?? 0, wHead);
       P['head.r'] += -5 * bell(u, 0.1, 0.34, 0.4, 0.8);

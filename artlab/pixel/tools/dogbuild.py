@@ -77,6 +77,7 @@ def build(rig, cell, out, name=None, anims=None, stage='m3', work=None, quiet=Fa
             if stage in ('m3', 'fill'):
                 idx = apply_stamps(idx, pal, px.get('patches', []), fr)
             idx = apply_stamps(idx, pal, px.get('stamps', []), fr)
+            idx[int(round(meta['ground'])):, :] = -1          # floor clip: nothing (hanging ears, fur) may sink below the baseline
             if stage != 'fill':
                 idx = pc.outline(idx, pal)
                 idx = pc.aa(idx, pal)

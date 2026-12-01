@@ -69,7 +69,7 @@
 
 /* ---- B: premium hand-drawn — tinted outline, inner highlight, soft drop shadow, paper grain ---- */
 .mh[data-theme='B'] {
-  --line: #8a5d44;
+  --line: #74492f;
   --bw: 2px;
   --paper: #fff7e6; --paper2: #fcecd2; --well: #f5e2c2;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .28  0 0 0 0 .18  0 0 0 .55 -.12'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
@@ -203,7 +203,7 @@
 .mh-tag { position: absolute; left: 6px; top: 6px; height: 22px; padding: 0 8px; border-radius: 11px; background: var(--paper); border: 2px solid var(--line); font-size: 12px; line-height: 19px; color: var(--ink); }
 .mh-state { align-self: center; display: inline-flex; align-items: center; gap: 4px; height: 32px; font-size: var(--fs-s); color: var(--ink2); line-height: 1; }
 .mh-card[data-state='owned'] { background-color: var(--paper2) !important; box-shadow: none; }
-.mh-card[data-state='owned'] .mh-state { color: #4f7a44; }
+.mh-card[data-state='owned'] .mh-state { color: #426b39; }
 .mh-card[data-state='owned'] .mh-thumb { background: color-mix(in srgb, var(--tint, var(--well)) 55%, var(--paper2)); }
 .mh-card[data-state='locked'] .mh-thumb > .mh-ic, .mh-card[data-state='locked'] .mh-thumb > .mh-px { filter: grayscale(1) opacity(.45); }
 .mh-card[data-state='locked'] .mh-card-n { color: var(--ink2); }
@@ -352,3 +352,4 @@
   .mh *, .mh *::before, .mh *::after { animation: none !important; transition-duration: 1ms !important; }
 }
 .mh[data-still] *, .mh[data-still] *::before { animation: none !important; transition-duration: 1ms !important; }
+.mh[data-theme='C'] .mh-breed-slot svg { shape-rendering: crispEdges; }

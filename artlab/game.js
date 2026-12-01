@@ -35,7 +35,7 @@ export function graphFor(rig) {
 // ── 강아지 보기(View): 벡터 리그 ─────────────────────────────────────────────────────────────
 class RigDog {
   constructor(rig, style, stage) {
-    this.rig = rig; this.style = style; this.scale = 0.4; this.kind = 'rig';
+    this.rig = rig; this.style = style; this.scale = ({ maltese: 0.46, poodle: 0.46, chihuahua: 0.5 })[rig.def.name] || 0.4; this.kind = 'rig'; // 소형견은 화면에서 너무 작아지지 않게 조금 키운다
     this.anim = new Animator(rig, graphFor(rig), { stage });
     const [w, h] = rig.def.size; this.w = w * this.scale; this.h = h * this.scale; this.ground = rig.def.ground * this.scale;
     this.canvas = document.createElement('canvas'); this.dpr = Math.min(3, window.devicePixelRatio || 1);

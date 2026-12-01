@@ -1,5 +1,5 @@
 // 멍뭉고치 HUD — DOM overlay for the art-style lab. Plain ES module, no dependencies.
-//   import { mountHUD } from './hud.js'   (hud.css must be linked by the page, or pass { injectCSS:true })
+//   import { mountHUD } from './hud.js'   (hud.css is injected automatically unless the page already links it; { injectCSS:false } opts out)
 import { ICONS, icon, hydratePixelIcons, loadPixelKit, breedSilhouette, mix, LINE } from './icons.js';
 export { ICONS, icon };
 
@@ -132,7 +132,7 @@ export function mountHUD(root, opts = {}) {
   const I = (name, a, c = a, o = {}) => icon(name, T(), T() === 'C' ? c : a, o);
   const glyph = (name, a, c = 16, color) => icon(name, T(), T() === 'C' ? c : a, { kit: false, color: color || (T() === 'C' ? LINE : undefined) });
 
-  if (opts.injectCSS && !document.querySelector('link[data-mh]')) {
+  if (opts.injectCSS !== false && !document.querySelector('link[data-mh],link[href$="hud.css"]')) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.mh = '1'; l.href = new URL('./hud.css', import.meta.url).href; document.head.appendChild(l);
   }
   const el = document.createElement('div');
@@ -159,7 +159,7 @@ export function mountHUD(root, opts = {}) {
             <span class="mh-cur" data-k="coins">${I('coin', 22, 32)}<b></b></span>
             <span class="mh-cur" data-k="hearts">${I('heart', 21, 32)}<b></b></span>
           </button>
-          <button class="mh-iconbtn mh-s" data-act="settings" aria-label="설정">${I('gear', 26, 32)}</button>
+          <button class="mh-iconbtn mh-s" data-act="settings" aria-label="설정">${I('gear', 26, 32, { kit: false })}</button>
         </div>
       </div>
       <button class="mh-gauges mh-s" data-act="gauges" aria-expanded="true">
@@ -229,7 +229,7 @@ export function mountHUD(root, opts = {}) {
       <div class="mh-tabs" role="tablist">${CATS.map((c) => `<button class="mh-tab${T() === 'C' ? ' mh-s' : ''}" role="tab" aria-selected="${c.id === st.shopTab}" data-tab="${c.id}">${I(c.ic, 22, 32)}<span>${c.label}</span></button>`).join('')}</div>
       <div class="mh-body" style="height:452px"><div class="mh-cards">${items.map((it) => {
         const s = shopState(it), n = st.owned[it.id] || 0;
-        const foot = s === 'owned' ? `<span class="mh-state">${glyph('check', 16, 16, '#4f7a44')}갖고 있어요</span>`
+        const foot = s === 'owned' ? `<span class="mh-state">${glyph('check', 16, 16, '#426b39')}갖고 있어요</span>`
           : s === 'locked' ? `<span class="mh-state">Lv.${it.lv}부터 살 수 있어요</span>`
           : `<span class="mh-price${T() === 'C' ? ' mh-s' : ''}">${I('coin', 20, 32)}<b>${fmt(it.price)}</b></span>`;
         const label = `${it.name}, ${s === 'owned' ? '갖고 있어요' : s === 'locked' ? `레벨 ${it.lv}부터` : `${it.price} 코인`}${s === 'poor' ? ', 코인이 모자라요' : ''}`;

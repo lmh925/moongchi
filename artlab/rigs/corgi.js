@@ -24,7 +24,7 @@ const bones = {
   legNF: { p: [263, 296], parent: 'body' },
   legFF: { p: [285, 294], parent: 'body' },
   legNH: { p: [136, 294], parent: 'body' },
-  legFH: { p: [160, 292], parent: 'body' },
+  legFH: { p: [166, 292], parent: 'body' },
 };
 
 // ── 다리 모양 ──
@@ -53,8 +53,8 @@ const parts = [
   { id: 'shadow', bone: 'shadow', z: -20, d: oval(190, 340, 118, 9), fill: 'shadow', o: 0.16, line: false },
 
   // ── 먼 쪽 다리 ──
-  { id: 'legFH', bone: 'legFH', z: -6, g: 'far', v: 'pose:stand', d: far(HIND, 24, -3), fill: 'coatDark' },
-  { id: 'legFH_sock', bone: 'legFH', z: -6, g: 'far', v: 'pose:stand', clip: 'legFH', d: SOCK_H, fill: 'whiteShade' },
+  { id: 'legFH', bone: 'legFH', z: -6, g: 'far', v: 'pose:stand', d: far(HIND, 30, -3), fill: 'coatDark' },
+  { id: 'legFH_sock', bone: 'legFH', z: -6, g: 'far', v: 'pose:stand', clip: 'legFH', d: blob([[100, 322], [140, 318], [200, 316], [200, 348], [100, 348]]), fill: 'whiteShade' },
   { id: 'legFF', bone: 'legFF', z: -5, g: 'far', v: 'pose:stand|sit', d: far(FRONT, 22, -3), fill: 'whiteShade' },
 
   // ── 엉덩이 털 + 몽당 꼬리 ──
@@ -152,22 +152,22 @@ const parts = [
 const anims = standardAnims({
   bones,
   walk: { dur: 0.56, stride: 42, duty: 0.64, lift: 6, bob: 1.4, pitch: 0.8 },
-  run: { dur: 0.36, stride: 84, duty: 0.4, lift: 10, bob: 4, pitch: 5, gait: 'bound' },
+  run: { dur: 0.36, stride: 84, duty: 0.4, lift: 10, bob: 4, pitch: 4, headX: -5, gait: 'bound' },
   tail: { wag: 26, idle: 5, sway: 8, hip: 1.6 },
   ears: { flop: 0.6 },
   sleepy: true, nose: [386, 172],
   eat: { body: { r: 2, y: 1 }, chest: { r: 4, y: 2 }, head: { r: 9, x: -4, y: 36 }, ears: -16 },
-  sniff: { body: { r: 2, y: 1 }, chest: { r: 4, y: 2 }, head: { r: 7, x: -2, y: 34 }, ears: -12 },
+  sniff: { body: { r: 2, y: 1 }, chest: { r: 4, y: 2 }, head: { r: 7, x: -10, y: 34 }, ears: -12 },
   happy: { hop: 14 },
   sit: { body: { r: -15, y: 21 }, head: { r: 10 } },
-  lie: { body: { y: 29 }, head: { r: 9, x: 12, y: 34 } },
+  lie: { body: { y: 29 }, head: { r: 8, x: -2, y: 36 } },
 });
 
 export default {
   name: 'corgi', label: '웰시코기', size: [400, 400], ground: 340,
   palette: P, bones, parts, anims, flags: { eyes: 'open', mouth: 'closed', pose: 'stand' },
   stages: {
-    puppy: { 'root.s': 0.74, 'root.sx': 0.86, 'head.s': 1.2, 'head.sx': 1.14, 'muzzle.sx': 0.8, 'earN.s': 0.8, 'earF.s': 0.8 },
+    puppy: { 'legNF.sx': 1.1, 'legFF.sx': 1.1, 'legNH.sx': 1.08, 'legFH.sx': 1.08, 'root.s': 0.74, 'root.sx': 0.86, 'head.s': 1.2, 'head.sx': 1.14, 'muzzle.sx': 0.8, 'earN.s': 0.8, 'earF.s': 0.8 },
     junior: { 'root.s': 0.88, 'root.sx': 0.94, 'head.s': 1.08, 'head.sx': 1.05, 'muzzle.sx': 0.92, 'earN.s': 0.92, 'earF.s': 0.92 },
   },
   meta: { breed: 'welsh_corgi_pembroke', view: '3/4 side, facing right' },
