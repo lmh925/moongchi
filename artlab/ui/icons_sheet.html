@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>멍뭉고치 UI icons</title>
+<style>
+@font-face{font-family:Jua;src:url(fonts/jua-korean-400-normal.woff2) format('woff2');}
+@font-face{font-family:Jua;src:url(fonts/jua-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF;}
+body{margin:0;background:#F6E7CF;font-family:Jua,sans-serif;color:#5b3a2c;padding:20px 24px;width:1152px}
+h1{font-size:26px;margin:0 0 2px}p{margin:0 0 10px;font-size:14px;color:#7a5846}
+h2{font-size:17px;margin:14px 0 8px}
+.g{display:grid;grid-template-columns:repeat(12,1fr);gap:8px}
+.c{background:#FFF6E3;border-radius:14px;padding:8px 0 6px;text-align:center;font-size:12px}
+.c svg,.c i{display:block;margin:0 auto 4px}
+.c i{image-rendering:pixelated;background-size:100% 100%}
+.row{display:flex;gap:18px;align-items:flex-end;background:#FFF6E3;border-radius:14px;padding:10px 16px;margin-top:8px;font-size:12px}
+.dark{background:#9DBB86}
+</style></head><body>
+<h1>멍뭉고치 UI 아이콘</h1><p>24px grid · hand-authored SVG paths · A flat+even outline / B tinted outline + auto shade &amp; highlight / C rasterised fallback</p>
+<div id="o"></div>
+<script type="module">
+import {ICONS,ICON_NAMES,ITEM_NAMES,icon,hydratePixelIcons} from './icons.js';
+const o=document.getElementById('o');const q=new URLSearchParams(location.search);const big=+(q.get('s')||72);
+const sec=(t,names,theme,s)=>`<h2>${t}</h2><div class="g">${names.map(n=>`<div class="c">${theme==='C'?icon(n,'C',s):ICONS[n]({theme,size:s})}${n}</div>`).join('')}</div>`;
+o.innerHTML=sec('A — 간결 손그림',ICON_NAMES,'A',big)+sec('B — 프리미엄 손그림',ICON_NAMES,'B',big)
++sec('아이템 썸네일 (A)',ITEM_NAMES,'A',big)+sec('아이템 썸네일 (B)',ITEM_NAMES,'B',big)
++`<h2>실제 크기 (A 20 / 28 / 34 · B 20 / 28 / 34 · C 16 / 32 / 48)</h2><div class="row">${['food','ball','pet','sofa','more','coin','heart','gear','bolt','shop','bag','lock'].map(n=>[20,28,34].map(s=>ICONS[n]({theme:'A',size:s})).join('')).join('')}</div>
+<div class="row dark">${['food','ball','pet','sofa','more','coin','heart','gear','bolt','shop','bag','lock'].map(n=>[20,28,34].map(s=>ICONS[n]({theme:'B',size:s})).join('')).join('')}</div>
+<div class="row" id="c">${['food','ball','pet','sofa','more','coin','heart','gear','bolt','shop','bag','lock'].map(n=>icon(n,'C',16,{grid:16})+icon(n,'C',32)+icon(n,'C',48)).join('')}</div>`;
+o.querySelectorAll('.row i').forEach(e=>{e.style.imageRendering='pixelated';e.style.backgroundSize='100% 100%';e.style.display='inline-block';e.style.flex='none'});
+hydratePixelIcons(o);
+</script></body></html>

@@ -1,0 +1,1597 @@
+{
+ "size": [
+  195,
+  422
+ ],
+ "scale": 2,
+ "floor_y": 245,
+ "squash": 0.45,
+ "light": "upper-left key; shadows lower-right",
+ "walk": {
+  "x0": 10,
+  "x1": 185,
+  "y0": 284,
+  "y1": 380
+ },
+ "interact": {
+  "bed": {
+   "x": 44,
+   "y": 302
+  },
+  "bowl": {
+   "x": 126,
+   "y": 370
+  },
+  "water": {
+   "x": 155,
+   "y": 374
+  },
+  "ball": {
+   "x": 72,
+   "y": 373
+  },
+  "rug": {
+   "x": 97,
+   "y": 332
+  },
+  "sofa": {
+   "x": 127,
+   "y": 282
+  },
+  "window": {
+   "x": 67,
+   "y": 284
+  },
+  "bone": {
+   "x": 121,
+   "y": 302
+  },
+  "plush": {
+   "x": 160,
+   "y": 302
+  }
+ },
+ "hud_safe": {
+  "top": 48,
+  "bottom": 55
+ },
+ "palette": "palette.json",
+ "notes": [
+  "items are in paint order for a static room; items with depth>=0 are y-sorted against the dog by depth (ground-contact y)",
+  "overlay:true = semi-transparent PNG (flat alpha / ordered dither) — shadows, glass and light layers only; everything else is 1-bit alpha",
+  "night: use item.night file when set, skip when==\"day\" items, draw when==\"night\" items; light_night/light_lamp go above the dog",
+  "variants: alternate skins with identical size/anchor"
+ ],
+ "items": [
+  {
+   "id": "outside",
+   "layer": "outside",
+   "file": "outside.png",
+   "night": "outside_night.png",
+   "x": 23,
+   "y": 79,
+   "w": 89,
+   "h": 107,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "창밖 풍경",
+    "material": "paint",
+    "pivot": [
+     44,
+     106
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null
+   }
+  },
+  {
+   "id": "cloud_a",
+   "layer": "outside",
+   "file": "cloud_a.png",
+   "night": "cloud_a_night.png",
+   "x": 30,
+   "y": 88,
+   "w": 26,
+   "h": 10,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "구름 A",
+    "material": "paint",
+    "pivot": [
+     13,
+     9
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "clip": [
+     25,
+     80,
+     85,
+     105
+    ],
+    "drift": {
+     "axis": "x",
+     "speed_px_s": 1.5,
+     "wrap": [
+      0,
+      112
+     ]
+    }
+   }
+  },
+  {
+   "id": "cloud_b",
+   "layer": "outside",
+   "file": "cloud_b.png",
+   "night": "cloud_b_night.png",
+   "x": 74,
+   "y": 99,
+   "w": 17,
+   "h": 7,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "구름 B",
+    "material": "paint",
+    "pivot": [
+     8,
+     6
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "clip": [
+     25,
+     80,
+     85,
+     105
+    ],
+    "drift": {
+     "axis": "x",
+     "speed_px_s": 1.0,
+     "wrap": [
+      0,
+      112
+     ]
+    }
+   }
+  },
+  {
+   "id": "wall",
+   "layer": "wall",
+   "file": "wall.png",
+   "night": null,
+   "x": 0,
+   "y": 0,
+   "w": 195,
+   "h": 245,
+   "depth": -1,
+   "overlay": false,
+   "variants": {
+    "sage": "wall_sage.png",
+    "stripe": "wall_stripe.png"
+   },
+   "meta": {
+    "name": "벽지",
+    "material": "wallpaper",
+    "pivot": [
+     97,
+     244
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "swappable": true,
+    "window_cutout": [
+     25,
+     80,
+     85,
+     105
+    ],
+    "note": "opaque; game must draw outside/clouds AFTER wall clipped to window_cutout, or use wall with cutout (file wall*.png already has the cutout punched)"
+   }
+  },
+  {
+   "id": "crown",
+   "layer": "wall",
+   "file": "crown.png",
+   "night": null,
+   "x": 0,
+   "y": 0,
+   "w": 195,
+   "h": 9,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "천장 몰딩",
+    "material": "painted wood",
+    "pivot": [
+     97,
+     8
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null
+   }
+  },
+  {
+   "id": "wainscot",
+   "layer": "wall",
+   "file": "wainscot.png",
+   "night": null,
+   "x": 0,
+   "y": 199,
+   "w": 195,
+   "h": 46,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "징두리 판벽 + 걸레받이",
+    "material": "painted wood",
+    "pivot": [
+     97,
+     45
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null
+   }
+  },
+  {
+   "id": "floor",
+   "layer": "floor",
+   "file": "floor.png",
+   "night": null,
+   "x": 0,
+   "y": 245,
+   "w": 195,
+   "h": 177,
+   "depth": -1,
+   "overlay": false,
+   "variants": {
+    "tile": "floor_tile.png"
+   },
+   "meta": {
+    "name": "허니 원목 마루",
+    "material": "wood",
+    "pivot": [
+     97,
+     176
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "swappable": true
+   }
+  },
+  {
+   "id": "sh_baseboard",
+   "layer": "shadow",
+   "file": "sh_baseboard.png",
+   "night": null,
+   "x": 0,
+   "y": 245,
+   "w": 195,
+   "h": 2,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "걸레받이 접지 그림자",
+    "material": "shadow",
+    "pivot": [
+     97,
+     1
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "wainscot",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "sh_window",
+   "layer": "shadow",
+   "file": "sh_window.png",
+   "night": null,
+   "x": 17,
+   "y": 75,
+   "w": 103,
+   "h": 125,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "창틀 그림자",
+    "material": "shadow",
+    "pivot": [
+     51,
+     124
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "window",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "glass",
+   "layer": "window",
+   "file": "glass.png",
+   "night": null,
+   "x": 25,
+   "y": 80,
+   "w": 85,
+   "h": 105,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "유리 하이라이트",
+    "material": "glass",
+    "pivot": [
+     42,
+     104
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "window",
+   "layer": "window",
+   "file": "window.png",
+   "night": null,
+   "x": 17,
+   "y": 75,
+   "w": 101,
+   "h": 122,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "창문 틀",
+    "material": "wood",
+    "pivot": [
+     50,
+     121
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": "window",
+    "placeable": null
+   }
+  },
+  {
+   "id": "sh_curtain_l",
+   "layer": "shadow",
+   "file": "sh_curtain_l.png",
+   "night": null,
+   "x": 10,
+   "y": 67,
+   "w": 32,
+   "h": 134,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "커튼 그림자",
+    "material": "shadow",
+    "pivot": [
+     16,
+     133
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "curtain_l",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "sh_curtain_r",
+   "layer": "shadow",
+   "file": "sh_curtain_r.png",
+   "night": null,
+   "x": 95,
+   "y": 67,
+   "w": 33,
+   "h": 134,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "커튼 그림자",
+    "material": "shadow",
+    "pivot": [
+     16,
+     133
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "curtain_r",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "curtain_rod",
+   "layer": "window",
+   "file": "curtain_rod.png",
+   "night": null,
+   "x": 7,
+   "y": 64,
+   "w": 121,
+   "h": 7,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "커튼 봉",
+    "material": "wood",
+    "pivot": [
+     60,
+     6
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null
+   }
+  },
+  {
+   "id": "curtain_l",
+   "layer": "window",
+   "file": "curtain_l.png",
+   "night": null,
+   "x": 10,
+   "y": 67,
+   "w": 30,
+   "h": 132,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "커튼 (왼쪽)",
+    "material": "fabric",
+    "pivot": [
+     15,
+     131
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null
+   }
+  },
+  {
+   "id": "curtain_r",
+   "layer": "window",
+   "file": "curtain_r.png",
+   "night": null,
+   "x": 95,
+   "y": 67,
+   "w": 30,
+   "h": 132,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "커튼 (오른쪽)",
+    "material": "fabric",
+    "pivot": [
+     15,
+     131
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null
+   }
+  },
+  {
+   "id": "sh_frame",
+   "layer": "shadow",
+   "file": "sh_frame.png",
+   "night": null,
+   "x": 129,
+   "y": 58,
+   "w": 28,
+   "h": 32,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "액자 그림자",
+    "material": "shadow",
+    "pivot": [
+     14,
+     31
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "frame",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "frame",
+   "layer": "decor",
+   "file": "frame.png",
+   "night": null,
+   "x": 129,
+   "y": 58,
+   "w": 26,
+   "h": 30,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "액자",
+    "material": "wood",
+    "pivot": [
+     13,
+     29
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": "wall"
+   }
+  },
+  {
+   "id": "sh_clock",
+   "layer": "shadow",
+   "file": "sh_clock.png",
+   "night": null,
+   "x": 163,
+   "y": 66,
+   "w": 23,
+   "h": 23,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "벽시계 그림자",
+    "material": "shadow",
+    "pivot": [
+     11,
+     22
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "clock",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "clock",
+   "layer": "decor",
+   "file": "clock.png",
+   "night": null,
+   "x": 163,
+   "y": 66,
+   "w": 21,
+   "h": 21,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "벽시계",
+    "material": "wood",
+    "pivot": [
+     10,
+     20
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": "wall"
+   }
+  },
+  {
+   "id": "sh_shelf",
+   "layer": "shadow",
+   "file": "sh_shelf.png",
+   "night": null,
+   "x": 124,
+   "y": 118,
+   "w": 66,
+   "h": 13,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "벽 선반 그림자",
+    "material": "shadow",
+    "pivot": [
+     33,
+     12
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "shelf",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "shelf",
+   "layer": "decor",
+   "file": "shelf.png",
+   "night": null,
+   "x": 124,
+   "y": 118,
+   "w": 64,
+   "h": 11,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "벽 선반",
+    "material": "wood",
+    "pivot": [
+     32,
+     10
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": "wall"
+   }
+  },
+  {
+   "id": "books",
+   "layer": "decor",
+   "file": "books.png",
+   "night": null,
+   "x": 153,
+   "y": 101,
+   "w": 30,
+   "h": 18,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "책",
+    "material": "paper",
+    "pivot": [
+     15,
+     17
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": "shelf"
+   }
+  },
+  {
+   "id": "plant_trail",
+   "layer": "decor",
+   "file": "plant_trail.png",
+   "night": null,
+   "x": 127,
+   "y": 105,
+   "w": 20,
+   "h": 34,
+   "depth": -1,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "늘어지는 화분",
+    "material": "leaf",
+    "pivot": [
+     10,
+     33
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": "shelf"
+   }
+  },
+  {
+   "id": "light_day",
+   "layer": "light",
+   "file": "light_day.png",
+   "night": null,
+   "x": 38,
+   "y": 247,
+   "w": 124,
+   "h": 104,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "낮 창문 빛 (바닥)",
+    "material": "light",
+    "pivot": [
+     62,
+     103
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "blend": "normal",
+    "alpha": "flat+dither",
+    "when": "day",
+    "note": "floor decal: paint after floor, before rug/shadows/furniture"
+   }
+  },
+  {
+   "id": "light_moon",
+   "layer": "light",
+   "file": "light_moon.png",
+   "night": null,
+   "x": 38,
+   "y": 247,
+   "w": 124,
+   "h": 104,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "밤 달빛 (바닥)",
+    "material": "light",
+    "pivot": [
+     62,
+     103
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "blend": "normal",
+    "alpha": "flat+dither",
+    "when": "night"
+   }
+  },
+  {
+   "id": "rug",
+   "layer": "floor",
+   "file": "rug.png",
+   "night": null,
+   "x": 36,
+   "y": 302,
+   "w": 122,
+   "h": 57,
+   "depth": -1,
+   "overlay": false,
+   "variants": {
+    "blue": "rug_blue.png"
+   },
+   "meta": {
+    "name": "러그",
+    "material": "fabric",
+    "pivot": [
+     61,
+     56
+    ],
+    "footprint": {
+     "cx": 97,
+     "cy": 330,
+     "rx": 61,
+     "ry": 27
+    },
+    "collide": false,
+    "interact": "rug",
+    "placeable": "floor"
+   }
+  },
+  {
+   "id": "shw_plant_big",
+   "layer": "shadow",
+   "file": "shw_plant_big.png",
+   "night": null,
+   "x": 3,
+   "y": 195,
+   "w": 49,
+   "h": 81,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "큰 화분 벽 그림자",
+    "material": "shadow",
+    "pivot": [
+     24,
+     80
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "plant_big",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "sh_plant_big",
+   "layer": "shadow",
+   "file": "sh_plant_big.png",
+   "night": null,
+   "x": 15,
+   "y": 266,
+   "w": 27,
+   "h": 12,
+   "depth": 0,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "큰 화분 그림자",
+    "material": "shadow",
+    "pivot": [
+     13,
+     11
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "plant_big",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "plant_big",
+   "layer": "furniture",
+   "file": "plant_big.png",
+   "night": null,
+   "x": 3,
+   "y": 195,
+   "w": 46,
+   "h": 80,
+   "depth": 274,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "큰 화분",
+    "material": "leaf",
+    "pivot": [
+     23,
+     79
+    ],
+    "footprint": {
+     "x": 13,
+     "y": 268,
+     "w": 20,
+     "h": 7
+    },
+    "collide": true,
+    "interact": null,
+    "placeable": "floor"
+   }
+  },
+  {
+   "id": "shw_side_table",
+   "layer": "shadow",
+   "file": "shw_side_table.png",
+   "night": null,
+   "x": 50,
+   "y": 237,
+   "w": 35,
+   "h": 37,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "협탁 벽 그림자",
+    "material": "shadow",
+    "pivot": [
+     17,
+     36
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "side_table",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "sh_side_table",
+   "layer": "shadow",
+   "file": "sh_side_table.png",
+   "night": null,
+   "x": 54,
+   "y": 263,
+   "w": 31,
+   "h": 14,
+   "depth": 0,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "협탁 그림자",
+    "material": "shadow",
+    "pivot": [
+     15,
+     13
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "side_table",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "side_table",
+   "layer": "furniture",
+   "file": "side_table.png",
+   "night": null,
+   "x": 50,
+   "y": 237,
+   "w": 32,
+   "h": 36,
+   "depth": 272,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "협탁",
+    "material": "wood",
+    "pivot": [
+     16,
+     35
+    ],
+    "footprint": {
+     "x": 52,
+     "y": 264,
+     "w": 28,
+     "h": 9
+    },
+    "collide": true,
+    "interact": null,
+    "placeable": "floor"
+   }
+  },
+  {
+   "id": "plant_small",
+   "layer": "furniture",
+   "file": "plant_small.png",
+   "night": null,
+   "x": 58,
+   "y": 227,
+   "w": 16,
+   "h": 19,
+   "depth": 273,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "작은 화분",
+    "material": "leaf",
+    "pivot": [
+     8,
+     18
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": "surface"
+   }
+  },
+  {
+   "id": "shw_lamp",
+   "layer": "shadow",
+   "file": "shw_lamp.png",
+   "night": null,
+   "x": 168,
+   "y": 149,
+   "w": 29,
+   "h": 127,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "플로어 스탠드 벽 그림자",
+    "material": "shadow",
+    "pivot": [
+     14,
+     126
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "lamp",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "sh_lamp",
+   "layer": "shadow",
+   "file": "sh_lamp.png",
+   "night": null,
+   "x": 173,
+   "y": 266,
+   "w": 23,
+   "h": 10,
+   "depth": 0,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "플로어 스탠드 그림자",
+    "material": "shadow",
+    "pivot": [
+     11,
+     9
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "lamp",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "lamp",
+   "layer": "furniture",
+   "file": "lamp.png",
+   "night": "lamp_night.png",
+   "x": 168,
+   "y": 149,
+   "w": 26,
+   "h": 126,
+   "depth": 274,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "플로어 스탠드",
+    "material": "metal+fabric",
+    "pivot": [
+     13,
+     125
+    ],
+    "footprint": {
+     "x": 172,
+     "y": 266,
+     "w": 18,
+     "h": 8
+    },
+    "collide": true,
+    "interact": null,
+    "placeable": "floor"
+   }
+  },
+  {
+   "id": "shw_sofa",
+   "layer": "shadow",
+   "file": "shw_sofa.png",
+   "night": null,
+   "x": 87,
+   "y": 215,
+   "w": 83,
+   "h": 65,
+   "depth": -1,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "소파 벽 그림자",
+    "material": "shadow",
+    "pivot": [
+     41,
+     64
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "sofa",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "sh_sofa",
+   "layer": "shadow",
+   "file": "sh_sofa.png",
+   "night": null,
+   "x": 90,
+   "y": 272,
+   "w": 84,
+   "h": 9,
+   "depth": 0,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "소파 그림자",
+    "material": "shadow",
+    "pivot": [
+     42,
+     8
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "sofa",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "sofa",
+   "layer": "furniture",
+   "file": "sofa.png",
+   "night": null,
+   "x": 87,
+   "y": 215,
+   "w": 80,
+   "h": 64,
+   "depth": 278,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "소파",
+    "material": "fabric",
+    "pivot": [
+     40,
+     63
+    ],
+    "footprint": {
+     "x": 87,
+     "y": 268,
+     "w": 80,
+     "h": 11
+    },
+    "collide": true,
+    "interact": "sofa",
+    "placeable": "floor",
+    "seat_y": 255
+   }
+  },
+  {
+   "id": "sh_bed",
+   "layer": "shadow",
+   "file": "sh_bed.png",
+   "night": null,
+   "x": 8,
+   "y": 291,
+   "w": 81,
+   "h": 33,
+   "depth": 0,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "강아지 침대 그림자",
+    "material": "shadow",
+    "pivot": [
+     40,
+     32
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "bed",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "bed",
+   "layer": "furniture",
+   "file": "bed.png",
+   "night": null,
+   "x": 5,
+   "y": 279,
+   "w": 78,
+   "h": 42,
+   "depth": 296,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "강아지 침대",
+    "material": "fabric",
+    "pivot": [
+     39,
+     41
+    ],
+    "footprint": {
+     "cx": 44,
+     "cy": 300,
+     "rx": 38,
+     "ry": 17
+    },
+    "collide": false,
+    "interact": "bed",
+    "placeable": "floor",
+    "note": "depth = back rim; draw bed_front above the dog when it lies in the bed"
+   }
+  },
+  {
+   "id": "bed_front",
+   "layer": "fg",
+   "file": "bed_front.png",
+   "night": null,
+   "x": 5,
+   "y": 279,
+   "w": 78,
+   "h": 42,
+   "depth": 321,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "침대 앞 테두리",
+    "material": "fabric",
+    "pivot": [
+     39,
+     41
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "part_of": "bed"
+   }
+  },
+  {
+   "id": "sh_bone",
+   "layer": "shadow",
+   "file": "sh_bone.png",
+   "night": null,
+   "x": 115,
+   "y": 299,
+   "w": 17,
+   "h": 6,
+   "depth": 0,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "뼈다귀 장난감 그림자",
+    "material": "shadow",
+    "pivot": [
+     8,
+     5
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "bone",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "bone",
+   "layer": "interactive",
+   "file": "bone.png",
+   "night": null,
+   "x": 113,
+   "y": 293,
+   "w": 18,
+   "h": 9,
+   "depth": 301,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "뼈다귀 장난감",
+    "material": "rubber",
+    "pivot": [
+     9,
+     8
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": "bone",
+    "placeable": "floor"
+   }
+  },
+  {
+   "id": "sh_plush",
+   "layer": "shadow",
+   "file": "sh_plush.png",
+   "night": null,
+   "x": 171,
+   "y": 298,
+   "w": 17,
+   "h": 7,
+   "depth": 0,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "곰 인형 그림자",
+    "material": "shadow",
+    "pivot": [
+     8,
+     6
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "plush",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "plush",
+   "layer": "interactive",
+   "file": "plush.png",
+   "night": null,
+   "x": 168,
+   "y": 284,
+   "w": 15,
+   "h": 17,
+   "depth": 300,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "곰 인형",
+    "material": "plush",
+    "pivot": [
+     7,
+     16
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": "plush",
+    "placeable": "floor"
+   }
+  },
+  {
+   "id": "sh_bowl_food",
+   "layer": "shadow",
+   "file": "sh_bowl_food.png",
+   "night": null,
+   "x": 131,
+   "y": 363,
+   "w": 25,
+   "h": 10,
+   "depth": 0,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "밥그릇 그림자",
+    "material": "shadow",
+    "pivot": [
+     12,
+     9
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "bowl_food",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "bowl_food",
+   "layer": "interactive",
+   "file": "bowl_food.png",
+   "night": null,
+   "x": 127,
+   "y": 356,
+   "w": 25,
+   "h": 16,
+   "depth": 371,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "밥그릇",
+    "material": "ceramic",
+    "pivot": [
+     12,
+     15
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": "bowl",
+    "placeable": "floor"
+   }
+  },
+  {
+   "id": "sh_bowl_water",
+   "layer": "shadow",
+   "file": "sh_bowl_water.png",
+   "night": null,
+   "x": 160,
+   "y": 367,
+   "w": 25,
+   "h": 10,
+   "depth": 0,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "물그릇 그림자",
+    "material": "shadow",
+    "pivot": [
+     12,
+     9
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "bowl_water",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "bowl_water",
+   "layer": "interactive",
+   "file": "bowl_water.png",
+   "night": null,
+   "x": 156,
+   "y": 360,
+   "w": 25,
+   "h": 16,
+   "depth": 375,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "물그릇",
+    "material": "ceramic",
+    "pivot": [
+     12,
+     15
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": "water",
+    "placeable": "floor"
+   }
+  },
+  {
+   "id": "sh_ball",
+   "layer": "shadow",
+   "file": "sh_ball.png",
+   "night": null,
+   "x": 69,
+   "y": 371,
+   "w": 13,
+   "h": 6,
+   "depth": 0,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "공 그림자",
+    "material": "shadow",
+    "pivot": [
+     6,
+     5
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "of": "ball",
+    "blend": "normal",
+    "alpha": "flat"
+   }
+  },
+  {
+   "id": "ball",
+   "layer": "interactive",
+   "file": "ball.png",
+   "night": null,
+   "x": 66,
+   "y": 362,
+   "w": 13,
+   "h": 13,
+   "depth": 374,
+   "overlay": false,
+   "variants": {},
+   "meta": {
+    "name": "공",
+    "material": "rubber",
+    "pivot": [
+     6,
+     12
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": "ball",
+    "placeable": "floor"
+   }
+  },
+  {
+   "id": "light_night",
+   "layer": "light",
+   "file": "light_night.png",
+   "night": null,
+   "x": 0,
+   "y": 0,
+   "w": 195,
+   "h": 422,
+   "depth": 9999,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "밤 어둠 오버레이",
+    "material": "light",
+    "pivot": [
+     97,
+     421
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "blend": "normal",
+    "alpha": "stepped+dither",
+    "when": "night"
+   }
+  },
+  {
+   "id": "light_lamp",
+   "layer": "light",
+   "file": "light_lamp.png",
+   "night": null,
+   "x": 123,
+   "y": 100,
+   "w": 72,
+   "h": 206,
+   "depth": 9999,
+   "overlay": true,
+   "variants": {},
+   "meta": {
+    "name": "스탠드 불빛",
+    "material": "light",
+    "pivot": [
+     36,
+     205
+    ],
+    "footprint": null,
+    "collide": false,
+    "interact": null,
+    "placeable": null,
+    "blend": "normal",
+    "alpha": "stepped+dither",
+    "when": "night"
+   }
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+  "note": "멍뭉고치 pixel dogs — shared master palette. chars are used by stamps/patches (ASCII grids). ramps go light→dark; outline = [lit-edge colour, shadow-edge colour] used by the selective outline pass.",
+  "colors": {
+    "coatHi": "#F7CB8B", "coat": "#E9A259", "coatSh": "#CB7B47", "coatDk": "#9C5437",
+    "redHi": "#F0B477", "red": "#DC8A4C", "redSh": "#B9653C", "redDk": "#8C4631",
+    "white": "#FFF8EA", "whiteSh": "#EFDDC4", "whiteDk": "#D6B5A0", "whiteLn": "#B28C74",
+    "earIn": "#E39A80", "earInSh": "#BD6E60",
+    "dark": "#3A241C", "noseHi": "#7A5246", "glint": "#FFFFFF",
+    "blush": "#F4A592", "tongue": "#EE8585", "tongueSh": "#C9605F",
+    "bow": "#E8907A", "bowSh": "#C4675F",
+    "line": "#5B3A2C", "lineCoat": "#7A4230", "lineWhite": "#8E644E"
+  },
+  "chars": {
+    "o": "coatHi", "O": "coat", "c": "coatSh", "C": "coatDk",
+    "r": "redHi", "R": "red", "s": "redSh", "S": "redDk",
+    "w": "white", "W": "whiteSh", "v": "whiteDk", "V": "whiteLn",
+    "i": "earIn", "I": "earInSh",
+    "e": "dark", "h": "noseHi", "g": "glint", "b": "blush", "t": "tongue", "T": "tongueSh",
+    "p": "bow", "P": "bowSh",
+    "k": "line", "K": "lineCoat", "L": "lineWhite"
+  },
+  "ramps": {
+    "coat": ["coatHi", "coat", "coatSh", "coatDk"],
+    "red": ["redHi", "red", "redSh", "redDk"],
+    "white": ["white", "whiteSh", "whiteDk", "whiteLn"],
+    "ear": ["earIn", "earInSh"],
+    "tongue": ["tongue", "tongueSh"],
+    "bow": ["bow", "bowSh"],
+    "dark": ["noseHi", "dark"]
+  },
+  "outline": {
+    "coat": ["coatDk", "lineCoat"], "red": ["redDk", "lineCoat"], "white": ["whiteLn", "lineWhite"],
+    "ear": ["coatDk", "lineCoat"], "tongue": ["tongueSh", "lineCoat"], "bow": ["bowSh", "lineCoat"], "dark": ["dark", "dark"]
+  }
+}
