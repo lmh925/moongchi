@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>멍뭉고치 UI lab</title>
+<link rel="stylesheet" href="hud.css">
+<style>
+  html, body { margin: 0; background: #3b2a24; }
+  #stage { position: relative; width: 390px; height: 844px; overflow: hidden; margin: 0 auto; }
+  /* neutral placeholder room: flat colours only (real rooms come from artlab/env and artlab/pixel/room) */
+  #room { position: absolute; inset: 0; background: linear-gradient(#F6E7CF 0 490px, #C99A66 490px 498px, #DDB07A 498px); }
+  #room .rug { position: absolute; left: 75px; top: 605px; width: 240px; height: 110px; border-radius: 50%; background: #E9C9A8; }
+  #room .win { position: absolute; left: 40px; top: 150px; width: 190px; height: 230px; background: #DCE9EC; border-radius: 6px; }
+  #room .dog { position: absolute; left: 150px; top: 540px; width: 90px; height: 110px; border-radius: 45px 45px 40px 40px; background: #E3B98A; }
+  #room .note { position: absolute; left: 0; right: 0; top: 440px; text-align: center; font: 11px/1.2 sans-serif; color: #b7986f; }
+  [data-px] #room { image-rendering: pixelated; }
+  [data-px] #room .rug, [data-px] #room .dog, [data-px] #room .win { border-radius: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="room"><div class="win"></div><div class="rug"></div><div class="dog"></div><div class="note">placeholder room</div></div>
+</div>
+<script type="module">
+import { mountHUD } from './hud.js';
+const q = new URLSearchParams(location.search);
+const theme = (q.get('theme') || 'A').toUpperCase();
+if (theme === 'C') document.getElementById('stage').dataset.px = '1';
+const hud = mountHUD(document.getElementById('stage'), {
+  theme,
+  dog: { name: '뭉치', breed: 'corgi', level: 3, stage: 'puppy' },
+  coins: 1240, hearts: 12,
+  gauges: { hunger: q.has('low') ? 0.16 : 0.62, mood: 0.85, energy: 0.44 },
+  gaugesOpen: !q.has('collapsed'),
+  bubble: q.has('nobubble') ? null : { text: q.get('say') || '같이 놀아요!', x: 195, y: 528 },
+  onAction(name, detail) {
+    console.log('[hud]', name, detail || '');
+    if (name === 'feed') { hud.set({ gauges: { hunger: 1 }, coins: hud.state.coins - 5 }); hud.say('냠냠, 맛있어요!'); }
+    if (name === 'play') { hud.set({ gauges: { mood: 1, energy: Math.max(0, hud.state.gauges.energy - .15) } }); hud.say('한 번 더 던져 주세요!'); }
+    if (name === 'pet') { hud.set({ hearts: hud.state.hearts + 1 }); hud.say('기분 좋아요'); }
+    if (name === 'settings') hud.openPopup('grow');
+  },
+});
+if (q.has('still')) hud.el.dataset.still = '1';
+if (q.get('sheet')) hud.openSheet(q.get('sheet'));
+if (q.get('tab')) { hud.state.shopTab = q.get('tab'); hud.set({}); }
+if (q.has('popup')) hud.openPopup(q.get('popup') === 'confirm' ? 'confirm' : 'grow', q.get('popup') === 'confirm' ? { item: { id: 'sofa', cat: 'furniture', name: '폭신 소파', ic: 'sofa', price: 320 } } : {});
+if (q.has('toast')) hud.toast(q.get('toast') || '초록 화분을 방에 놓았어요', 0);
+window.hud = hud;
+</script>
+</body>
+</html>

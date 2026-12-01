@@ -129,7 +129,7 @@ export default {
       hero: { fps: 1, frames: [{}] },
       ...stdFrames(U, {
         swing: 20, tailWag: 26, tailIdle: 10,
-        crouch: { ch: { 'body.r': -6, 'body.y': U, 'chest.r': 6, 'legNF.r': 6, 'legFF.r': 6, 'legNF.y': -2 * U, 'legFF.y': -2 * U, 'legNH.y': -U, 'legFH.y': -U, 'legNH.r': 6, 'legFH.r': 6 } },
+        crouch: { ch: { 'body.r': -6, 'body.y': U, 'chest.r': 6, 'legNF.r': 6, 'legFF.r': 6, 'legNF.y': -U, 'legFF.y': -U, 'legNH.y': -2 * U, 'legFH.y': -2 * U, 'legNH.r': 6, 'legFH.r': 6 } },
         sit: { ch: { 'tail.x': 3 * U, 'tail.y': 7 * U, 'head.x': -U }, flags: { pose: 'sit' } },
         lie: { ch: { 'tail.y': 6 * U, 'head.y': 19 * U, 'head.x': 2 * U }, flags: { pose: 'lie' } },
         lieUp: { ch: { 'head.y': -5 * U } },

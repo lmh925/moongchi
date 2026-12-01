@@ -1,0 +1,8 @@
+{
+  "name": "game-art-toolkit",
+  "version": "0.1.0",
+  "description": "Code-only 2D game art pipeline: craft skills, specialist agents and render/bake/lint tools for characters, pixel art, vector art, rooms, animation and UI — no image-generation API required.",
+  "author": { "name": "lmh925" },
+  "license": "MIT",
+  "keywords": ["game-art", "pixel-art", "svg", "sprite", "animation", "ui"]
+}

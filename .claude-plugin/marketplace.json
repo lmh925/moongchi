@@ -1,0 +1,12 @@
+{
+  "name": "game-art-toolkit",
+  "owner": { "name": "lmh925" },
+  "description": "Marketplace for the game-art-toolkit plugin (code-only 2D game art pipeline).",
+  "plugins": [
+    {
+      "name": "game-art-toolkit",
+      "source": "./plugins/game-art-toolkit",
+      "description": "Craft skills, specialist agents and render/bake/lint tools for making 2D game art with code — no image-generation API."
+    }
+  ]
+}

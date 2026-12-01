@@ -276,7 +276,7 @@
 .mh[data-theme='C'] .mh-cur { font-size: 22px; gap: 4px; }
 .mh[data-theme='C'] .mh-cur b { padding: 0; }
 .mh[data-theme='C'] .mh-cur + .mh-cur { padding-left: 8px; }
-.mh[data-theme='C'] .mh-iconbtn { --nine: var(--n-btn-s); --nw: 12px; --ns: 6; }
+.mh[data-theme='C'] .mh-iconbtn { --nine: var(--n-btn-s); }
 .mh[data-theme='C'] .mh-gauges { height: 28px; gap: 8px; padding: 0 8px 0 6px !important; filter: none; --nine: var(--n-quiet); }
 .mh[data-theme='C'] .mh-bar { height: 8px; width: 36px; border-radius: 0; box-shadow: 0 0 0 2px var(--line); background: #f1dab4; }
 .mh[data-theme='C'] .mh-bar i { border-radius: 0; min-width: 4px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45); transition-timing-function: steps(8, end); }
@@ -293,9 +293,9 @@
   box-shadow: 0 -2px 0 2px var(--line), 0 -4px 0 4px var(--line), 0 -6px 0 0 var(--paper), 0 -8px 0 4px var(--paper), 0 -4px 0 2px var(--paper), 0 -2px 0 0 var(--paper); }
 .mh[data-theme='C'] .mh-toast { border-radius: 0; background: #5b3a2c; padding: 8px 12px 8px 8px; box-shadow: 0 -2px 0 #5b3a2c, 0 2px 0 #5b3a2c, 0 6px 0 rgba(60, 36, 28, .28); }
 .mh[data-theme='C'] .mh-toast-i { border-radius: 0; width: 22px; height: 22px; }
-.mh[data-theme='C'] .mh-sheet { margin: 0; bottom: -12px; padding-bottom: calc(28px + var(--sab)); padding-top: 12px; --nine: var(--n-panel); --nw: 12px; --ns: 6; filter: none; transition-timing-function: steps(6, end); }
+.mh[data-theme='C'] .mh-sheet { margin: 0; bottom: -12px; padding-bottom: calc(28px + var(--sab)); padding-top: 12px; --nine: var(--n-panel); filter: none; transition-timing-function: steps(6, end); }
 .mh[data-theme='C'] .mh-grab { border-radius: 0; height: 4px; width: 44px; }
-.mh[data-theme='C'] .mh-x { border: 0 !important; background: none !important; --nine: var(--n-btn-s); --nw: 12px; --ns: 6; }
+.mh[data-theme='C'] .mh-x { border: 0 !important; background: none !important; --nine: var(--n-btn-s); }
 .mh[data-theme='C'] .mh-balance { background: none; font-size: 22px; padding: 0 4px; }
 .mh[data-theme='C'] .mh-tab { border: 0 !important; background: none !important; --nine: var(--n-tab); filter: none; font-size: 11px; gap: 4px; }
 .mh[data-theme='C'] .mh-tab[aria-selected='true'] { --nine: var(--n-tab-on); filter: drop-shadow(0 2px 0 rgba(70, 42, 32, .3)); }
@@ -315,7 +315,7 @@
 .mh[data-theme='C'] .mh-detail { border-radius: 0; background: var(--paper2); box-shadow: 0 -2px 0 var(--paper2), 0 2px 0 var(--paper2); }
 .mh[data-theme='C'] .mh-detail-th { border: 0; background: none; --nine: var(--n-slot-on); }
 .mh[data-theme='C'] .mh-detail-n { line-height: 24px; }
-.mh[data-theme='C'] .mh-btn { border: 0 !important; background: none !important; --nine: var(--n-cta); --nw: 12px; --ns: 6; height: 52px; box-shadow: none; filter: drop-shadow(0 4px 0 rgba(70, 42, 32, .32)); padding: 0 18px !important; }
+.mh[data-theme='C'] .mh-btn { border: 0 !important; background: none !important; --nine: var(--n-cta); height: 52px; box-shadow: none; filter: drop-shadow(0 4px 0 rgba(70, 42, 32, .32)); padding: 0 18px !important; }
 .mh[data-theme='C'] .mh-btn:active { transform: translateY(2px); filter: drop-shadow(0 2px 0 rgba(70, 42, 32, .32)); }
 .mh[data-theme='C'] .mh-btn.is-quiet { --nine: var(--n-btn-s); box-shadow: none; }
 .mh[data-theme='C'] .mh-btn:disabled { --nine: var(--n-tab); filter: none; }
@@ -324,7 +324,7 @@
 .mh[data-theme='C'] .mh-breed[aria-pressed='true'] { --nine: var(--n-slot-on); box-shadow: none; }
 .mh[data-theme='C'] .mh-breed-slot { border-radius: 0; border: 2px dashed #b99a7c; }
 .mh[data-theme='C'] .mh-breed-n { font-size: 22px; margin-top: 6px; }
-.mh[data-theme='C'] .mh-modal { --nw: 12px; --ns: 6; padding: 0 16px 20px; filter: drop-shadow(0 6px 0 rgba(70, 42, 32, .35)); }
+.mh[data-theme='C'] .mh-modal { padding: 0 16px 20px; filter: drop-shadow(0 6px 0 rgba(70, 42, 32, .35)); }
 .mh[data-theme='C'] .mh-ribbon { border: 0; background: none !important; --nine: var(--n-ribbon); padding: 6px 20px 4px; margin-top: -18px; }
 .mh[data-theme='C'] .mh-hero-chip { border: 0; background: none; --nine: var(--n-btn); --nw: 16px; --ns: 8; }
 .mh[data-theme='C'] .mh-hero-rays { animation-timing-function: steps(48); }

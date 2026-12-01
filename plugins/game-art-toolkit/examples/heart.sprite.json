@@ -1,0 +1,12 @@
+{ "palette": { "o": "#7a2f3f", "r": "#e8607a", "h": "#f7a9b4", "d": "#b9415d" },
+  "frames": { "heart": [
+    "..oo...oo..",
+    ".orro.orro.",
+    "orhrrorrrro",
+    "orhrrrrrrro",
+    "orrrrrrrrdo",
+    ".orrrrrrdo.",
+    "..orrrrdo..",
+    "...orrdo...",
+    "....odo....",
+    ".....o....." ] } }

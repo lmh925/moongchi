@@ -95,7 +95,7 @@ def build(rig, cell, out, name=None, anims=None, stage='m3', work=None, quiet=Fa
             used.update(idx[idx >= 0].tolist())
         info[a] = {'row': r_i, 'frames': len(fl), 'fps': meta['anims'][a]['fps'], 'loop': meta['anims'][a]['loop']}
     pc.to_image(sheet, pal).save(os.path.join(out, name + '.png'))
-    ground = int(round(meta['ground']))
+    ground = int(round(meta['ground'])) + 1   # +1: the outline row under the paws; ground = first empty row below the sprite
     json.dump({'cell': [cell, cell], 'ground': ground, 'colors': len(used), 'anims': info}, open(os.path.join(out, name + '.json'), 'w'), indent=1)
     if not quiet:
         print(f'{name}: {cell}px, {sum(len(v) for v in rows.values())} frames, {len(used)} colours, ground {ground}')
