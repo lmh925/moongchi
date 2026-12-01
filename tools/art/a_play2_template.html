@@ -1,0 +1,291 @@
+<title>A안 코기 움직임</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday toy test, warm and calm
+   IDEA a pet you can poke on a phone screen, like a living sticker in a cozy room, plus a tiny runner course
+   PICTURE the live A-style corgi in a warm room, drawn large; below it, the 멍뭉런 course
+   COLOUR warm cream ground, cocoa ink, honey accent, meadow green for the runner
+   TYPE Jua + system sans
+   LAYOUT title, room stage, buttons; runner stage, buttons; short how-to rows */
+:root{color-scheme:light dark;--bg:light-dark(#fbf4ea,#1d1512);--ink:light-dark(#3b2a22,#f4e7dc);--soft:light-dark(#7a6253,#c9b3a4);--line:light-dark(#ead8c4,#3a2b24);--acc:light-dark(#d9822b,#f0a24e);--btn:light-dark(#fff,#2a201b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:820px;margin:0 auto;padding-block:20px 40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font-family:Jua,system-ui,sans-serif;font-weight:400;font-size:clamp(28px,6vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-family:Jua,system-ui,sans-serif;font-weight:400;font-size:26px;margin:30px 0 8px}
+.sub{color:var(--soft);margin:0 0 14px}
+.stage{position:relative;border-radius:16px;overflow:hidden;border:2px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:auto;cursor:pointer}
+.state{position:absolute;left:12px;top:10px;font-family:Jua,system-ui,sans-serif;font-size:15px;color:#5a3a2c;background:#fff7ecd9;padding:3px 10px;border-radius:999px}
+.cmds{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.cmds button{font:17px Jua,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer}
+.cmds button:active{transform:translateY(1px)}
+.cmds button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.cmds .sep{flex-basis:100%;height:0}
+.tries{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:10px;margin-top:14px}
+.try{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.try b{display:block;font-family:Jua,system-ui,sans-serif;font-weight:400;font-size:18px;color:var(--acc)}
+.try span{color:var(--soft);font-size:15px}
+.note{color:var(--soft);font-size:13px;margin-top:14px}
+</style>
+
+<div class="wrap">
+  <h1>A안 코기 움직임 시험</h1>
+  <p class="sub">Codex로 만든 코기 그림을 부품과 프레임으로 움직여요. 직접 만지고 눌러 보세요.</p>
+  <div class="stage"><canvas id="cv" width="900" height="620"></canvas><div class="state" id="st">불러오는 중</div></div>
+  <div class="cmds">
+    <button data-pose="sit">앉아</button><button data-pose="lie">엎드려</button><button data-pose="tilt">갸웃</button><button data-pose="belly">발라당</button><button data-pose="back">창밖 보기</button><button data-pose="stand">일어나</button>
+    <span class="sep"></span>
+    <button data-face="happy">기뻐</button><button data-face="sleepy">졸려</button><button data-face="surprised">깜짝</button><button data-face="sad">시무룩</button>
+  </div>
+  <div class="tries">
+    <div class="try"><b>시선</b><span>손가락 쪽으로 고개를 돌려요. 앞쪽 아래로 가면 몸을 돌려 나를 봐요.</span></div>
+    <div class="try"><b>쓰다듬기</b><span>강아지 위를 문지르면 머리를 손에 들이밀어요. 오래 문지르면 발라당.</span></div>
+    <div class="try"><b>걷기</b><span>바닥을 누르면 그쪽으로 걸어가요. 앞쪽을 누르면 나에게 다가오고, 뒤쪽을 누르면 멀어져요.</span></div>
+  </div>
+
+  <h2>멍뭉런 미리보기</h2>
+  <div class="stage"><canvas id="rv" width="900" height="380"></canvas><div class="state" id="rs">준비</div></div>
+  <div class="cmds">
+    <button id="bJump">점프 (화면 누르기)</button><button id="bSlide">슬라이드 (누르고 있기)</button><button id="bHurt">부딪힘</button><button id="bPit">구멍</button><button id="bOver">게임 오버</button><button id="bCheer">신기록</button><button id="bRestart">다시</button>
+  </div>
+  <p class="note">시험용이에요. 점프 중에 한 번 더 누르면 2단 점프(공처럼 굴러요). 간식을 지나가면 입을 벌려 받아요. 배경과 장애물은 임시 그림이에요.</p>
+</div>
+
+<script>
+{
+const RIG = __RIG__;
+const A = {};
+const names = new Set(["body","tail"]);
+["neutral","blink","happy","sleepy","surprised","sad"].forEach(e => names.add("head_" + e));
+["sit","lie","front","tilt"].forEach(p => names.add("pose_" + p));
+for (const g of ["turn","walk_front","walk_back","petted","run","jump","act"]) Object.keys(RIG[g]).forEach(n => names.add(n));
+for (let i = 1; i <= 6; i++) names.add("walk_" + i);
+let loaded = 0; const total = names.size;
+names.forEach(n => { const i = new Image(); i.onload = i.onerror = () => loaded++; i.src = "assets/" + n + ".webp"; A[n] = i; });
+const info = n => { for (const g of ["turn","walk_front","walk_back","petted","run","jump","act"]) if (RIG[g][n]) return RIG[g][n]; return null; };
+
+/* ---------- 방 ---------- */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), st = document.getElementById('st');
+const VW = 900, VH = 620, FAR = 430, NEAR = 585;
+const CX = (RIG.bodyBox[0] + RIG.bodyBox[1]) / 2, GY = RIG.ground;
+const dog = { x: 450, z: 0.55, dir: 1, mode: 'stand', prev: null, fade: 1, face: 'neutral', faceUntil: 0, blinkAt: 1800, blinkUntil: 0,
+  gazeA: 0, petUntil: 0, rubTime: 0, lookUntil: 0, target: null, t: 0, backAt: 0, walkKind: 'side' };
+let pointer = null, rubbing = false, rub = 0, last = null, downT = 0;
+const hearts = [];
+const zy = z => FAR + (NEAR - FAR) * z, zs = z => 0.62 + 0.38 * z;
+
+function fit(c, W, H) { const w = c.parentElement.clientWidth, d = Math.min(2, devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(w * d * H / W); }
+const ro = new ResizeObserver(() => { fit(cv, VW, VH); fit(rv, RW, RH); }); ro.observe(cv.parentElement);
+const toW = (c, W, H, e) => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+function onDog(p) { const s = zs(dog.z), gy = zy(dog.z); return Math.abs(p.x - dog.x) < 250 * s && p.y > gy - 360 * s && p.y < gy + 10; }
+
+function go(mode) { if (mode === dog.mode) return; dog.prev = dog.mode; dog.mode = mode; dog.fade = 0; if (mode !== 'walk') dog.target = null; }
+document.querySelectorAll('[data-pose]').forEach(b => b.onclick = () => { go(b.dataset.pose); if (b.dataset.pose === 'belly') dog.backAt = performance.now() + 2500; });
+document.querySelectorAll('[data-face]').forEach(b => b.onclick = () => { go('stand'); dog.face = b.dataset.face; dog.faceUntil = performance.now() + 2500; });
+
+cv.addEventListener('pointermove', e => {
+  const p = toW(cv, VW, VH, e); pointer = p; dog.lookUntil = performance.now() + 2000;
+  if (rubbing && last) {
+    const d = Math.hypot(p.x - last.x, p.y - last.y); rub += d; last = p;
+    if (rub > 40 && onDog(p)) {
+      if (['walk','front','tilt','back','q_front'].includes(dog.mode)) go('stand');
+      dog.petUntil = performance.now() + 700; dog.rubTime += d;
+      if (dog.rubTime > 2600 && dog.mode !== 'belly') { go('belly'); dog.backAt = performance.now() + 2600; }
+      if (Math.random() < .12) hearts.push({ x: p.x, y: p.y - 10, t: 0 });
+    }
+  }
+});
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId);
+  const p = toW(cv, VW, VH, e); pointer = p; last = p; rub = 0; downT = performance.now();
+  if (onDog(p)) rubbing = true;
+  else if (p.y > FAR - 20) {
+    const z = Math.max(0, Math.min(1, (p.y - FAR) / (NEAR - FAR)));
+    dog.target = { x: Math.max(170, Math.min(VW - 170, p.x)), z };
+    const dx = dog.target.x - dog.x, dz = (dog.target.z - dog.z) * 420;
+    dog.walkKind = Math.abs(dz) > Math.abs(dx) * 0.9 ? (dz > 0 ? 'front' : 'back') : 'side';
+    if (dog.walkKind === 'side') dog.dir = dx >= 0 ? 1 : -1;
+    go('walk');
+  }
+});
+const up = () => {
+  if (rubbing && rub < 12 && performance.now() - downT < 400) { go('front'); dog.backAt = performance.now() + 1800; }
+  if (!rubbing || rub > 12) {} rubbing = false; last = null; dog.rubTime = 0;
+};
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('pointerleave', () => { pointer = null; });
+
+function draw(c, n, x, y, w, h) { const i = A[n]; if (i && i.width) c.drawImage(i, x, y, w, h); }
+function drawPart(name, p) { draw(ctx, name, p.x - CX, p.y - GY, p.w, p.h); }
+function rotAt(px, py, a, fn) { ctx.save(); ctx.translate(px - CX, py - GY); ctx.rotate(a); ctx.translate(-(px - CX), -(py - GY)); fn(); ctx.restore(); }
+// 프레임 그림: 바닥 가운데 기준
+function frame(n, breathe) { const f = info(n); if (!f) return; const t = dog.t / 1000; ctx.save(); if (breathe) ctx.scale(1, 1 + Math.sin(t * 2.4) * 0.008); draw(ctx, n, -f.w / 2, -f.bottom - 1, f.w, f.h); ctx.restore(); }
+
+function drawRig(now) {
+  const t = dog.t / 1000, P = RIG.parts, pv = RIG.pivots;
+  const breath = Math.sin(t * 2.4), lag = Math.sin(t * 2.4 - 0.9);
+  let face = now < dog.faceUntil ? dog.face : 'neutral';
+  if (face === 'neutral' && now < dog.blinkUntil) face = 'blink';
+  const wag = Math.sin(t * 5) * 0.12;
+  rotAt(pv.tail[0], pv.tail[1], wag, () => drawPart('tail', P.tail));
+  ctx.save(); const by = pv.breath[1] - GY; ctx.translate(0, by); ctx.scale(1, 1 + breath * 0.012); ctx.translate(0, -by); drawPart('body', P.body); ctx.restore();
+  ctx.save(); ctx.translate(0, lag * 2.2);
+  rotAt(pv.neck[0], pv.neck[1], dog.gazeA, () => drawPart('head_' + face, P['head_' + face]));
+  ctx.restore();
+}
+function drawMode(mode, now, alpha) {
+  ctx.globalAlpha = alpha;
+  const pet = now < dog.petUntil;
+  if (mode === 'stand' && pet) frame(Math.floor(dog.t / 260) % 2 ? 'pet_2' : 'pet_1', true);
+  else if (mode === 'stand') drawRig(now);
+  else if (mode === 'walk') {
+    const k = 1 + Math.floor(dog.t / 105) % 6;
+    if (dog.walkKind === 'front') frame('wf_' + k); else if (dog.walkKind === 'back') frame('wb_' + k);
+    else { const p = RIG.walk[k - 1]; draw(ctx, 'walk_' + k, p.x - CX, p.y - GY, p.w, p.h); }
+  }
+  else if (mode === 'front') frame('t_front', true);
+  else if (mode === 'q_front') frame('t_q_front', true);
+  else if (mode === 'back') frame('t_back', true);
+  else if (mode === 'belly') { ctx.save(); ctx.rotate(Math.sin(dog.t / 90) * 0.03); frame('pet_belly'); ctx.restore(); }
+  else { const p = RIG.poses[mode]; ctx.save(); ctx.scale(1, 1 + Math.sin(dog.t / 1000 * 2.4) * 0.008); draw(ctx, 'pose_' + mode, p.x - CX, p.y - GY, p.w, p.h); ctx.restore(); }
+  ctx.globalAlpha = 1;
+}
+function room() {
+  const g = ctx.createLinearGradient(0, 0, 0, FAR); g.addColorStop(0, '#f7e3cc'); g.addColorStop(1, '#f1d4b5');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, FAR);
+  ctx.fillStyle = '#ecd0b3'; for (let x = 0; x < VW; x += 60) ctx.fillRect(x, 0, 30, FAR);
+  ctx.fillStyle = '#9b6a4c'; ctx.beginPath(); ctx.roundRect(560, 50, 240, 200, 14); ctx.fill();
+  ctx.fillStyle = '#ffe9bf'; ctx.beginPath(); ctx.roundRect(572, 62, 216, 176, 8); ctx.fill();
+  ctx.fillStyle = '#bfe0a8'; ctx.fillRect(572, 180, 216, 58);
+  ctx.fillStyle = '#9b6a4c'; ctx.fillRect(677, 62, 6, 176); ctx.fillRect(572, 150, 216, 6);
+  const f = ctx.createLinearGradient(0, FAR, 0, VH); f.addColorStop(0, '#c48a5e'); f.addColorStop(1, '#d39a6c');
+  ctx.fillStyle = f; ctx.fillRect(0, FAR - 10, VW, VH - FAR + 10);
+  ctx.strokeStyle = 'rgba(120,70,40,.25)'; ctx.lineWidth = 2;
+  for (let i = -6; i <= 6; i++) { ctx.beginPath(); ctx.moveTo(450 + i * 70, FAR - 10); ctx.lineTo(450 + i * 150, VH); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(255,236,190,.28)'; ctx.beginPath(); ctx.moveTo(572, 238); ctx.lineTo(788, 238); ctx.lineTo(640, VH); ctx.lineTo(330, VH); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f3e2cf'; ctx.beginPath(); ctx.ellipse(450, 520, 320, 70, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#9fb88a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(450, 520, 290, 58, 0, 0, Math.PI * 2); ctx.stroke();
+}
+function heart(c, x, y, s, a) {
+  c.globalAlpha = a; c.fillStyle = '#ff7092'; c.beginPath();
+  c.moveTo(x, y + s * .3); c.bezierCurveTo(x, y - s * .3, x - s, y - s * .3, x - s, y + s * .2);
+  c.bezierCurveTo(x - s, y + s * .7, x, y + s, x, y + s * 1.2); c.bezierCurveTo(x, y + s, x + s, y + s * .7, x + s, y + s * .2);
+  c.bezierCurveTo(x + s, y - s * .3, x, y - s * .3, x, y + s * .3); c.fill(); c.globalAlpha = 1;
+}
+
+/* ---------- 멍뭉런 ---------- */
+const rv = document.getElementById('rv'), rc = rv.getContext('2d'), rs = document.getElementById('rs');
+const RW = 900, RH = 380, RG = 330, RX = 230, RS = 0.5;
+const run = { state: 'ready', t: 0, y: 0, vy: 0, jumps: 0, slideUntil: 0, hold: false, hurtUntil: 0, landUntil: 0, catchUntil: 0, scroll: 0, treats: [], cheerUntil: 0, pitY: 0, readyUntil: 1500, spin: 0 };
+function rReset() { Object.assign(run, { state: 'ready', t: 0, y: 0, vy: 0, jumps: 0, slideUntil: 0, hurtUntil: 0, landUntil: 0, catchUntil: 0, treats: [], cheerUntil: 0, pitY: 0, readyUntil: 1500, spin: 0 }); }
+function jump() {
+  if (run.state === 'over' || run.state === 'pit') return;
+  if (run.state === 'ready') run.state = 'run';
+  if (run.jumps < 2) { run.vy = run.jumps ? -700 : -780; run.jumps++; run.slideUntil = 0; }
+}
+function slideStart() { if (run.state === 'run' && run.y === 0) { run.hold = true; run.slideUntil = run.t + 650; } }
+rv.addEventListener('pointerdown', e => { rv.setPointerCapture(e.pointerId); jump(); });
+document.getElementById('bJump').onclick = jump;
+const bS = document.getElementById('bSlide');
+bS.addEventListener('pointerdown', () => { if (run.state === 'ready') run.state = 'run'; slideStart(); });
+bS.addEventListener('pointerup', () => run.hold = false); bS.addEventListener('pointerleave', () => run.hold = false);
+document.getElementById('bHurt').onclick = () => { if (run.state === 'run') run.hurtUntil = run.t + 600; };
+document.getElementById('bPit').onclick = () => { if (run.state === 'run') { run.state = 'pit'; run.pitY = 0; run.vy = -200; } };
+document.getElementById('bOver').onclick = () => { run.state = 'over'; run.y = 0; };
+document.getElementById('bCheer').onclick = () => { run.state = 'cheer'; run.cheerUntil = run.t + 1600; run.y = 0; run.vy = -500; };
+document.getElementById('bRestart').onclick = rReset;
+
+function rFrame(n, rot) {
+  const f = info(n); if (!f) return;
+  rc.save(); rc.translate(RX, RG - run.y + (run.state === 'pit' ? run.pitY : 0)); rc.scale(RS, RS);
+  if (rot) { rc.translate(0, -f.h / 2); rc.rotate(rot); rc.translate(0, f.h / 2); }
+  draw(rc, n, -f.w / 2, -f.bottom - 1, f.w, f.h); rc.restore();
+}
+function rTick(dt) {
+  run.t += dt; const s = dt / 1000, moving = ['run', 'cheer'].includes(run.state) || (run.state === 'run');
+  if (run.state === 'run') run.scroll += 380 * s;
+  // 중력
+  if (run.y > 0 || run.vy < 0) { run.vy += 2600 * s; run.y -= run.vy * s; if (run.y <= 0) { run.y = 0; run.vy = 0; if (run.jumps) run.landUntil = run.t + 110; run.jumps = 0; } }
+  if (run.state === 'pit') { run.pitY += 600 * s; if (run.pitY > 300) { run.state = 'run'; run.pitY = 0; run.hurtUntil = run.t + 900; } }
+  if (run.state === 'cheer' && run.t > run.cheerUntil && run.y === 0) run.state = 'run';
+  if (run.hold && run.t > run.slideUntil - 200) run.slideUntil = run.t + 200;
+  // 간식
+  if (run.state === 'run' && Math.random() < s * 0.8) run.treats.push({ x: RW + 40, h: Math.random() < .5 ? 40 : 170 });
+  run.treats.forEach(tr => { if (run.state === 'run') tr.x -= 380 * s; if (!tr.got && Math.abs(tr.x - (RX + 60)) < 50 && Math.abs((RG - tr.h) - (RG - run.y - 80)) < 90) { tr.got = true; run.catchUntil = run.t + 260; } });
+  run.treats = run.treats.filter(tr => tr.x > -40 && !tr.got);
+
+  // 배경
+  const g = rc.createLinearGradient(0, 0, 0, RG); g.addColorStop(0, '#bfe3f2'); g.addColorStop(1, '#eaf6e0');
+  rc.fillStyle = g; rc.fillRect(0, 0, RW, RH);
+  rc.fillStyle = '#ffffffcc'; for (let i = 0; i < 4; i++) { const x = ((i * 260 - run.scroll * 0.2) % 1040 + 1040) % 1040 - 100; rc.beginPath(); rc.ellipse(x, 60 + i * 18, 60, 18, 0, 0, Math.PI * 2); rc.fill(); }
+  rc.fillStyle = '#a9d68c'; for (let i = 0; i < 6; i++) { const x = ((i * 200 - run.scroll * 0.45) % 1200 + 1200) % 1200 - 150; rc.beginPath(); rc.ellipse(x, RG, 140, 70, 0, Math.PI, 0); rc.fill(); }
+  rc.fillStyle = '#7fbf5f'; rc.fillRect(0, RG, RW, RH - RG);
+  rc.fillStyle = '#6aa94f'; for (let x = -(run.scroll % 60); x < RW; x += 60) rc.fillRect(x, RG + 10, 30, 6);
+  run.treats.forEach(tr => { rc.fillStyle = '#f6d7a7'; rc.strokeStyle = '#8a5a3a'; rc.lineWidth = 3; rc.beginPath(); rc.roundRect(tr.x - 18, RG - tr.h - 8, 36, 16, 8); rc.fill(); rc.stroke(); });
+  rc.fillStyle = 'rgba(40,60,20,.18)'; rc.beginPath(); rc.ellipse(RX, RG + 4, 120 * RS * (1 - Math.min(run.y, 200) / 400), 10, 0, 0, Math.PI * 2); rc.fill();
+
+  // 강아지
+  let label = '달리는 중';
+  const hurt = run.t < run.hurtUntil;
+  if (hurt) rc.globalAlpha = Math.floor(run.t / 80) % 2 ? .45 : 1;
+  if (run.state === 'ready') { rFrame('ready'); label = '준비…'; if (run.t > run.readyUntil) run.state = 'run'; }
+  else if (run.state === 'over') { rFrame('over'); label = '게임 오버'; }
+  else if (run.state === 'pit') { rFrame('pit'); label = '구멍에 빠졌어요'; }
+  else if (run.state === 'cheer') { rFrame('cheer'); label = '신기록!'; }
+  else if (hurt && run.t < run.hurtUntil - 300) { rFrame('hurt'); label = '아야!'; }
+  else if (run.jumps === 2 && run.y > 0) { run.spin += dt / 1000 * 14; rFrame('j_ball', run.spin); label = '2단 점프!'; }
+  else if (run.y > 0 || run.vy < 0) {
+    const n = run.vy < -500 ? 'j_up' : run.vy < 250 ? 'j_peak' : 'j_fall'; rFrame(n); label = '점프!';
+  }
+  else if (run.t < run.landUntil) rFrame('j_land');
+  else if (run.t < run.slideUntil) { rFrame(Math.floor(run.t / 120) % 2 ? 'slide_2' : 'slide_1'); label = '슬라이드!'; }
+  else if (run.t < run.catchUntil) { rFrame('catch'); label = '냠!'; }
+  else rFrame('run_' + (1 + Math.floor(run.t / 70) % 6));
+  rc.globalAlpha = 1;
+  if (rs.textContent !== label) rs.textContent = label;
+}
+
+/* ---------- 루프 ---------- */
+let prev = performance.now();
+function tick(now) {
+  const dt = Math.min(60, now - prev); prev = now; dog.t += dt;
+  ctx.setTransform(cv.width / VW, 0, 0, cv.width / VW, 0, 0);
+  rc.setTransform(rv.width / RW, 0, 0, rv.width / RW, 0, 0);
+  if (loaded < total) { ctx.fillStyle = '#fbf4ea'; ctx.fillRect(0, 0, VW, VH); requestAnimationFrame(tick); return; }
+  if (now > dog.blinkAt) { dog.blinkUntil = now + 130; dog.blinkAt = now + 2200 + Math.random() * 3500; if (Math.random() < .25) dog.blinkAt = now + 280; }
+  if (dog.backAt && now > dog.backAt && !rubbing) { dog.backAt = 0; go('stand'); }
+  if (dog.mode === 'walk' && dog.target) {
+    const dx = dog.target.x - dog.x, dz = dog.target.z - dog.z, sp = 150 * dt / 1000;
+    const dist = Math.hypot(dx, dz * 420);
+    if (dist <= sp) { dog.x = dog.target.x; dog.z = dog.target.z; const k = dog.walkKind; dog.target = null; go(k === 'front' ? 'front' : k === 'back' ? 'back' : 'stand'); if (k !== 'side') dog.backAt = now + 1800; }
+    else { dog.x += dx / dist * sp; dog.z += dz * 420 / dist * sp / 420; }
+  }
+  let want = 0;
+  if (pointer && now < dog.lookUntil && dog.mode === 'stand' && now > dog.petUntil) {
+    const s = zs(dog.z), hx = dog.x + 120 * s * dog.dir, hy = zy(dog.z) - 250 * s;
+    const dx = (pointer.x - hx) * dog.dir, dy = pointer.y - hy;
+    if (dx < -280 && !rubbing) dog.dir *= -1;
+    want = Math.max(-0.08, Math.min(0.08, Math.atan2(dy, Math.max(80, Math.abs(dx))) * 0.35));
+    if (dy > 140 && Math.abs(dx) < 220 && !rubbing) { go('q_front'); dog.backAt = now + 1500; }
+  }
+  dog.gazeA += (want - dog.gazeA) * Math.min(1, dt / 120);
+  dog.fade = Math.min(1, dog.fade + dt / 220);
+  room();
+  ctx.save(); const s = zs(dog.z); ctx.translate(dog.x, zy(dog.z)); ctx.scale(s * 0.9 * dog.dir, s * 0.9);
+  ctx.fillStyle = 'rgba(90,50,30,.14)'; ctx.beginPath(); ctx.ellipse(0, 4, 210, 18, 0, 0, Math.PI * 2); ctx.fill();
+  if (dog.prev && dog.fade < 1) drawMode(dog.prev, now, 1 - dog.fade);
+  drawMode(dog.mode, now, dog.fade);
+  ctx.restore();
+  for (let i = hearts.length - 1; i >= 0; i--) { const h = hearts[i]; h.t += dt; const k = h.t / 1000; if (k >= 1) { hearts.splice(i, 1); continue; } heart(ctx, h.x, h.y - k * 60, 12, 1 - k); }
+  const label = now < dog.petUntil ? '좋아해요!' : ({ stand: (pointer && now < dog.lookUntil) ? '바라보는 중' : '쉬는 중', walk: dog.walkKind === 'front' ? '다가오는 중' : dog.walkKind === 'back' ? '멀어지는 중' : '걷는 중', sit: '앉았어요', lie: '엎드렸어요', front: '나를 봐요', q_front: '나를 봐요', tilt: '갸웃?', belly: '발라당!', back: '창밖 보는 중' })[dog.mode];
+  if (st.textContent !== label) st.textContent = label;
+  rTick(dt);
+  requestAnimationFrame(tick);
+}
+fit(cv, VW, VH); fit(rv, RW, RH);
+requestAnimationFrame(tick);
+}
+</script>
