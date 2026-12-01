@@ -33,6 +33,8 @@ const toward = (h, target, amt) => { let d = ((target - h + 540) % 360) - 180; r
 export function sh(hex, k = 1) { const [h, s, l] = hex2hsl(hex); return hsl2hex(toward(h, 300, 11 * k), s * (1 + 0.06 * k) + 0.015 * k, l * (1 - 0.115 * k)); }
 /** 하이라이트 색: 밝게 + 노란 쪽으로 */
 export function hi(hex, k = 1) { const [h, s, l] = hex2hsl(hex); return hsl2hex(toward(h, 52, 9 * k), s * (1 - 0.05 * k), l + (1 - l) * 0.3 * k); }
+/** 외곽선용: 면 색을 따뜻하게 어둡힌 색 (hue 는 거의 유지) */
+export function dark(hex) { const [h, s, l] = hex2hsl(hex); return hsl2hex(toward(h, 18, 8), Math.min(0.6, s * 0.9 + 0.08), Math.max(0.24, l * 0.5)); }
 export function mix(a, b, t) { const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16); const c = (sft) => Math.round(((pa >> sft) & 255) * (1 - t) + ((pb >> sft) & 255) * t); return '#' + [16, 8, 0].map((s2) => c(s2).toString(16).padStart(2, '0')).join(''); }
 
 // ── paths ────────────────────────────────────────────────────────────────────
@@ -71,7 +73,7 @@ export function mk(style, uid = 'a') {
   const S = {
     B, A: !B, style, uid, defs, lw: B ? 1.25 : 2,
     id: (t = 'i') => `${uid}-${t}${n++}`,
-    ink: (fill) => (B ? mix(sh(fill, 3.2), LINE, 0.42) : LINE),
+    ink: (fill) => (B ? mix(dark(fill), LINE, 0.5) : LINE),
     p: (d, fill, o = {}) => `<path d="${d}" fill="${fill}" stroke="${o.line || S.ink(fill)}" stroke-width="${o.lw || S.lw}" stroke-linejoin="round" stroke-linecap="round"${o.o != null ? ` opacity="${o.o}"` : ''}/>`,
     f: (d, fill, o = 1) => `<path d="${d}" fill="${fill}"${o !== 1 ? ` opacity="${o}"` : ''}/>`,
     l: (d, col, lw = S.lw, o = 1, dash = '') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"${o !== 1 ? ` opacity="${o}"` : ''}${dash ? ` stroke-dasharray="${dash}"` : ''}/>`,

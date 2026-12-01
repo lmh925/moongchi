@@ -8,6 +8,7 @@
 //     anchors: { eyeN:['head', x, y] }      rest-pose points that follow a bone; exported per frame in cell pixels
 //     frames: (U, cell) => ({ walk:{ fps, loop, frames:[ {ch:{'head.y':-U}, flags:{eyes:'open'}} ] } })
 //                                           U = rig units per output pixel, so offsets can be whole pixels
+//     lw: n                                 stroke-only parts are drawn n output pixels wide (default 0 = hidden)
 //     stamps / patches / ...                any other keys are copied verbatim into the meta json
 //   }
 // Output: <out.png> (cells of cell*factor px, crisp edges, no outline) + <out>.json
@@ -50,7 +51,7 @@ for (const a of names) {
     const flags = { ...(def.flags || {}), ...(f.flags || {}), ...forced }, rig = rigFor(flags);
     const pose = rig.rest(opt.stage);
     Object.assign(pose.ch, px.base ? px.base(U, cell, tag) : {}, f.ch || {}); Object.assign(pose.flags, flags);
-    let svg = rig.toSVG(pose, { style: { lw: 0, outline: false }, styleTag: tag, uid: 'f' + n + '_' });
+    let svg = rig.toSVG(pose, { style: { lw: (px.lw || 0) * U, outline: false }, styleTag: tag, uid: 'f' + n + '_' });
     svg = svg.replace(/width="[\d.]+" height="[\d.]+" viewBox="[^"]+"/, `width="${H}" height="${H}" viewBox="${vx} ${vy} ${vw} ${vw}" shape-rendering="crispEdges"`);
     const col = n % cols, row = Math.floor(n / cols);
     html += `<div style="position:absolute;left:${col * H}px;top:${row * H}px;width:${H}px;height:${H}px;overflow:hidden">${svg}</div>`;

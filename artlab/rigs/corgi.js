@@ -152,10 +152,13 @@ const parts = [
 const anims = standardAnims({
   bones,
   walk: { dur: 0.56, stride: 42, duty: 0.64, lift: 6, bob: 1.4, pitch: 0.8 },
-  run: { dur: 0.36, stride: 78, duty: 0.42, lift: 9, bob: 5, pitch: 2.5 },
+  run: { dur: 0.36, stride: 84, duty: 0.4, lift: 10, bob: 4, pitch: 5, gait: 'bound' },
   tail: { wag: 26, idle: 5, sway: 8, hip: 1.6 },
   ears: { flop: 0.6 },
-  sleepy: true,
+  sleepy: true, nose: [386, 172],
+  eat: { body: { r: 3, y: 1 }, chest: { r: 6, y: 2 }, head: { r: 13, x: -4, y: 32 } },
+  sniff: { body: { r: 3, y: 1 }, chest: { r: 5, y: 2 }, head: { r: 11, x: -2, y: 30 } },
+  happy: { hop: 14 },
   sit: { body: { r: -15, y: 21 }, head: { r: 10 } },
   lie: { body: { y: 29 }, head: { r: 9, x: 12, y: 34 } },
 });

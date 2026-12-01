@@ -120,7 +120,7 @@ export function mountHUD(root, opts = {}) {
     coins: opts.coins ?? 0, hearts: opts.hearts ?? 0,
     gauges: { hunger: 1, mood: 1, energy: 1, ...(opts.gauges || {}) },
     gaugesOpen: opts.gaugesOpen ?? true,
-    owned: { plant: 1, bed: 1, ball: 1, cookie: 3, ribbon: 1, lamp: 1, ...(opts.owned || {}) },
+    owned: { plant: 1, bed: 1, ball: 1, cookie: 3, ribbon: 1, frame: 1, ...(opts.owned || {}) },
     placed: { bed: true, ...(opts.placed || {}) },
     bubble: opts.bubble || null,
     shopTab: 'furniture', bagTab: 'all', bagSel: null, breedSel: null,
@@ -156,8 +156,8 @@ export function mountHUD(root, opts = {}) {
         </button>
         <div class="mh-topr">
           <button class="mh-wallet mh-s" data-act="wallet" aria-label="내 코인과 하트">
-            <span class="mh-cur" data-k="coins">${I('coin', 22, 16)}<b></b></span>
-            <span class="mh-cur" data-k="hearts">${I('heart', 21, 16)}<b></b></span>
+            <span class="mh-cur" data-k="coins">${I('coin', 22, 32)}<b></b></span>
+            <span class="mh-cur" data-k="hearts">${I('heart', 21, 32)}<b></b></span>
           </button>
           <button class="mh-iconbtn mh-s" data-act="settings" aria-label="설정">${I('gear', 26, 32)}</button>
         </div>
@@ -213,7 +213,7 @@ export function mountHUD(root, opts = {}) {
     <div class="mh-grab"></div>
     <div class="mh-sheet-h"><h2 class="mh-sheet-t" style="margin:0;font-weight:inherit">${I(ic, 30, 32)}<span>${title}</span></h2>${right}
       <button class="mh-x${T() === 'C' ? ' mh-s' : ''}" data-act="close" aria-label="닫기">${glyph('close', 20, 16)}</button></div>`;
-  const balance = () => `<span class="mh-balance" aria-label="내 코인">${I('coin', 22, 16)}<b>${fmt(st.coins)}</b></span>`;
+  const balance = () => `<span class="mh-balance" aria-label="내 코인">${I('coin', 22, 32)}<b>${fmt(st.coins)}</b></span>`;
   const catOf = (id) => CATS.find((c) => c.id === id);
   const itemOf = (id) => CATALOG.find((i) => i.id === id);
 
@@ -226,12 +226,12 @@ export function mountHUD(root, opts = {}) {
   function shopHTML() {
     const items = CATALOG.filter((i) => i.cat === st.shopTab), cat = catOf(st.shopTab);
     return sheetHead('shop', '상점', balance()) + `
-      <div class="mh-tabs" role="tablist">${CATS.map((c) => `<button class="mh-tab${T() === 'C' ? ' mh-s' : ''}" role="tab" aria-selected="${c.id === st.shopTab}" data-tab="${c.id}">${I(c.ic, 22, 16)}<span>${c.label}</span></button>`).join('')}</div>
+      <div class="mh-tabs" role="tablist">${CATS.map((c) => `<button class="mh-tab${T() === 'C' ? ' mh-s' : ''}" role="tab" aria-selected="${c.id === st.shopTab}" data-tab="${c.id}">${I(c.ic, 22, 32)}<span>${c.label}</span></button>`).join('')}</div>
       <div class="mh-body" style="height:452px"><div class="mh-cards">${items.map((it) => {
         const s = shopState(it), n = st.owned[it.id] || 0;
         const foot = s === 'owned' ? `<span class="mh-state">${glyph('check', 16, 16, '#4f7a44')}갖고 있어요</span>`
           : s === 'locked' ? `<span class="mh-state">Lv.${it.lv}부터 살 수 있어요</span>`
-          : `<span class="mh-price${T() === 'C' ? ' mh-s' : ''}">${I('coin', 20, 16)}<b>${fmt(it.price)}</b></span>`;
+          : `<span class="mh-price${T() === 'C' ? ' mh-s' : ''}">${I('coin', 20, 32)}<b>${fmt(it.price)}</b></span>`;
         const label = `${it.name}, ${s === 'owned' ? '갖고 있어요' : s === 'locked' ? `레벨 ${it.lv}부터` : `${it.price} 코인`}${s === 'poor' ? ', 코인이 모자라요' : ''}`;
         return `<button class="mh-card mh-s" data-item="${it.id}" data-state="${s}" aria-label="${esc(label)}"${s === 'owned' || s === 'locked' ? ' aria-disabled="true"' : ''}>
           <span class="mh-thumb" style="--tint:${cat.tint}">${I(it.ic, 60, 48)}${it.stack && n ? `<span class="mh-tag">${n}개 있음</span>` : ''}${s === 'locked' ? `<span class="mh-lockchip">${I('lock', 18, 16)}</span>` : ''}</span>
@@ -249,7 +249,7 @@ export function mountHUD(root, opts = {}) {
     const use = sel ? (st.placed[sel.id] && sel.cat === 'furniture' ? '다시 놓기' : catOf(sel.cat).use) : '';
     return sheetHead(st.sheet === 'decorate' ? 'sofa' : 'bag', st.sheet === 'decorate' ? '방 꾸미기' : '가방') + `
       <div class="mh-tabs is-small" role="tablist">${tabs.map((c) => `<button class="mh-tab${T() === 'C' ? ' mh-s' : ''}" role="tab" aria-selected="${c.id === st.bagTab}" data-tab="${c.id}"><span>${c.label}</span></button>`).join('')}</div>
-      <div class="mh-body"><div class="mh-slots">${items.map((it) => `<button class="mh-slot${T() === 'C' ? ' mh-s' : ''}" data-item="${it.id}" aria-pressed="${it.id === st.bagSel}" aria-label="${esc(it.name)}${st.placed[it.id] ? ', 방에 있어요' : ''}">${I(it.ic, 46, 48)}${it.stack ? `<span class="mh-count">x${st.owned[it.id]}</span>` : ''}${st.placed[it.id] ? `<span class="mh-pin">${glyph('check', 13, 16, '#3f2a1e')}</span>` : ''}</button>`).join('')}${'<span class="mh-slot is-empty' + (T() === 'C' ? ' mh-s' : '') + '" aria-hidden="true"></span>'.repeat(empties)}</div></div>
+      <div class="mh-body"><div class="mh-slots">${items.map((it) => `<button class="mh-slot${T() === 'C' ? ' mh-s' : ''}" data-item="${it.id}" aria-pressed="${it.id === st.bagSel}" aria-label="${esc(it.name)}${st.placed[it.id] ? ', 방에 있어요' : ''}">${I(it.ic, 46, 48)}${it.stack ? `<span class="mh-count">x${st.owned[it.id]}</span>` : ''}${st.placed[it.id] ? `<span class="mh-pin">${glyph('check', 13, 16, '#3f2a1e')}</span>` : ''}</button>`).join('')}${`<span class="mh-slot is-empty${T() === 'C' ? ' mh-s' : ''}" aria-hidden="true"></span>`.repeat(empties)}</div></div>
       ${sel ? `<div class="mh-detail"><span class="mh-detail-th${T() === 'C' ? ' mh-s' : ''}">${I(sel.ic, 44, 48)}</span><div class="mh-detail-t"><div class="mh-detail-n">${sel.name}</div><div class="mh-detail-d">${st.placed[sel.id] ? '지금 방에 놓여 있어요.' : sel.desc}</div></div></div>
       <div class="mh-foot"><button class="mh-btn mh-s is-wide" data-act="use">${use}</button></div>`
       : `<div class="mh-detail"><div class="mh-detail-t"><div class="mh-detail-d">아직 아무것도 없어요. 상점에 가 볼까요?</div></div></div><div class="mh-foot"><button class="mh-btn mh-s is-wide" data-act="goshop">상점 가기</button></div>`}`;
@@ -310,7 +310,7 @@ export function mountHUD(root, opts = {}) {
       return `<div class="mh-modal mh-s" role="alertdialog" aria-modal="true" style="padding-top:20px">
         <div class="mh-hero" style="width:96px;height:96px;margin-top:0"><span class="mh-hero-chip${T() === 'C' ? ' mh-s' : ''}" style="background-color:${catOf(it.cat).tint}">${I(it.ic, 56, 48)}</span></div>
         <div class="mh-modal-t">${it.name}${josa(it.name, '을', '를')} 살까요?</div>
-        <div class="mh-rewards"><span class="mh-reward">${I('coin', 22, 16)}<b>${fmt(it.price)}</b></span></div>
+        <div class="mh-rewards"><span class="mh-reward">${I('coin', 22, 32)}<b>${fmt(it.price)}</b></span></div>
         <div class="mh-foot"><button class="mh-btn mh-s is-quiet" data-act="popup-no">아니요</button><button class="mh-btn mh-s" data-act="popup-yes">살래요</button></div></div>`;
     }
     const d = st.dog, from = p.from || STAGE.puppy, to = p.to || STAGE.junior;
@@ -320,7 +320,7 @@ export function mountHUD(root, opts = {}) {
         <span class="mh-spark" style="left:6px;top:14px">${I('sparkle', 22, 16)}</span><span class="mh-spark" style="right:4px;top:30px">${I('star', 20, 16)}</span><span class="mh-spark" style="right:20px;bottom:4px">${I('sparkle', 16, 16)}</span></div>
       <div class="mh-modal-t">${p.title || `${esc(d.name)}${josa(d.name, '이', '가')} 쑥쑥 자랐어요`}</div>
       <div class="mh-stage"><span>${from}</span>${glyph('back', 14, 16, '#7a5846').replace('<svg', '<svg style="transform:scaleX(-1)"').replace('<i ', '<i style="transform:scaleX(-1);width:16px;height:16px" ')}<span>${to}</span></div>
-      <div class="mh-rewards" aria-label="선물">${(p.rewards || [['coin', 100], ['heart', 5]]).map(([k, v]) => `<span class="mh-reward">${I(k, 22, 16)}<b>+${fmt(v)}</b></span>`).join('')}</div>
+      <div class="mh-rewards" aria-label="선물">${(p.rewards || [['coin', 100], ['heart', 5]]).map(([k, v]) => `<span class="mh-reward">${I(k, 22, 32)}<b>+${fmt(v)}</b></span>`).join('')}</div>
       <div class="mh-foot"><button class="mh-btn mh-s is-wide" data-act="popup-ok">${p.cta || '야호, 신난다!'}</button></div></div>`;
   }
   function openPopup(kind = 'grow', data = {}) {

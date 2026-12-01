@@ -4,7 +4,7 @@
 import { legCycle, tracks, wave, hold } from '../lib/anim-helpers.js';
 
 const P = {
-  coat: '#D3905F', coatDark: '#B4714A', coatLight: '#E6AE82', ear: '#BC784E', earDark: '#A26341', muzzle: '#DFA274',
+  coat: '#D3905F', coatDark: '#B4714A', far: '#BE7A50', coatLight: '#E6AE82', ear: '#BC784E', earDark: '#A26341', muzzle: '#DFA274',
   curl: '#A5663F', nose: '#3F271E', eye: '#3A241C', blush: '#EE9A86', tongue: '#EE8585', shadow: '#5b3a2c', paw: '#C98558',
 };
 
@@ -38,6 +38,7 @@ const curls = (list) => list.map(([x, y, s = 5, fl = 1]) => `M ${f(x - s * fl)} 
 
 const bones = {
   root: { p: [205, 340] },
+  seat: { p: [205, 340], parent: 'root' }, // 앉기/엎드리기 전용 파츠가 붙는 본 (성장 단계의 body 오프셋 영향을 받지 않음)
   body: { p: [205, 280], parent: 'root' },
   chest: { p: [240, 246], parent: 'body' },
   head: { p: [262, 204], parent: 'chest' },
@@ -48,9 +49,9 @@ const bones = {
   tail: { p: [156, 232], parent: 'body' },
   tailPom: { p: [142, 200], parent: 'tail' },
   legNF: { p: [236, 272], parent: 'body' },
-  legFF: { p: [258, 270], parent: 'body' },
+  legFF: { p: [262, 270], parent: 'body' },
   legNH: { p: [166, 270], parent: 'body' },
-  legFH: { p: [190, 268], parent: 'body' },
+  legFH: { p: [193, 268], parent: 'body' },
 };
 
 // 다리: 가는 기둥 + 발, 발목에 폼 커프스. (x = 다리 중심)
@@ -82,19 +83,19 @@ const parts = [
   { id: 'shadow', bone: 'root', z: -20, d: OVAL(208, 340, 78, 7.5), fill: 'shadow', o: 0.16, line: false },
 
   // ── 먼 쪽 다리 ──────────────────────────────────────────────────
-  { id: 'legFH', bone: 'legFH', z: -6, g: 'far', v: 'pose:stand', d: HLEG(190), fill: 'coatDark' },
-  { id: 'legFH_cuff', bone: 'legFH', z: -6, g: 'far', v: 'pose:stand', d: CUFF(190), fill: 'coatDark' },
-  { id: 'legFF', bone: 'legFF', z: -6, g: 'far', v: 'pose:stand', d: FLEG(258), fill: 'coatDark' },
-  { id: 'legFF_cuff', bone: 'legFF', z: -6, g: 'far', v: 'pose:stand', d: CUFF(258), fill: 'coatDark' },
+  { id: 'legFH', bone: 'legFH', z: -6, g: 'far', v: 'pose:stand', d: HLEG(193), fill: 'far', lw: 0.8 },
+  { id: 'legFH_cuff', bone: 'legFH', z: -6, g: 'far', v: 'pose:stand', d: CUFF(193), fill: 'far', lw: 0.8 },
+  { id: 'legFF', bone: 'legFF', z: -6, g: 'far', v: 'pose:stand', d: FLEG(262), fill: 'far', lw: 0.8 },
+  { id: 'legFF_cuff', bone: 'legFF', z: -6, g: 'far', v: 'pose:stand', d: CUFF(262), fill: 'far', lw: 0.8 },
   // 앉기
-  { id: 'legFF_sit', bone: 'legFF', z: -6, g: 'far', v: 'pose:sit', d: FLEG(258), fill: 'coatDark' },
-  { id: 'legFF_sit_cuff', bone: 'legFF', z: -6, g: 'far', v: 'pose:sit', d: CUFF(258), fill: 'coatDark' },
-  { id: 'legFH_sit', bone: 'legFH', z: -6, g: 'far', v: 'pose:sit', d: 'M 214 327 L 262 327 C 273 327, 273 341, 262 341 L 214 341 Z', fill: 'coatDark' },
-  { id: 'legFH_sit_cuff', bone: 'legFH', z: -6, g: 'far', v: 'pose:sit', d: pom(250, 327, 11, 9, 6, 0.3), fill: 'coatDark' },
+  { id: 'legFF_sit', bone: 'seat', z: -6, g: 'far', v: 'pose:sit', d: FLEG(262), fill: 'far', lw: 0.8 },
+  { id: 'legFF_sit_cuff', bone: 'seat', z: -6, g: 'far', v: 'pose:sit', d: CUFF(262), fill: 'far', lw: 0.8 },
+  { id: 'legFH_sit', bone: 'seat', z: -6, g: 'far', v: 'pose:sit', d: 'M 214 327 L 262 327 C 273 327, 273 341, 262 341 L 214 341 Z', fill: 'far', lw: 0.8 },
+  { id: 'legFH_sit_cuff', bone: 'seat', z: -6, g: 'far', v: 'pose:sit', d: pom(250, 327, 11, 9, 6, 0.3), fill: 'far', lw: 0.8 },
   // 엎드리기
-  { id: 'legFF_lie', bone: 'legFF', z: -6, g: 'far', v: 'pose:lie', d: 'M 250 325 L 300 325 C 312 325, 312 341, 300 341 L 250 341 Z', fill: 'coatDark' },
-  { id: 'legFF_lie_cuff', bone: 'legFF', z: -6, g: 'far', v: 'pose:lie', d: pom(288, 327, 11, 9, 6, 0.3), fill: 'coatDark' },
-  { id: 'legFH_lie', bone: 'legFH', z: -6, g: 'far', v: 'pose:lie', d: 'M 0 0 Z', fill: 'coatDark', line: false },
+  { id: 'legFF_lie', bone: 'seat', z: -6, g: 'far', v: 'pose:lie', d: 'M 250 325 L 300 325 C 312 325, 312 341, 300 341 L 250 341 Z', fill: 'far', lw: 0.8 },
+  { id: 'legFF_lie_cuff', bone: 'seat', z: -6, g: 'far', v: 'pose:lie', d: pom(288, 327, 11, 9, 6, 0.3), fill: 'far', lw: 0.8 },
+  { id: 'legFH_lie', bone: 'seat', z: -6, g: 'far', v: 'pose:lie', d: 'M 0 0 Z', fill: 'far', lw: 0.8, line: false },
 
   // ── 먼 쪽 귀 (목 옆으로 늘어짐) ─────────────────────────────────
   { id: 'earF', bone: 'earF', z: -1, d: D.earF, fill: 'earDark' },
@@ -108,7 +109,7 @@ const parts = [
 
   // ── 몸 (서기) ───────────────────────────────────────────────────
   { id: 'body', bone: 'body', z: 0, g: 'body', v: 'pose:stand', d: D.body, fill: 'coat' },
-  { id: 'body_shade', bone: 'body', z: 0, g: 'body', clip: 'body', only: 'B', v: 'pose:stand', d: 'M 140 262 C 180 272, 230 268, 266 246 L 270 300 L 140 300 Z', fill: 'coatDark', o: 0.38 },
+  { id: 'body_shade', bone: 'body', z: 0.52, g: 'body', clip: 'body', only: 'B', v: 'pose:stand', d: 'M 140 262 C 180 272, 230 268, 266 246 L 270 300 L 140 300 Z', fill: 'coatDark', o: 0.38 },
   { id: 'body_light', bone: 'body', z: 0, g: 'body', clip: 'body', only: 'B', v: 'pose:stand', d: cloud([[160, 234], [180, 224], [204, 222], [226, 226], [204, 232], [182, 236]], 0.2), fill: 'coatLight', o: 0.6 },
   { id: 'neck', bone: 'chest', z: -0.2, g: 'body', d: D.neck, fill: 'coat' },
   { id: 'neck_shade', bone: 'chest', z: -0.15, g: 'body', clip: 'neck', only: 'B', d: 'M 236 196 L 292 196 L 282 224 C 264 224, 248 214, 236 196 Z', fill: 'coatDark', o: 0.45 },
@@ -126,24 +127,24 @@ const parts = [
   { id: 'body_curlsB', bone: 'body', z: 0.7, only: 'B', v: 'pose:stand', d: curls([[176, 240, 5, -1], [216, 272, 5], [246, 244, 4.5]]), fill: 'none', stroke: 'curl', lw: 0.45 },
 
   // ── 몸 (앉기) ───────────────────────────────────────────────────
-  { id: 'body_sit', bone: 'body', z: 0, g: 'body', v: 'pose:sit', d: D.bodySit, fill: 'coat' },
-  { id: 'body_sit_shade', bone: 'body', z: 0, g: 'body', clip: 'body_sit', only: 'B', v: 'pose:sit', d: 'M 170 300 C 200 290, 236 270, 266 244 L 270 345 L 170 345 Z', fill: 'coatDark', o: 0.35 },
-  { id: 'legNF_sit', bone: 'legNF', z: 0.5, g: 'body', v: 'pose:sit', d: FLEG(236), fill: 'coat' },
-  { id: 'legNF_sit_cuff', bone: 'legNF', z: 0.5, g: 'body', v: 'pose:sit', d: CUFF(236), fill: 'coat' },
-  { id: 'legNH_sit_foot', bone: 'legNH', z: 0.4, g: 'body', v: 'pose:sit', d: 'M 200 328 L 232 328 C 243 328, 243 342, 232 342 L 200 342 Z', fill: 'coat' },
-  { id: 'legNH_sit', bone: 'legNH', z: 0.5, g: 'body', v: 'pose:sit', d: D.haunchSit, fill: 'coat' },
-  { id: 'haunch_sit_line', bone: 'legNH', z: 0.6, v: 'pose:sit', d: 'M 188 290 C 198 278, 222 278, 232 294 C 238 304, 236 318, 230 326', fill: 'none', lw: 0.6 },
-  { id: 'body_sit_curls', bone: 'body', z: 0.7, v: 'pose:sit', d: curls([[226, 256, 6], [208, 306, 6, -1]]), fill: 'none', stroke: 'curl', lw: 0.5 },
+  { id: 'body_sit', bone: 'seat', z: 0, g: 'body', v: 'pose:sit', d: D.bodySit, fill: 'coat' },
+  { id: 'body_sit_shade', bone: 'seat', z: 0.52, g: 'body', clip: 'body_sit', only: 'B', v: 'pose:sit', d: 'M 170 300 C 200 290, 236 270, 266 244 L 270 345 L 170 345 Z', fill: 'coatDark', o: 0.35 },
+  { id: 'legNF_sit', bone: 'seat', z: 0.5, g: 'body', v: 'pose:sit', d: FLEG(236), fill: 'coat' },
+  { id: 'legNF_sit_cuff', bone: 'seat', z: 0.5, g: 'body', v: 'pose:sit', d: CUFF(236), fill: 'coat' },
+  { id: 'legNH_sit_foot', bone: 'seat', z: 0.4, g: 'body', v: 'pose:sit', d: 'M 200 328 L 232 328 C 243 328, 243 342, 232 342 L 200 342 Z', fill: 'coat' },
+  { id: 'legNH_sit', bone: 'seat', z: 0.5, g: 'body', v: 'pose:sit', d: D.haunchSit, fill: 'coat' },
+  { id: 'haunch_sit_line', bone: 'seat', z: 0.6, v: 'pose:sit', d: 'M 188 290 C 198 278, 222 278, 232 294 C 238 304, 236 318, 230 326', fill: 'none', lw: 0.6 },
+  { id: 'body_sit_curls', bone: 'seat', z: 0.7, v: 'pose:sit', d: curls([[226, 256, 6], [208, 306, 6, -1]]), fill: 'none', stroke: 'curl', lw: 0.5 },
 
   // ── 몸 (엎드리기) ───────────────────────────────────────────────
-  { id: 'body_lie', bone: 'body', z: 0, g: 'body', v: 'pose:lie', d: D.bodyLie, fill: 'coat' },
-  { id: 'body_lie_shade', bone: 'body', z: 0, g: 'body', clip: 'body_lie', only: 'B', v: 'pose:lie', d: 'M 140 322 C 180 328, 230 326, 270 314 L 270 345 L 140 345 Z', fill: 'coatDark', o: 0.35 },
-  { id: 'legNH_lie', bone: 'legNH', z: 0.5, g: 'body', v: 'pose:lie', d: D.haunchLie, fill: 'coat' },
-  { id: 'legNH_lie_foot', bone: 'legNH', z: 0.4, g: 'body', v: 'pose:lie', d: 'M 176 329 L 206 329 C 216 329, 216 342, 206 342 L 176 342 Z', fill: 'coat' },
-  { id: 'legNF_lie', bone: 'legNF', z: 0.5, g: 'body', v: 'pose:lie', d: 'M 236 327 L 286 327 C 298 327, 298 342, 286 342 L 236 342 Z', fill: 'coat' },
-  { id: 'legNF_lie_cuff', bone: 'legNF', z: 0.5, g: 'body', v: 'pose:lie', d: pom(274, 329, 11, 9, 6, 0.3), fill: 'coat' },
-  { id: 'haunch_lie_line', bone: 'legNH', z: 0.6, v: 'pose:lie', d: 'M 160 300 C 170 290, 192 290, 200 304 C 204 312, 203 320, 199 327', fill: 'none', lw: 0.6 },
-  { id: 'body_lie_curls', bone: 'body', z: 0.7, v: 'pose:lie', d: curls([[226, 304, 6], [178, 312, 5, -1]]), fill: 'none', stroke: 'curl', lw: 0.5 },
+  { id: 'body_lie', bone: 'seat', z: 0, g: 'body', v: 'pose:lie', d: D.bodyLie, fill: 'coat' },
+  { id: 'body_lie_shade', bone: 'seat', z: 0.52, g: 'body', clip: 'body_lie', only: 'B', v: 'pose:lie', d: 'M 140 322 C 180 328, 230 326, 270 314 L 270 345 L 140 345 Z', fill: 'coatDark', o: 0.35 },
+  { id: 'legNH_lie', bone: 'seat', z: 0.5, g: 'body', v: 'pose:lie', d: D.haunchLie, fill: 'coat' },
+  { id: 'legNH_lie_foot', bone: 'seat', z: 0.4, g: 'body', v: 'pose:lie', d: 'M 176 329 L 206 329 C 216 329, 216 342, 206 342 L 176 342 Z', fill: 'coat' },
+  { id: 'legNF_lie', bone: 'seat', z: 0.5, g: 'body', v: 'pose:lie', d: 'M 236 327 L 286 327 C 298 327, 298 342, 286 342 L 236 342 Z', fill: 'coat' },
+  { id: 'legNF_lie_cuff', bone: 'seat', z: 0.5, g: 'body', v: 'pose:lie', d: pom(274, 329, 11, 9, 6, 0.3), fill: 'coat' },
+  { id: 'haunch_lie_line', bone: 'seat', z: 0.6, v: 'pose:lie', d: 'M 160 300 C 170 290, 192 290, 200 304 C 204 312, 203 320, 199 327', fill: 'none', lw: 0.6 },
+  { id: 'body_lie_curls', bone: 'seat', z: 0.7, v: 'pose:lie', d: curls([[226, 304, 6], [178, 312, 5, -1]]), fill: 'none', stroke: 'curl', lw: 0.5 },
 
   // ── 머리: 정수리 폼 + 둥근 폼 머리 ──────────────────────────────
   { id: 'topknot', bone: 'topknot', z: 5, g: 'head', d: D.topknot, fill: 'coat' },
@@ -189,7 +190,7 @@ const parts = [
 const POSES = {
   sit: { 'chest.y': -6, 'chest.x': -2, 'chest.r': -4, 'head.r': 3, 'tail.x': 26, 'tail.y': 78, 'tail.r': -38 },
   lie: { 'chest.y': 56, 'chest.x': 4, 'tail.y': 62, 'tail.x': 2, 'tail.r': -10 },
-  sleep: { 'chest.y': 92, 'chest.x': 10, 'head.r': 8, 'tail.y': 64, 'tail.x': 2, 'tail.r': -30 },
+  sleep: { 'chest.y': 84, 'chest.x': 10, 'head.r': 8, 'tail.y': 64, 'tail.x': 2, 'tail.r': -30 },
 };
 const posed = (pose, map = {}) => {
   const out = tracks(map);
@@ -233,15 +234,15 @@ const anims = {
   },
   sit_idle: {
     dur: 2.6, loop: true, flags: { pose: [[0, 'sit']] },
-    tracks: posed(POSES.sit, { body: { sy: wave(0.01, 0, 1, 1) }, head: { y: wave(1.2, 0.1), r: wave(1.2, 0.2) }, tail: { r: wave(4, 0, 2) }, earNTip: { r: wave(1.5, 0.4) } }),
+    tracks: posed(POSES.sit, { body: { sy: wave(0.01, 0, 1, 1) }, seat: { sy: wave(0.01, 0, 1, 1) }, head: { y: wave(1.2, 0.1), r: wave(1.2, 0.2) }, tail: { r: wave(4, 0, 2) }, earNTip: { r: wave(1.5, 0.4) } }),
   },
   lie_idle: {
     dur: 3, loop: true, flags: { pose: [[0, 'lie']] },
-    tracks: posed(POSES.lie, { body: { sy: wave(0.014, 0, 1, 1) }, head: { y: wave(1, 0.1), r: wave(1, 0.2) }, tail: { r: wave(3, 0, 2) }, earNTip: { r: wave(1.2, 0.4) } }),
+    tracks: posed(POSES.lie, { body: { sy: wave(0.014, 0, 1, 1) }, seat: { sy: wave(0.014, 0, 1, 1) }, head: { y: wave(1, 0.1), r: wave(1, 0.2) }, tail: { r: wave(3, 0, 2) }, earNTip: { r: wave(1.2, 0.4) } }),
   },
   sleep_idle: {
     dur: 3.6, loop: true, flags: { pose: [[0, 'lie']], eyes: [[0, 'closed']] },
-    tracks: posed(POSES.sleep, { body: { sy: wave(0.03, 0, 1, 1) }, head: { y: wave(1.2, 0.08) }, earNTip: { r: wave(1, 0.3) } }),
+    tracks: posed(POSES.sleep, { body: { sy: wave(0.03, 0, 1, 1) }, seat: { sy: wave(0.03, 0, 1, 1) }, head: { y: wave(1.2, 0.08) }, earNTip: { r: wave(1, 0.3) } }),
   },
 };
 
@@ -250,8 +251,8 @@ export default {
   palette: P, bones, parts, anims, flags: { eyes: 'open', mouth: 'closed', pose: 'stand' },
   stages: {
     // 강아지: 머리 크게, 다리 짧게(몸을 그만큼 내려 발이 땅에 닿게), 귀·꼬리 폼 작게
-    puppy: { 'root.s': 0.72, 'head.s': 1.18, 'body.sx': 0.9, 'body.y': 16, 'legNF.sy': 0.72, 'legFF.sy': 0.72, 'legNH.sy': 0.72, 'legFH.sy': 0.72, 'earNTip.sy': 0.7, 'tailPom.s': 0.8 },
-    junior: { 'root.s': 0.86, 'head.s': 1.08, 'body.sx': 0.95, 'body.y': 7, 'legNF.sy': 0.88, 'legFF.sy': 0.88, 'legNH.sy': 0.88, 'legFH.sy': 0.88, 'earNTip.sy': 0.88 },
+    puppy: { 'root.s': 0.72, 'head.s': 1.18, 'body.sx': 0.9, 'seat.sx': 0.9, 'body.y': 16, 'legNF.sy': 0.72, 'legFF.sy': 0.72, 'legNH.sy': 0.72, 'legFH.sy': 0.72, 'earNTip.sy': 0.7, 'tailPom.s': 0.8 },
+    junior: { 'root.s': 0.86, 'head.s': 1.08, 'body.sx': 0.95, 'seat.sx': 0.95, 'body.y': 7, 'legNF.sy': 0.88, 'legFF.sy': 0.88, 'legNH.sy': 0.88, 'legFH.sy': 0.88, 'earNTip.sy': 0.88 },
   },
   meta: { breed: 'toy_poodle', view: '3/4 side, facing right', scaleVsCorgi: 0.85, poses: POSES },
 };

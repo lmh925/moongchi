@@ -4,13 +4,15 @@ import { PAL, LINE, K, R, rng, sh, hi, mix, ell, arcF, arcB, rr, smooth, poly, t
 const weave = (S, col, o = 0.2) => { const id = S.id('p'); S.defs.push(`<pattern id="${id}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(18)"><path d="M 0 1 H 2.6 M 2.5 3.5 H 5" stroke="${sh(col, 1.4)}" stroke-width="0.7" opacity="${o}"/><path d="M 1 3.4 H 2 M 3.6 1 H 4.6" stroke="${hi(col, 1.2)}" stroke-width="0.7" opacity="${o}"/></pattern>`); return `url(#${id})`; };
 const leg = (S, x, y, h, wTop = 9, wBot = 5, col = PAL.woodDk) => S.p(`M ${x - wTop / 2} ${y} h ${wTop} q 0.6 2.4 -0.8 3.4 L ${x + wBot / 2} ${y + h - 1.5} q ${-wBot / 2} 2.6 ${-wBot} 0 L ${x - wTop / 2 + 0.8} ${y + 3.4} q -1.4 -1 -0.8 -3.4 Z`, col) + S.b(S.l(`M ${x - wTop / 2 + 2} ${y + 4} L ${x - wBot / 2 + 1.2} ${y + h - 3}`, hi(col, 1.4), 1, 0.8));
 
+const scaled = (a, k) => ({ ...a, w: Math.ceil(a.w * k), h: Math.ceil(a.h * k), svg: `<g transform="scale(${k})">${a.svg}</g>`, shadow: a.shadow ? `<g transform="scale(${k})">${a.shadow}</g>` : '', pivot: a.pivot.map((v) => v * k), foot: a.foot && { x: a.foot.x * k, y: a.foot.y * k, w: a.foot.w * k, h: a.foot.h * k } });
+
 // ── 소파 (2인용, 세이지 패브릭) ──────────────────────────────────────────────
 export function sofa(S, variant = 'sage') {
   const W = 216, H = 180, G = 164; // G = 접지선
   const c = { sage: '#9DB58A', blue: '#93B2C4', coral: '#E79C88' }[variant] || '#9DB58A';
   const c1 = sh(c, 1), c2 = sh(c, 1.9), ch = hi(c, 0.8), tex = S.B ? weave(S, c) : '';
   let s = '', shadow = '';
-  shadow += S.B ? S.blur(S.f('M 10 150 H 200 L 214 174 Q 120 180 26 174 Z', PAL.shadow, 0.34), 3.2) + S.f('M 10 158 H 198 V 167 H 10 Z', PAL.shadow, 0.25) : S.f('M 8 160 H 200 Q 203 166 198 168 H 10 Q 5 166 8 160 Z', LINE, 0.14);
+  shadow += S.B ? S.blur(S.f('M 10 150 H 200 L 214 174 Q 120 180 26 174 Z', PAL.shadow, 0.34), 3.2) + S.blur(S.f('M 12 158 H 196 V 166 H 12 Z', PAL.shadow, 0.3), 1.2) : S.f('M 8 160 H 200 Q 203 166 198 168 H 10 Q 5 166 8 160 Z', LINE, 0.14);
   // 다리
   s += leg(S, 22, 148, 16) + leg(S, 186, 148, 16) + leg(S, 80, 146, 14, 7, 4, sh(PAL.woodDk, 0.8)) + leg(S, 128, 146, 14, 7, 4, sh(PAL.woodDk, 0.8));
   // 등받이 (쌍봉)
@@ -19,7 +21,7 @@ export function sofa(S, variant = 'sage') {
     S.b(`<path d="${back}" fill="${tex}"/>` + S.f('M 104 13 C 118 5 168 8 178 19 C 187 32 188 62 183 96 L 150 96 C 168 70 164 30 150 14 Z', c1, 0.45) + S.f('M 20 70 H 190 V 100 H 20 Z', c1, 0.6) + S.f('M 96 12 C 101 40 101 70 99 96 L 107 96 C 108 70 108 40 104 13 Z', c1, 0.55)
       + S.f('M 31 22 C 42 12 84 9 98 15 C 80 14 46 17 36 28 C 30 38 28 54 29 66 C 25 50 25 32 31 22 Z', ch, 0.75) + S.f('M 112 14 C 130 9 160 11 172 19 C 156 15 132 14 114 18 Z', ch, 0.6))
     + S.ln('M 104 14 C 107 42 107 70 104 95', c, 0.8)
-    + [[64, 50], [144, 50]].map(([x, y]) => S.ln(`M ${x - 9} ${y - 5} q 5 2 7 4 M ${x + 9} ${y - 5} q -5 2 -7 4 M ${x - 8} ${y + 8} q 4 -3 6 -5 M ${x + 8} ${y + 8} q -4 -3 -6 -5`, c, 0.7, 0.8) + S.p(ell(x, y, 2.6, 2.4), S.B ? c2 : c)).join(''));
+    + [[64, 50], [144, 50]].map(([x, y]) => S.ln(`M ${x - 10} ${y - 3} q 5 0.5 7 2 M ${x + 10} ${y - 3} q -5 0.5 -7 2`, c, 0.6, 0.6) + S.p(ell(x, y, 2.6, 2.4), S.B ? c2 : c)).join(''));
   // 받침(프레임 앞판)
   s += S.form('M 32 128 H 176 V 149 Q 104 152 32 149 Z', S.B ? c1 : c, S.b(`<rect x="30" y="126" width="150" height="26" fill="${tex}"/>` + S.f('M 32 128 H 176 V 137 H 32 Z', c2, 0.5)));
   // 좌석 쿠션: 윗면 + 앞면
@@ -41,10 +43,11 @@ export function sofa(S, variant = 'sage') {
   s += pil(60, 54, 14, PAL.coral, 34, (z, col) => S.l(`M 4 ${z * 0.36} Q ${z / 2} ${z * 0.42} ${z - 4} ${z * 0.36} M 4 ${z * 0.64} Q ${z / 2} ${z * 0.58} ${z - 4} ${z * 0.64}`, '#FFF1DC', 2.2, 0.85));
   s += pil(34, 60, -9, PAL.mustard, 40, (z, col) => S.ln(`M 9 10 L ${z - 9} ${z - 10} M ${z - 9} 10 L 9 ${z - 10}`, col, 0.7, 0.7, '2.5 3') + S.p(ell(z / 2, z / 2, 3, 2.8), '#FFF1DC'));
   // 오른쪽 팔걸이에 걸친 니트 담요
-  const bl = 'M 168 50 C 172 36 196 34 204 48 L 205 104 q -2.6 5 -5.2 0 q -2.6 5 -5.2 0 q -2.6 5 -5.2 0 q -2.6 5 -5.2 0 q -2.6 5 -5.2 0 q -2.6 5 -5.2 0 q -2.6 5 -4.6 0 Z';
-  s += S.form(bl, '#FFF3DC', S.l('M 166 62 Q 186 56 206 62 M 166 72 Q 186 66 206 72 M 166 92 Q 186 87 206 92', PAL.blue, 3, 0.9) + S.l('M 166 82 Q 186 77 206 82', PAL.coral, 1.6, 0.9)
-    + S.b(S.f('M 192 34 H 208 V 110 H 196 Z', '#D9BFA8', 0.4) + S.f('M 166 46 C 174 37 190 36 200 44 C 190 41 176 42 168 52 Z', '#FFFFFF', 0.7)) + S.ln('M 178 44 V 102 M 190 43 V 103', '#FFF3DC', 0.5, 0.35));
-  return { w: W, h: H, svg: s, shadow, pivot: [104, G], foot: { x: 6, y: 146, w: 196, h: 20 }, seat: [104, 104] };
+  const bl = 'M 136 13 C 146 4 170 5 180 20 L 183 62 q -2.7 5 -5.4 0 q -2.7 5 -5.4 0 q -2.7 5 -5.4 0 q -2.7 5 -5.4 0 q -2.7 5 -5.4 0 q -2.7 5 -5.4 0 q -2.7 5 -5.4 0 q -2.7 5 -5.2 0 Z';
+  s += S.b(S.blur(S.f('M 140 60 h 46 v 10 h -46 Z', sh(c, 2), 0.35), 2));
+  s += S.form(bl, '#FFF3DC', S.l('M 134 26 Q 158 17 184 28 M 134 36 Q 158 28 184 38 M 134 55 Q 158 48 186 56', PAL.blue, 3, 0.9) + S.l('M 134 46 Q 158 38 186 47', PAL.coral, 1.6, 0.9)
+    + S.b(S.f('M 168 0 H 190 V 70 H 174 Z', '#D9BFA8', 0.4) + S.f('M 138 13 C 148 6 166 7 176 16 C 164 11 150 11 140 18 Z', '#FFFFFF', 0.7)) + S.ln('M 150 8 Q 149 34 151 62 M 166 9 Q 167 34 168 63', '#FFF3DC', 0.5, 0.35));
+  return scaled({ w: W, h: H, svg: s, shadow, pivot: [104, G], foot: { x: 6, y: 146, w: 196, h: 20 }, seat: [104, 104] }, 1.07);
 }
 
 // ── 협탁 (둥근 상판, 세 다리) ────────────────────────────────────────────────
@@ -116,7 +119,7 @@ export function petBed(S, variant = 'blue') {
   const cush = smooth([[32, 49], [40, 36], [62, 29], [88, 27.5], [114, 29], [134, 36], [141, 49], [134, 62], [112, 71], [86, 73], [60, 71], [38, 62]]);
   const dots = (() => { let t = ''; for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) t += `<circle cx="${40 + i * 13 + (j % 2) * 6.5}" cy="${33 + j * 8}" r="1.3" fill="${PAL.coralHi}" opacity="0.8"/>`; return t; })();
   s += S.form(cush, cu, dots + S.b(S.f(smooth([[28, 52], [36, 34], [62, 26], [92, 24], [128, 30], [112, 31], [80, 33], [56, 38], [44, 48], [40, 62]]), '#C9A8A0', 0.5) + S.f(smooth([[100, 56], [128, 50], [140, 54], [128, 66], [104, 72], [84, 70]]), '#FFFFFF', 0.55))
-    + S.ln('M 80 46 q -9 -3 -14 -8 M 92 46 q 9 -3 15 -7 M 82 53 q -8 4 -12 9 M 91 53 q 8 3 13 8', cu, 0.7, 0.6) + S.p(ell(86, 49.5, 3.4, 2.6), S.B ? cu1 : cu));
+    + S.ln('M 80 47 q -6 -1.5 -9 -4 M 92 47 q 6 -1.5 9 -4 M 86 54 q 0.6 4 -1 7', cu, 0.6, 0.45) + S.p(ell(86, 49.5, 3.4, 2.6), S.B ? cu1 : cu));
   // 앞 볼스터 (가운데가 살짝 낮은 초승달)
   const front = 'M 10 50 C 12 44 20 42 27 46 C 36 58 58 66 86 67 C 114 66 136 58 146 46 C 153 42 161 44 163 50 C 165 66 152 80 124 88.5 C 100 93.5 72 93.5 50 88.5 C 22 80 8 66 10 50 Z';
   s += S.form(front, c, S.b(`<path d="${front}" fill="${tex}"/>` + S.f('M 6 70 C 30 86 60 90 86 90 C 114 90 144 86 168 68 V 100 H 6 Z', c1, 0.7) + S.f('M 112 60 C 136 56 150 44 164 44 V 100 H 122 Z', c1, 0.35)
@@ -124,7 +127,7 @@ export function petBed(S, variant = 'blue') {
     + [[30, 60, -5, 14], [52, 70.5, -3, 15], [86, 74, 0, 15], [120, 70.5, 3, 15], [143, 60, 5, 14]].map(([x, y, dx, l]) => S.ln(`M ${x} ${y} q ${dx * 0.3} ${l * 0.5} ${dx} ${l}`, c, 0.7, 0.7)).join(''));
   // 뼈다귀 자수 패치
   s += `<g transform="translate(86 82) rotate(-4)">` + S.p('M -9 -3.2 q -1 -3.4 -4 -2.6 q -3 1.2 -1.6 4 q -2 2.6 0.6 4.4 q 3 1.4 4.6 -1.6 h 18.8 q 1.6 3 4.6 1.6 q 2.6 -1.8 0.6 -4.4 q 1.4 -2.8 -1.6 -4 q -3 -0.8 -4 2.6 Z', '#FFF3DE', { lw: S.lw * 0.8 }) + '</g>';
-  return { w: W, h: H, svg: s, shadow, pivot: [cx, 78], foot: { x: 10, y: 40, w: 154, h: 52 }, nest: [86, 56] };
+  return scaled({ w: W, h: H, svg: s, shadow, pivot: [cx, 78], foot: { x: 10, y: 40, w: 154, h: 52 }, nest: [86, 56] }, 1.12);
 }
 
 // ── 러그 (타원, 스캘럽 가장자리) ─────────────────────────────────────────────

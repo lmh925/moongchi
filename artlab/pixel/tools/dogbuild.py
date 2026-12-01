@@ -74,11 +74,12 @@ def build(rig, cell, out, name=None, anims=None, stage='m3', work=None, quiet=Fa
             o = pc.outline(idx, pal); o[(idx < 0) & (o >= 0)] = line; idx = o
         else:
             idx = pc.dejag(idx)
-            if stage == 'm3':
+            if stage in ('m3', 'fill'):
                 idx = apply_stamps(idx, pal, px.get('patches', []), fr)
             idx = apply_stamps(idx, pal, px.get('stamps', []), fr)
-            idx = pc.outline(idx, pal)
-            idx = pc.aa(idx, pal)
+            if stage != 'fill':
+                idx = pc.outline(idx, pal)
+                idx = pc.aa(idx, pal)
             if stage == 'm3':
                 idx = apply_stamps(idx, pal, px.get('post', []), fr)
         rep = pc.report(idx, pal, allow=('glint', 'noseHi') + tuple(pal.names[i] for i in pal.line_set))

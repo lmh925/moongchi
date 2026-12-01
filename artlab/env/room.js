@@ -13,7 +13,7 @@ export function wall(S, variant = 'default', o = {}) {
   const base = { default: '#F6E7CF', sage: '#DFE4C9', blush: '#F6DFD0' }[v];
   const pid = S.id('p'); let pat = '';
   if (v === 'default') {
-    const m = (x, y, f = 1) => `<g transform="translate(${x} ${y}) scale(${f} 1)"><path d="M 0 9 C 0 4 1 1 3 -4" fill="none" stroke="#DDBE98" stroke-width="1.1" stroke-linecap="round"/><path d="M 0.6 4 C -5 3 -7 -1 -6.5 -4 C -3 -4 0 -1 0.6 4 Z" fill="#CFD3A8"/><path d="M 1.5 1 C 6 1.5 8.5 -1.5 8 -4.5 C 5 -4.5 2 -2.5 1.5 1 Z" fill="#D9D8AE"/><circle cx="3.4" cy="-6.6" r="2.3" fill="#F0B9A2"/><circle cx="3.4" cy="-6.6" r="0.9" fill="#F7DC9A"/></g>`;
+    const m = (x, y, f = 1) => `<g transform="translate(${x} ${y}) scale(${f} 1)"><path d="M 0 9 C 0 4 1 1 3 -4" fill="none" stroke="#E6D0AE" stroke-width="1" stroke-linecap="round"/><path d="M 0.6 4 C -5 3 -7 -1 -6.5 -4 C -3 -4 0 -1 0.6 4 Z" fill="#DCDDB8"/><path d="M 1.5 1 C 6 1.5 8.5 -1.5 8 -4.5 C 5 -4.5 2 -2.5 1.5 1 Z" fill="#E3E1BE"/><circle cx="3.4" cy="-6.6" r="2.1" fill="#F3CDB8"/><circle cx="3.4" cy="-6.6" r="0.8" fill="#F9E6B4"/></g>`;
     pat = `<pattern id="${pid}" width="60" height="76" patternUnits="userSpaceOnUse"><rect width="60" height="76" fill="${base}"/><rect x="0" width="30" height="76" fill="#F9EEDA"/><path d="M 30 0 V 76 M 0.5 0 V 76" stroke="#EFDDC0" stroke-width="1"/>${m(15, 22)}${m(45, 60, -1)}<circle cx="45" cy="20" r="1.3" fill="#EBD0AE"/><circle cx="15" cy="58" r="1.3" fill="#EBD0AE"/></pattern>`;
   } else if (v === 'sage') {
     const d = (x, y) => `<path d="M ${x} ${y - 6} Q ${x + 1.5} ${y - 1.5} ${x + 6} ${y} Q ${x + 1.5} ${y + 1.5} ${x} ${y + 6} Q ${x - 1.5} ${y + 1.5} ${x - 6} ${y} Q ${x - 1.5} ${y - 1.5} ${x} ${y - 6} Z" fill="#F3EDD6"/>`;
@@ -63,7 +63,7 @@ export const FLOORS = ['default', 'tile'];
 export function floor(S, variant = 'default') {
   const W = 390, H = 354; let s = ''; const r = rng(variant === 'tile' ? 5 : 23);
   if (variant === 'tile') {
-    const a = '#F3E4C8', b = '#E6C8A2', tw = 66, th = tw * K; s += S.f(`M 0 0 H ${W} V ${H} H 0 Z`, a);
+    const a = '#F3E4C8', b = '#EBD2B0', tw = 66, th = tw * K; s += S.f(`M 0 0 H ${W} V ${H} H 0 Z`, a);
     for (let j = -1; j * th / 2 < H + th; j++) for (let i = -1; i * tw < W + tw; i++) {
       const cx = i * tw + (j % 2 ? tw / 2 : 0), cy = j * th / 2; if ((j & 1) === 0 && false) continue;
       const dark = ((j % 2 + 2) % 2) === 0; if (!dark) continue;
@@ -84,7 +84,7 @@ export function floor(S, variant = 'default') {
         if (S.B) {
           const g = sh(col, 0.9), n = 1 + Math.floor(r() * 2);
           for (let q = 0; q < n; q++) { const gy = y + 5 + r() * 13, gx = x + 6 + r() * len * 0.3, gl = len * (0.3 + r() * 0.45), w2 = (r() - 0.5) * 5; s += S.l(`M ${R(gx)} ${R(gy)} q ${R(gl / 2)} ${R(w2)} ${R(gl)} ${R(w2 * 0.2)}`, g, 0.9, 0.3); }
-          if (r() < 0.16) { const kx = x + 16 + r() * (len - 32), ky = y + 8 + r() * 8; s += S.f(ell(kx, ky, 3.4, 1.7), sh(col, 1.6), 0.55) + S.l(`M ${R(kx - 9)} ${R(ky)} q 9 -5 18 0 M ${R(kx - 8)} ${R(ky + 0.6)} q 8 4.6 16 0`, g, 0.8, 0.4); }
+          if (r() < 0.16) { const kx = x + 16 + r() * (len - 32), ky = y + 8 + r() * 8; s += S.f(ell(kx, ky, 3.4, 1.7), '#B07A4C', 0.5) + S.l(`M ${R(kx - 9)} ${R(ky)} q 9 -5 18 0 M ${R(kx - 8)} ${R(ky + 0.6)} q 8 4.6 16 0`, g, 0.8, 0.4); }
           s += S.l(`M ${R(x + 2)} ${R(y + 1.7)} h ${R(len - 4)}`, hi(col, 0.9), 1, 0.55);
           s += S.f(ell(x + 4.5, y + rh / 2 - 4, 0.8, 0.6), seam, 0.5) + S.f(ell(x + 4.5, y + rh / 2 + 5, 0.8, 0.6), seam, 0.5);
         }
@@ -95,7 +95,7 @@ export function floor(S, variant = 'default') {
     }
   }
   if (S.B) {
-    s += `<rect width="${W}" height="${H}" fill="${S.rad([[0, '#FFE9B0', 0.3], [0.6, '#FFE9B0', 0.06], [1, '#FFE9B0', 0]], 170, 150, 230, true)}"/>`;
+    s += `<rect width="${W}" height="${H}" fill="${S.rad([[0, '#FFE9B0', 0.2], [0.6, '#FFE9B0', 0.04], [1, '#FFE9B0', 0]], 170, 120, 230, true)}"/>`;
     s += `<rect width="${W}" height="${H}" fill="${S.rad([[0, '#8A5348', 0], [0.62, '#8A5348', 0], [1, '#8A5348', 0.3]], 180, 150, 330, true)}"/>`;
     s += `<rect width="${W}" height="30" fill="${S.lin([[0, '#7B4B5E', 0.34], [0.35, '#7B4B5E', 0.12], [1, '#7B4B5E', 0]])}"/>`;
   } else s += S.f(`M 0 0 H ${W} V 5 H 0 Z`, LINE, 0.1);
@@ -179,8 +179,8 @@ export function windowFrame(S, night = false) {
 // ── 커튼 (봉 + 고리 + 묶은 드레이프 한 쌍) ───────────────────────────────────
 export function curtains(S, variant = 'coral') {
   const ox = 12, oy = 120, W = 248, H = 286;
-  const col = { coral: '#EBA28C', mustard: '#E8C06A', blue: '#9DBBCB' }[variant] || '#EBA28C';
-  const dk = sh(col, 1.1), lt = hi(col, 0.9), band = '#FFF3DC';
+  const col = { coral: '#F0B49C', mustard: '#EBC878', blue: '#A6C2CF' }[variant] || '#F0B49C';
+  const dk = sh(col, 0.75), lt = hi(col, 0.9), band = '#FFF3DC';
   const drape = () => {
     const d = 'M 10 17 Q 16 21 22 17 Q 28 21.5 34 17 Q 41 21.5 47 17 Q 54 21.5 60 17 Q 67 21 73 16.5 C 77 66 68 128 41 170 L 40 181 C 47 208 51 240 52 264 Q 46 271 40 265.5 Q 33 271.5 27 266 Q 20 271 12 264.5 C 9 232 11 198 13 181 L 12 169 C 8 120 8 62 10 17 Z';
     const folds = ['M 22 18 C 23 78 20 132 19 169', 'M 34 18 C 37 80 30 134 25 169', 'M 47 18 C 51 78 42 132 31 169', 'M 60 18 C 64 74 54 130 36 169', 'M 20 181 C 19 212 19 240 20 266', 'M 27 181 C 30 212 32 240 33 268', 'M 34 181 C 40 210 43 240 43.5 267'];
@@ -223,30 +223,30 @@ function panePatch(ox, oy, w, h, skew, gap = 5) {
   return [cell(0, 0, 0.5 - gx, 0.55 - gy), cell(0.5 + gx, 0, 1, 0.55 - gy), `M ${R(ox + 0.55 * skew + gy * skew)} ${R(oy + (0.55 + gy) * h)} L ${R(ox + (0.5 - gx) * w + (0.55 + gy) * skew)} ${R(oy + (0.55 + gy) * h)} L ${R(ox + (0.5 - gx) * w + skew)} ${R(oy + h)} Q ${R(ox + 0.1 * w + skew)} ${R(oy + h * 0.99)} ${R(ox + skew * 0.9)} ${R(oy + h * 0.86)} Z`,
     `M ${R(ox + (0.5 + gx) * w + (0.55 + gy) * skew)} ${R(oy + (0.55 + gy) * h)} L ${R(ox + w + (0.55 + gy) * skew)} ${R(oy + (0.55 + gy) * h)} L ${R(ox + w + skew * 0.9)} ${R(oy + h * 0.86)} Q ${R(ox + 0.9 * w + skew)} ${R(oy + h * 0.99)} ${R(ox + (0.5 + gx) * w + skew)} ${R(oy + h)} Z`].join(' ');
 }
+/** 바닥에 떨어진 창문 빛(강아지 아래에 깔린다). 낮=따뜻한 햇살, 밤=달빛 */
+export function sunPatch(S, night = false) {
+  const patch = panePatch(176, 574, 126, 104, 56, 10); const col = night ? '#C9D6FF' : '#FFF1BC';
+  const s = S.B ? S.blur(S.f(patch, col, night ? 0.12 : 0.14), 5) + S.blur(S.f(patch, col, night ? 0.26 : 0.55), 0.7) : S.f(patch, night ? '#C9D6FF' : '#FFF6D0', night ? 0.2 : 0.38);
+  return { w: 390, h: 844, svg: s };
+}
 export function lightDay(S) {
   const W = 390, H = 844; let s = '';
-  const patch = panePatch(128, 590, 138, 118, 62);
+  const patch = panePatch(112, 556, 132, 100, 52);
   if (S.B) {
-    s += `<rect width="${W}" height="${H}" fill="${S.rad([[0, '#FFF4CC', 0.36], [0.5, '#FFF0C0', 0.1], [1, '#FFF0C0', 0]], 135, 262, 210, true)}"/>`;
-    s += S.blur(`<path d="M 60 372 L 212 372 L 328 708 L 128 708 Z" fill="${S.lin([[0, '#FFF2C2', 0.3], [1, '#FFF2C2', 0.05]])}"/>`, 9);
-    s += S.blur(S.f(patch, '#FFF6D0', 0.42), 1.6);
+    s += `<rect width="${W}" height="${H}" fill="${S.rad([[0, '#FFF4CC', 0.3], [0.5, '#FFF0C0', 0.1], [1, '#FFF0C0', 0]], 135, 262, 210, true)}"/>`;
+    s += S.blur(`<path d="M 60 372 L 212 372 L 358 678 L 176 678 Z" fill="${S.lin([[0, '#FFF2C2', 0.26], [1, '#FFF2C2', 0.06]])}"/>`, 8);
     const r = rng(31); for (let i = 0; i < 14; i++) { const t = r(), x = 110 + t * 150 + r() * 80, y = 400 + t * 250 + (r() - 0.5) * 40; s += `<circle cx="${R(x)}" cy="${R(y)}" r="${R(0.8 + r() * 1.1)}" fill="#FFFBE6" opacity="${R(0.35 + r() * 0.45)}"/>`; }
     s += `<rect width="${W}" height="${H}" fill="${S.rad([[0, '#6E3F4A', 0], [0.7, '#6E3F4A', 0], [1, '#6E3F4A', 0.22]], 180, 420, 520, true)}"/>`;
-  } else s += S.f(patch, '#FFF6D0', 0.3);
+  }
   return { w: W, h: H, svg: s };
 }
 export function lightNight(S, lamp = { x: 358, y: 352 }) {
-  const W = 390, H = 844; let s = ''; const patch = panePatch(128, 590, 138, 118, 62);
-  if (S.B) {
+  const W = 390, H = 844; let s = ''; const patch = panePatch(112, 556, 132, 100, 52);
+  {
     s += `<rect width="${W}" height="${H}" fill="${S.rad([[0, '#2B2456', 0.04], [0.3, '#2B2456', 0.2], [0.62, '#2B2456', 0.46], [1, '#231D4A', 0.6]], lamp.x - 20, lamp.y + 110, 430, true)}"/>`;
-    s += S.blur(S.f(patch, '#C9D6FF', 0.22), 2.2);
     s += `<rect width="${W}" height="${H}" fill="${S.rad([[0, '#FFD98A', 0.42], [0.35, '#FFC873', 0.2], [1, '#FFB45E', 0]], lamp.x, lamp.y + 14, 170, true)}"/>`;
     s += `<ellipse cx="${lamp.x - 50}" cy="${lamp.y + 236}" rx="150" ry="62" fill="${S.rad([[0, '#FFD08A', 0.3], [1, '#FFD08A', 0]])}"/>`;
     s += `<rect x="40" y="140" width="200" height="250" fill="${S.rad([[0, '#B9C8FF', 0.14], [1, '#B9C8FF', 0]])}"/>`;
-  } else {
-    s += `<path d="M 0 0 H ${W} V ${H} H 0 Z ${ell(lamp.x - 30, lamp.y + 150, 190, 215)}" fill-rule="evenodd" fill="#2F2A5C" opacity="0.34"/>`;
-    s += `<path d="M 0 0 H ${W} V ${H} H 0 Z ${ell(lamp.x - 14, lamp.y + 110, 118, 140)}" fill-rule="evenodd" fill="#2F2A5C" opacity="0.2"/>`;
-    s += S.f(ell(lamp.x - 14, lamp.y + 110, 118, 140), '#FFD98A', 0.1) + S.f(patch, '#C9D6FF', 0.16);
   }
   return { w: W, h: H, svg: s };
 }

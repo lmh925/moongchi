@@ -24,5 +24,6 @@ o.innerHTML=sec('A — 간결 손그림',ICON_NAMES,'A',big)+sec('B — 프리�
 <div class="row dark">${['food','ball','pet','sofa','more','coin','heart','gear','bolt','shop','bag','lock'].map(n=>[20,28,34].map(s=>ICONS[n]({theme:'B',size:s})).join('')).join('')}</div>
 <div class="row" id="c">${['food','ball','pet','sofa','more','coin','heart','gear','bolt','shop','bag','lock'].map(n=>icon(n,'C',16,{grid:16})+icon(n,'C',32)+icon(n,'C',48)).join('')}</div>`;
 o.querySelectorAll('.row i').forEach(e=>{e.style.imageRendering='pixelated';e.style.backgroundSize='100% 100%';e.style.display='inline-block';e.style.flex='none'});
+if(q.has('c')){o.innerHTML=`<h2>C 16-grid ×4</h2><div class="g">${ICON_NAMES.map(n=>`<div class="c">${icon(n,'C',64,{grid:16})}${n}</div>`).join('')}</div><h2>C 24-grid ×3</h2><div class="g">${ICON_NAMES.concat(ITEM_NAMES).map(n=>`<div class="c">${icon(n,'C',72,{grid:24})}${n}</div>`).join('')}</div>`;}
 hydratePixelIcons(o);
 </script></body></html>

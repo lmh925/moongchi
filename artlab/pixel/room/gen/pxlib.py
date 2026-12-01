@@ -175,3 +175,21 @@ def grid(rows, cmap):
         for x,ch in enumerate(r):
             if ch!='.' and ch!=' ': s.px(x,y,cmap[ch])
     return s
+
+def clean(s, keep=()):
+    """interior orphan pixels (no same-colour 4-neighbour, all 4 neighbours opaque) -> majority neighbour colour."""
+    from collections import Counter
+    n=0
+    for _ in range(2):
+        nm=s.names()
+        for y in range(1,s.h-1):
+            for x in range(1,s.w-1):
+                c=nm[y][x]
+                if c is None or c in keep: continue
+                nb=[nm[y-1][x],nm[y+1][x],nm[y][x-1],nm[y][x+1]]
+                if None in nb or c in nb: continue
+                # keep pixel if it continues a diagonal line of its colour on both sides (deliberate 1px diagonals)
+                dg=[nm[y-1][x-1],nm[y+1][x+1],nm[y-1][x+1],nm[y+1][x-1]]
+                if (dg[0]==c and dg[1]==c) or (dg[2]==c and dg[3]==c): continue
+                s.px(x,y,Counter(nb).most_common(1)[0][0]); n+=1
+    return s

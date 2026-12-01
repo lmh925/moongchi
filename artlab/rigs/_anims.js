@@ -40,7 +40,8 @@
 //   happy   { hop 점프 높이 px, dur }
 //   sit     { body:{r,x,y}, chest:{r,y}, head:{r,x,y}, tail:{r,x,y}, frontDx 앞발 이동 px, dur }
 //   lie     { body:{r,x,y}, chest:{r,y}, head:{r,x,y}, tail:{r,x,y}, earDrop 귀 처짐 각도, dur }
-//   eat     { body:{r,y}, chest:{r,y}, head:{r,x,y}, bowlDx 그릇 중심(root 기준 x px) }
+//   eat     { body:{r,y}, chest:{r,y}, head:{r,x,y}, bowlDx 그릇 중심(root 기준 x px; cfg.nose 를 주면 자동 계산) }
+//   nose    기본 자세의 코끝 [x,y] — anims.eat.bowl = [dx,dy] (root 기준 그릇 중심) 계산에 사용.
 //   sniff   { body:{r,y}, chest:{r,y}, head:{r,x,y} }
 //   tilt    머리 갸웃 각도.
 //
@@ -71,6 +72,14 @@ export function blob(pts, { closed = true, dx = 0, dy = 0, sx = 1, sy = 1, ox = 
 }
 /** 열린 곡선(주름·입·털결 선). */
 export const curve = (pts, o = {}) => blob(pts, { ...o, closed: false });
+/** 절대좌표 경로(M/L/C/Z; 소문자 상대 명령은 그대로 둠)를 dx,dy 만큼 옮긴다 — 리그 전체를 캔버스 안에서 옮길 때 사용. */
+export function shiftPath(d, dx = 0, dy = 0) {
+  let abs = true, i = 0;
+  return d.replace(/([A-Za-z])|(-?\d*\.?\d+)/g, (m, cmd, num) => {
+    if (cmd) { abs = cmd === cmd.toUpperCase(); i = 0; return cmd; }
+    const v = +num + (abs ? (i % 2 ? dy : dx) : 0); i++; return String(f1(v));
+  });
+}
 /** 타원. rot(도) 지정 가능. */
 export function oval(cx, cy, rx, ry, rot = 0) {
   const k = 0.5523, c = Math.cos((rot * Math.PI) / 180), s = Math.sin((rot * Math.PI) / 180);
@@ -118,9 +127,9 @@ function kit(bones, ground) {
   const world = (id, P) => { let m = [1, 0, 0, 1, 0, 0]; const chain = []; for (let b = id; b && b !== 'root'; b = bones[b].parent) chain.unshift(b); for (const b of chain) m = mul(m, local(b, P)); return m; };
   const parentM = (id, P) => (bones[id].parent && bones[id].parent !== 'root' ? world(bones[id].parent, P) : [1, 0, 0, 1, 0, 0]);
   /** 다리의 접지점(피벗 바로 아래 지면)을 target 에 놓는다. 어깨는 몸에 붙어 있고 다리가 늘거나 줄어든다. */
-  const plant = (P, leg, target, min = 0.55, max = 1.3) => {
+  const plant = (P, leg, target, min = 0.55, max = 1.3, L0) => {
     if (!bones[leg]) return;
-    const pm = parentM(leg, P), p = bones[leg].p, W = apply(pm, p), L = ground - p[1];
+    const pm = parentM(leg, P), p = bones[leg].p, W = apply(pm, p), L = L0 || ground - p[1];
     const d = [target[0] - W[0], target[1] - W[1]], len = Math.hypot(d[0], d[1]);
     const rho = Math.atan2(pm[1], pm[0]), ps = Math.hypot(pm[0], pm[1]);
     P[`${leg}.r`] = (Math.atan2(-d[0], d[1]) - rho) * DEG;
@@ -134,8 +143,23 @@ function kit(bones, ground) {
     P[`${id}.r`] = -Math.atan2(pm[1], pm[0]) * DEG; P[`${id}.x`] = q[0] - p[0]; P[`${id}.y`] = q[1] - p[1];
     P[`${id}.s`] = 1 / Math.hypot(pm[0], pm[1]);
   };
+  /**
+   * 2마디 다리용: 아랫마디(<leg>_lo)가 있으면 발목을 따로 풀어 발바닥이 지면과 거의 평행하게 유지된다.
+   * flat = 아랫마디가 윗마디 기울기를 따라가는 비율(0 = 항상 수직), bend = 추가 굽힘 각도(발이 뒤로 접힘).
+   */
+  const plant2 = (P, leg, target, min, max, bend = 0, flat = 0.3) => {
+    const lo = bones[leg + '_lo'];
+    if (!bones[leg]) return;
+    if (!lo) return plant(P, leg, target, min, max);
+    plant(P, leg, target, min, max);
+    const pm = parentM(leg, P), rho = Math.atan2(pm[1], pm[0]) * DEG;
+    const psi = ((P[`${leg}.r`] + rho) * flat + bend) / DEG, Llo = ground - lo.p[1], Lup = lo.p[1] - bones[leg].p[1];
+    plant(P, leg, [target[0] + Math.sin(psi) * Llo, target[1] - Math.cos(psi) * Llo], min, max, Lup);
+    P[`${leg}_lo.r`] = psi * DEG - (P[`${leg}.r`] + rho);
+    P[`${leg}_lo.sy`] = 1 / (P[`${leg}.sy`] * Math.hypot(pm[0], pm[1]));
+  };
   const paw = (leg) => [bones[leg].p[0], ground];
-  return { plant, pin, paw, world };
+  return { plant, plant2, pin, paw, world };
 }
 
 /** fn(u) → 포즈 를 n+1 번 샘플해 선형 키 트랙으로 굽는다. */
@@ -213,7 +237,7 @@ export function standardAnims(userCfg) {
       const low = isRun ? W.duty / 2 : 0.11;
       const bobv = Math.cos(TAU * 2 * (u - low));
       P['body.y'] = isRun ? -W.bob * (0.5 - 0.5 * bobv) + W.bob * 0.25 : W.bob * bobv;
-      P['body.r'] = W.gait === 'bound' ? W.pitch * sin(u, 0.1) : W.pitch * Math.sin(TAU * 2 * (u - low - 0.1));
+      P['body.r'] = isRun && W.gait === 'bound' ? -W.pitch * sin(u, -0.04) : W.pitch * Math.sin(TAU * 2 * (u - low - 0.1));
       P['chest.y'] = W.bob * 0.4 * Math.cos(TAU * 2 * (u - low - 0.06));
       P['head.y'] = W.head * Math.cos(TAU * 2 * (u - low - 0.13));
       P['head.r'] = (isRun ? -4 : 0) + W.head * 0.8 * Math.cos(TAU * 2 * (u - low - 0.18));
@@ -234,8 +258,7 @@ export function standardAnims(userCfg) {
           x = cx - a + 2 * a * E.io(s); y = G - W.lift * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.85)), 1.2);
           bend = W.knee * Math.sin(Math.PI * Math.pow(s, 0.75));
         }
-        K.plant(P, leg, [x, y], 0.5, isRun ? 1.12 : 1.06);
-        P[`${leg}_lo.r`] = front ? bend : bend * 0.8;
+        K.plant2(P, leg, [x, y], 0.5, isRun ? 1.12 : 1.06, front ? bend : bend * 0.8);
       }
       return P;
     };
@@ -337,8 +360,11 @@ export function standardAnims(userCfg) {
 
   // ───────────── eat / sniff / head tilt ─────────────
   const EAT = flat({ body: cfg.eat.body, chest: cfg.eat.chest, head: cfg.eat.head });
+  // 그릇 위치: cfg.nose(기본 자세의 코끝 [x,y])가 있으면 먹는 자세의 코끝 바로 아래를 root 기준 px 로 알려준다.
+  const noseAt = cfg.nose ? apply(K.world('head', EAT), cfg.nose) : null;
+  const bowl = noseAt ? [Math.round(noseAt[0] - bones.root.p[0]) - 4, 0] : [cfg.eat.bowlDx, 0];
   const eat = {
-    dur: 0.9, loop: true, bowlDx: cfg.eat.bowlDx, flags: { mouth: [[0, 'open'], [0.22, 'closed'], [0.5, 'open'], [0.72, 'closed']] }, events: [[0.22, 'chomp'], [0.72, 'chomp']],
+    dur: 0.9, loop: true, bowl, flags: { mouth: [[0, 'open'], [0.22, 'closed'], [0.5, 'open'], [0.72, 'closed']] }, events: [[0.22, 'chomp'], [0.72, 'chomp']],
     tracks: bake((u) => {
       const ch = Math.abs(Math.sin(TAU * u)); // 한 사이클에 두 번 씹기
       const P = addP(EAT, { 'head.y': -3.5 * ch, 'head.r': -3 * ch, 'jaw.r': 8 * ch, 'muzzle.y': -0.8 * ch, 'chest.y': -0.8 * ch, 'earN.r': 3 * fl * sin(u, 0.2, 2), 'earF.r': 3 * fl * sin(u, 0.26, 2), 'tail.r': cfg.tail.wag * 0.5 * sin(u, 0, 2), 'tail2.r': cfg.tail.wag * 0.35 * sin(u, 0.1, 2) });

@@ -45,15 +45,15 @@ export function plant(S, variant = 'monstera') {
   if (variant === 'pothos') return pothos(S);
   const W = 108, H = 164, G = 152, cx = 52, py = 110;
   let s = '', shadow = S.cast(cx, G - 1, 19, 14, 0.3);
-  const g = PAL.leaf, gd = sh(g, 1.3), gh = hi(g, 0.9);
+  const g = '#8FBA74', gd = sh(g, 1.3), gh = hi(g, 0.9);
   // [잎 중심x, y, 크기, 회전, 톤(0 뒤 … 2 앞), 줄기 제어점]
   const L = [[30, 46, 1.25, -38, 0], [78, 40, 1.2, 30, 0], [53, 24, 1.3, -4, 1], [16, 78, 1.1, -72, 1], [90, 74, 1.15, 66, 1], [36, 70, 1.35, -22, 2], [70, 66, 1.3, 20, 2]];
-  const tone = S.B ? [sh(g, 0.9), g, mix(g, gh, 0.35)] : [sh(g, 0.6), g, g];
+  const tone = S.B ? [sh(g, 0.4), g, mix(g, gh, 0.45)] : [sh(g, 0.5), g, hi(g, 0.4)];
   let stems = '', leaves = '';
   for (const [x, y, k, rot, t] of L) {
     stems += S.l(`M ${cx + (x - cx) * 0.08} ${py + 2} Q ${cx + (x - cx) * 0.25} ${y + 26} ${x} ${y}`, S.B ? gd : LINE, S.B ? 2 : 2.2) + S.a(S.l(`M ${cx + (x - cx) * 0.08} ${py + 2} Q ${cx + (x - cx) * 0.25} ${y + 26} ${x} ${y}`, gd, 1));
     const col = tone[t];
-    leaves += `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})">` + S.form(MON, col, S.b(S.f('M 1 -34 C 4 -31 8 -28 10 -24 L 5 -20 L 12 -21 C 14.5 -17 16 -12 15.5 -8 C 15 1 5 3 0 -2 Q 2 -18 1 -34 Z', sh(col, 0.9), 0.5) + S.f('M -13 -9 C -13 -14 -10 -20 -5 -25 C -8 -18 -9 -12 -8 -6 Z', hi(col, 1.2), 0.6))
+    leaves += `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})">` + S.form(MON, col, S.b(S.f('M 1 -34 C 4 -31 8 -28 10 -24 L 5 -20 L 12 -21 C 14.5 -17 16 -12 15.5 -8 C 15 1 5 3 0 -2 Q 2 -18 1 -34 Z', sh(col, 0.6), 0.3) + S.f('M -13 -9 C -13 -14 -10 -20 -5 -25 C -8 -18 -9 -12 -8 -6 Z', hi(col, 1.2), 0.6))
       + S.ln('M 0 -2 Q 1.5 -18 1 -31', col, 0.75, 0.9) + S.ln('M 0.6 -8 L -10 -9 M 1 -14 L -8 -17 M 1.2 -20 L -5 -24 M 0.8 -9 L 10 -9 M 1.2 -15 L 9 -17 M 1.3 -21 L 6 -25', col, 0.5, 0.6), { lw: S.lw / k }) + '</g>';
   }
   s += stems + leaves;

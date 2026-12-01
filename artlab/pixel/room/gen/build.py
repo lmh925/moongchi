@@ -47,11 +47,11 @@ add('curtain_r', cr, 95,67,'window',-1,'커튼 (오른쪽)','fabric')
 def decor(id,spr,x,y,name,mat,**kw):
     add('sh_'+id, li.wall_shadow(spr,2,2), x,y,'shadow',-1,name+' 그림자','shadow', overlay=True, of=id, blend='normal', alpha='flat')
     add(id,spr,x,y,'decor',-1,name,mat,placeable='wall',**kw)
-decor('frame', fu.frame(), 129,58,'액자','wood')
-decor('clock', fu.clock(), 163,66,'벽시계','wood')
-decor('shelf', fu.shelf(), 124,118,'벽 선반','wood')
-add('books', fu.books(), 153,101,'decor',-1,'책','paper', placeable='shelf')
-add('plant_trail', fu.plant_trail(), 127,105,'decor',-1,'늘어지는 화분','leaf', placeable='shelf')
+decor('frame', fu.frame(), 129,76,'액자','wood')
+decor('clock', fu.clock(), 163,82,'벽시계','wood')
+decor('shelf', fu.shelf(), 124,124,'벽 선반','wood')
+add('books', fu.books(), 153,107,'decor',-1,'책','paper', placeable='shelf')
+add('plant_trail', fu.plant_trail(), 127,111,'decor',-1,'늘어지는 화분','leaf', placeable='shelf')
 # ---------------- floor decals
 add('light_day', li.shaft('Y0',74), 38,247,'light',-1,'낮 창문 빛 (바닥)','light', overlay=True, blend='normal', alpha='flat+dither', when='day',
     note='floor decal: paint after floor, before rug/shadows/furniture')
@@ -77,22 +77,24 @@ furn('bed', bedfull, 5,279,'강아지 침대','fabric', sh=(li.floor_shadow(40,1
 add('bed_front', bedf, 5,279,'fg',321,'침대 앞 테두리','fabric', part_of='bed')
 furn('bone', fu.bone(), 113,293,'뼈다귀 장난감','rubber', sh=(li.floor_shadow(8,2.5),(115,299)), layer='interactive', interact='bone', placeable='floor')
 furn('plush', fu.plush(), 168,284,'곰 인형','plush', sh=(li.floor_shadow(8,3),(171,298)), layer='interactive', interact='plush', placeable='floor')
-furn('bowl_food', fu.bowl('food'), 127,356,'밥그릇','ceramic', sh=(li.floor_shadow(12,4.5),(131,363)), layer='interactive', interact='bowl', placeable='floor')
-furn('bowl_water', fu.bowl('water'), 156,360,'물그릇','ceramic', sh=(li.floor_shadow(12,4.5),(160,367)), layer='interactive', interact='water', placeable='floor')
-furn('ball', fu.ball(), 66,362,'공','rubber', sh=(li.floor_shadow(6,2.5),(69,371)), layer='interactive', interact='ball', placeable='floor')
+furn('bowl_food', fu.bowl('food'), 127,344,'밥그릇','ceramic', sh=(li.floor_shadow(12,4.5),(131,351)), layer='interactive', interact='bowl', placeable='floor')
+furn('bowl_water', fu.bowl('water'), 156,349,'물그릇','ceramic', sh=(li.floor_shadow(12,4.5),(160,356)), layer='interactive', interact='water', placeable='floor')
+furn('ball', fu.ball(), 62,350,'공','rubber', sh=(li.floor_shadow(6,2.5),(65,359)), layer='interactive', interact='ball', placeable='floor')
 # ---------------- light
 pool,(px_,py_)=li.lamp_pool()
 add('light_night', li.night_overlay((25,80,109,184)), 0,0,'light',9999,'밤 어둠 오버레이','light', overlay=True, blend='normal', alpha='stepped+dither', when='night')
 add('light_lamp', pool, px_,py_,'light',9999,'스탠드 불빛','light', overlay=True, blend='normal', alpha='stepped+dither', when='night')
 
 # punch window cutout into wall variants so outside can simply sit underneath
+for k in ('sofa.png','bed.png','bed_front.png','plant_big.png','plant_small.png','bowl_food.png','bowl_water.png','side_table.png','lamp.png','lamp_night.png','curtain_l.png','curtain_r.png','clock.png'):
+    clean(SPR[k], keep=('W0',))
 for k in ('wall.png','wall_sage.png','wall_stripe.png'):
     SPR[k].a[80:185,25:110]=0
 # paint order: outside first, then wall
 order={'outside':0,'wall':1,'window':2,'floor':3}
 manifest=dict(size=[W,H], scale=2, floor_y=FY, squash=0.45, light='upper-left key; shadows lower-right',
     walk=dict(x0=10,x1=185,y0=284,y1=380),
-    interact=dict(bed=dict(x=44,y=302),bowl=dict(x=126,y=370),water=dict(x=155,y=374),ball=dict(x=72,y=373),rug=dict(x=97,y=332),sofa=dict(x=127,y=282),window=dict(x=67,y=284),
+    interact=dict(bed=dict(x=44,y=302),bowl=dict(x=126,y=360),water=dict(x=155,y=365),ball=dict(x=68,y=364),rug=dict(x=97,y=332),sofa=dict(x=127,y=282),window=dict(x=67,y=284),
                   bone=dict(x=121,y=302),plush=dict(x=160,y=302)),
     hud_safe=dict(top=48,bottom=55),
     palette='palette.json',
@@ -125,4 +127,30 @@ if __name__=='__main__':
         c=compose(night,dog).img().convert('RGB')
         upscale(c,4).save(os.path.join(PREV,f'pixel_room_{nm}.png')); upscale(c,2).save(os.path.join(PREV,f'pixel_room_{nm}_2x.png'))
     v=compose(False,False,{'wall':'sage','floor':'tile','rug':'blue'}).img().convert('RGB'); upscale(v,4).save(os.path.join(PREV,'pixel_room_variant.png'))
+    # catalogue: every PNG standalone at 4x, labelled
+    K=4; skip=('light_night.png',)
+    names=[f for f in SPR if f not in skip]
+    big=['wall.png','wall_sage.png','wall_stripe.png','floor.png','floor_tile.png']
+    cells=[]; 
+    for f in names:
+        s=SPR[f]
+        if f in big or s.w>130: 
+            n=Spr(min(s.w,96),min(s.h,64)); n.a=s.a[:n.h,:n.w].copy(); s=n; f=f+' (crop)'
+        cells.append((f,s))
+    cells.sort(key=lambda c:(c[1].h>70, c[1].h))
+    Wc=470; x=4; y=14; rowh=0; pos=[]
+    for f,s in cells:
+        cw=max(s.w, int(len(f)*6.2/K)+2)
+        if x+cw>Wc: x=4; y+=rowh+12; rowh=0
+        pos.append((f,s,x,y)); x+=cw+6; rowh=max(rowh,s.h)
+    Hc=y+rowh+14
+    c=Spr(Wc,Hc); c.a[:,:]=(214,196,178,255)
+    for f,s,x,y in pos:
+        # checker backdrop so transparency / overlays read
+        bgc=Spr(s.w,s.h); yy,xx=np.mgrid[0:s.h,0:s.w]; bgc.a[:,:]=RGB['W1']; bgc.a[((xx//4+yy//4)%2)==0]=RGB['W2']
+        c.blit(bgc,x,y); c.blit(s,x,y)
+    im=upscale(c.img().convert('RGB'),K); d=ImageDraw.Draw(im)
+    d.text((8,8),'PIXEL ROOM ASSETS - each PNG standalone at 4x (overlays shown on checker; light_night omitted: full-screen)',fill=(91,58,44))
+    for f,s,x,y in pos: d.text((x*K,(y+s.h)*K+3),f.replace('.png',''),fill=(91,58,44))
+    im.save(os.path.join(PREV,'pixel_env_assets.png'))
     print(len(SPR),'pngs', len(ITEMS),'items')

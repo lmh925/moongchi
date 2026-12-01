@@ -67,7 +67,7 @@ function gear(cx, cy, ro, ri, teeth = 8) {
      glyph icons (close/back/check/chev) are stroke-only and use currentColor                      */
 const DEFS = {
   food: [
-    { d: 'M6.6 11.5 C6.2 8.2 8.2 6.6 10.2 7.6 C11.2 5.2 14 5.4 14.8 7.5 C17 6.6 18.2 8.6 17.5 11.5 Z', f: 'woodD', dl: [{ d: 'M10.2 7.6 Q10.6 8.8 10.2 9.8 M14.8 7.5 Q14.2 8.6 14.4 9.6', c: 'L', w: 1.1 }] },
+    { d: 'M6.6 11.5 C6.2 8.2 8.2 6.6 10.2 7.6 C11.2 5.2 14 5.4 14.8 7.5 C17 6.6 18.2 8.6 17.5 11.5 Z', f: 'wood', dl: [{ d: 'M10.2 7.6 Q10.7 8.6 10.3 9.6 M14.8 7.5 Q14.2 8.5 14.5 9.5', c: 'woodD', w: 1.2 }] },
     { d: 'M3.9 11.2 H20.1 L18.5 18.3 Q18.2 19.8 16.6 19.8 H7.4 Q5.8 19.8 5.5 18.3 Z', f: 'coral', in: [{ d: xf(PAWPAD, 0.34, 12 - 12 * 0.34, 10.6), f: 'cream' }, { d: C(10.1, 14.4, 0.75) + C(12, 13.7, 0.75) + C(13.9, 14.4, 0.75), f: 'cream' }] },
     { d: R(2.4, 9.8, 19.2, 3.1, 1.55), f: 'coralL' },
   ],
@@ -334,6 +334,28 @@ function kitFrame(name, grid) {
   return null;
 }
 
+
+/* ---------- theme C: hand-placed 16px bitmaps for the always-visible small icons ---------- */
+const PX_PAL = { o: null /* outline / glyph colour */, y: '#e9b94e', h: '#f8dc8a', d: '#c9922e', r: '#ea7676', p: '#f6a9a0', m: '#c95560', g: '#c7ae96', G: '#a88d74', c: '#fff6e3', b: '#c98b5e', k: '#ec8f7c', K: '#f6b5a2', n: '#c96a5c', s: '#9dbb86', S: '#6f9a62', w: '#fffdf6' };
+const PX16 = {
+  coin: ['................', '.....oooooo.....', '...oohhhhhyoo...', '..ohhyyyyyyydo..', '..ohyyyyyyyydo..', '.ohyyyddddyyydo.', '.ohyydyyyydyydo.', '.ohyydyyyydyydo.', '.oyyydyyyydyydo.', '.oyyydyyyydyydo.', '.oyyyyddddyyydo.', '..oyyyyyyyyddo..', '..oyyyyyyydddo..', '...ooddddddoo...', '.....oooooo.....', '................'],
+  heart: ['................', '................', '..oooo....oooo..', '.orrrro..orrrro.', 'orpprrroorrrrrro', 'orprrrrrrrrrrrro', 'orrrrrrrrrrrrrmo', 'orrrrrrrrrrrrrmo', '.orrrrrrrrrrrmo.', '..orrrrrrrrrmo..', '...orrrrrrrmo...', '....orrrrrmo....', '.....orrrmo.....', '......ormo......', '.......oo.......', '................'],
+  gear: ['................', '......oooo......', '...oo.oggo.oo...', '..oggooggooggo..', '..oggggggggggo..', '...oggggggggo...', '.oooggoooogGooo.', '.oggggo..ogGGgo.', '.oggggo..ogGGgo.', '.oooggoooogGooo.', '...ogggggGGGo...', '..ogggggGGGGGo..', '..oggooGGooGGo..', '...oo.oGGo.oo...', '......oooo......', '................'],
+  food: ['................', '................', '......oo.oo.....', '....oobbobboo...', '...obbbbbbbbbo..', '.oooooooooooooo.', '.oKKKKKKKKKKKKo.', '.oooooooooooooo.', '..okkkkkkkkkko..', '..okkkkwwkkkno..', '...okkkwwkkno...', '...okkkkkknno...', '....oooooooo....', '................', '................', '................'],
+  bolt: ['................', '.......ooooo....', '......osssso....', '.....osssso.....', '....osssso......', '...ossssooooo...', '..ossssssssSo...', '..oooooosssSo...', '......ossSSo....', '.....ossSSo.....', '.....osSSo......', '....osSSo.......', '....osSo........', '....ooo.........', '................', '................'],
+  lock: ['................', '.....oooooo.....', '....oo....oo....', '....oo....oo....', '....oo....oo....', '..oooooooooooo..', '..ohhhhhhhhhyo..', '..oyyyyyyyyyyo..', '..oyyyyooyyyyo..', '..oyyyyooyyyyo..', '..oyyyyyyyyydo..', '..oyyyyyyyyddo..', '..oddddddddddo..', '..oooooooooooo..', '................', '................'],
+  check: ['................', '................', '................', '.............oo.', '............ooo.', '...........ooo..', '..........ooo...', '.oo......ooo....', '.ooo....ooo.....', '..ooo..ooo......', '...oooooo.......', '....oooo........', '.....oo.........', '................', '................', '................'],
+  close: ['................', '................', '................', '...oo......oo...', '...ooo....ooo...', '....ooo..ooo....', '.....oooooo.....', '......oooo......', '......oooo......', '.....oooooo.....', '....ooo..ooo....', '...ooo....ooo...', '...oo......oo...', '................', '................', '................'],
+};
+function builtinPixel(name, grid, color) {
+  const rows = grid === 16 && PX16[name];
+  if (!rows) return null;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 16;
+  const ctx = cv.getContext('2d');
+  rows.forEach((r, y) => { for (let x = 0; x < 16; x++) { const ch = r[x]; if (ch === '.' || ch === undefined) continue; ctx.fillStyle = PX_PAL[ch] || color; ctx.fillRect(x, y, 1, 1); } });
+  return { url: cv.toDataURL(), w: 16, h: 16, kit: false, builtin: true };
+}
+
 const rasterCache = new Map();
 /** Pixel image (data URL, native grid size) for an icon: kit frame if available, else our vector rasterised + palette-snapped. */
 export function pixelIconURL(name, grid = 24, color = LINE) {
@@ -347,22 +369,39 @@ export function pixelIconURL(name, grid = 24, color = LINE) {
       cv.getContext('2d').drawImage(pixelKit.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
       return { url: cv.toDataURL(), w: f.w, h: f.h, kit: true };
     }
-    const lw = grid >= 24 ? 2.0 : 2.5;
-    const src = svg(name, 'C', grid, { standalone: true, color, lw });
+    const bi = builtinPixel(name, grid, color[0] === '#' ? color : LINE);
+    if (bi) return bi;
+    // vector fallback: supersample 6×, snap every sub-sample to the icon's own palette, then vote per cell
+    const SS = 6, lw = grid >= 24 ? 1.75 : 2.15;
+    const src = svg(name, 'C', grid * SS, { standalone: true, color, lw });
     const img = new Image();
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
     await img.decode();
-    cv.width = cv.height = grid;
-    const ctx = cv.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0, grid, grid);
-    // palette: every colour literally used by the icon
+    const big = document.createElement('canvas'); big.width = big.height = grid * SS;
+    const bctx = big.getContext('2d', { willReadFrequently: true });
+    bctx.drawImage(img, 0, 0, grid * SS, grid * SS);
     const pal = [...new Set((src.match(/#[0-9a-fA-F]{6}/g) || []).concat(color[0] === '#' ? [color] : []))].map(rgb);
-    const im = ctx.getImageData(0, 0, grid, grid), d = im.data;
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] < 120) { d[i + 3] = 0; continue; }
-      let best = 0, bd = 1e9;
-      for (let k = 0; k < pal.length; k++) { const q = pal[k], e = (d[i] - q[0]) ** 2 + (d[i + 1] - q[1]) ** 2 + (d[i + 2] - q[2]) ** 2; if (e < bd) { bd = e; best = k; } }
-      d[i] = pal[best][0]; d[i + 1] = pal[best][1]; d[i + 2] = pal[best][2]; d[i + 3] = 255;
+    const lineIdx = pal.findIndex((q) => q.join() === rgb(color[0] === '#' ? color : LINE).join());
+    const sd = bctx.getImageData(0, 0, grid * SS, grid * SS).data;
+    cv.width = cv.height = grid;
+    const ctx = cv.getContext('2d');
+    const im = ctx.createImageData(grid, grid), d = im.data;
+    const votes = new Uint16Array(pal.length);
+    for (let y = 0; y < grid; y++) for (let x = 0; x < grid; x++) {
+      votes.fill(0); let solid = 0;
+      for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
+        const i = ((y * SS + sy) * grid * SS + x * SS + sx) * 4;
+        if (sd[i + 3] < 128) continue;
+        solid++;
+        let best = 0, bd = 1e9;
+        for (let k = 0; k < pal.length; k++) { const q = pal[k], e = (sd[i] - q[0]) ** 2 + (sd[i + 1] - q[1]) ** 2 + (sd[i + 2] - q[2]) ** 2; if (e < bd) { bd = e; best = k; } }
+        votes[best]++;
+      }
+      const o = (y * grid + x) * 4, N = SS * SS;
+      if (solid < N * 0.45) continue;
+      let best = 0; for (let k = 1; k < pal.length; k++) if (votes[k] > votes[best]) best = k;
+      if (lineIdx >= 0 && votes[lineIdx] >= solid * 0.46) best = lineIdx; // keep outlines continuous
+      d[o] = pal[best][0]; d[o + 1] = pal[best][1]; d[o + 2] = pal[best][2]; d[o + 3] = 255;
     }
     ctx.putImageData(im, 0, 0);
     return { url: cv.toDataURL(), w: grid, h: grid, kit: false };

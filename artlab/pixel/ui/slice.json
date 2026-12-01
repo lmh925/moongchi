@@ -1,0 +1,305 @@
+{
+ "panel_wood": {
+  "file": "panel_wood.png",
+  "w": 24,
+  "h": 24,
+  "slice": {
+   "left": 8,
+   "top": 8,
+   "right": 8,
+   "bottom": 8
+  },
+  "content": [
+   6,
+   6,
+   6,
+   6
+  ]
+ },
+ "panel_paper": {
+  "file": "panel_paper.png",
+  "w": 24,
+  "h": 26,
+  "slice": {
+   "left": 8,
+   "top": 8,
+   "right": 8,
+   "bottom": 10
+  },
+  "content": [
+   5,
+   5,
+   5,
+   7
+  ]
+ },
+ "button_yellow": {
+  "file": "button_yellow.png",
+  "w": 24,
+  "h": 24,
+  "slice": {
+   "left": 8,
+   "top": 8,
+   "right": 8,
+   "bottom": 10
+  },
+  "content": [
+   6,
+   4,
+   6,
+   7
+  ],
+  "state": "normal"
+ },
+ "button_yellow_pressed": {
+  "file": "button_yellow_pressed.png",
+  "w": 24,
+  "h": 24,
+  "slice": {
+   "left": 8,
+   "top": 10,
+   "right": 8,
+   "bottom": 8
+  },
+  "content": [
+   6,
+   6,
+   6,
+   5
+  ],
+  "state": "pressed"
+ },
+ "button_coral": {
+  "file": "button_coral.png",
+  "w": 24,
+  "h": 24,
+  "slice": {
+   "left": 8,
+   "top": 8,
+   "right": 8,
+   "bottom": 10
+  },
+  "content": [
+   6,
+   4,
+   6,
+   7
+  ],
+  "state": "normal"
+ },
+ "button_coral_pressed": {
+  "file": "button_coral_pressed.png",
+  "w": 24,
+  "h": 24,
+  "slice": {
+   "left": 8,
+   "top": 10,
+   "right": 8,
+   "bottom": 8
+  },
+  "content": [
+   6,
+   6,
+   6,
+   5
+  ],
+  "state": "pressed"
+ },
+ "button_sage": {
+  "file": "button_sage.png",
+  "w": 24,
+  "h": 24,
+  "slice": {
+   "left": 8,
+   "top": 8,
+   "right": 8,
+   "bottom": 10
+  },
+  "content": [
+   6,
+   4,
+   6,
+   7
+  ],
+  "state": "normal"
+ },
+ "button_sage_pressed": {
+  "file": "button_sage_pressed.png",
+  "w": 24,
+  "h": 24,
+  "slice": {
+   "left": 8,
+   "top": 10,
+   "right": 8,
+   "bottom": 8
+  },
+  "content": [
+   6,
+   6,
+   6,
+   5
+  ],
+  "state": "pressed"
+ },
+ "button_cream": {
+  "file": "button_cream.png",
+  "w": 24,
+  "h": 24,
+  "slice": {
+   "left": 8,
+   "top": 8,
+   "right": 8,
+   "bottom": 10
+  },
+  "content": [
+   6,
+   4,
+   6,
+   7
+  ],
+  "state": "normal"
+ },
+ "button_cream_pressed": {
+  "file": "button_cream_pressed.png",
+  "w": 24,
+  "h": 24,
+  "slice": {
+   "left": 8,
+   "top": 10,
+   "right": 8,
+   "bottom": 8
+  },
+  "content": [
+   6,
+   6,
+   6,
+   5
+  ],
+  "state": "pressed"
+ },
+ "gauge_frame": {
+  "file": "gauge_frame.png",
+  "w": 16,
+  "h": 10,
+  "slice": {
+   "left": 5,
+   "top": 4,
+   "right": 5,
+   "bottom": 4
+  },
+  "content": [
+   2,
+   2,
+   2,
+   2
+  ],
+  "note": "fill area inset 2px; fill height 6"
+ },
+ "gauge_fill_coral": {
+  "file": "gauge_fill_coral.png",
+  "w": 8,
+  "h": 6,
+  "slice": {
+   "left": 2,
+   "top": 0,
+   "right": 2,
+   "bottom": 0
+  },
+  "note": "3-slice horizontal; stretch middle to value"
+ },
+ "gauge_fill_blue": {
+  "file": "gauge_fill_blue.png",
+  "w": 8,
+  "h": 6,
+  "slice": {
+   "left": 2,
+   "top": 0,
+   "right": 2,
+   "bottom": 0
+  },
+  "note": "3-slice horizontal; stretch middle to value"
+ },
+ "gauge_fill_sage": {
+  "file": "gauge_fill_sage.png",
+  "w": 8,
+  "h": 6,
+  "slice": {
+   "left": 2,
+   "top": 0,
+   "right": 2,
+   "bottom": 0
+  },
+  "note": "3-slice horizontal; stretch middle to value"
+ },
+ "gauge_fill_yellow": {
+  "file": "gauge_fill_yellow.png",
+  "w": 8,
+  "h": 6,
+  "slice": {
+   "left": 2,
+   "top": 0,
+   "right": 2,
+   "bottom": 0
+  },
+  "note": "3-slice horizontal; stretch middle to value"
+ },
+ "bubble": {
+  "file": "bubble.png",
+  "w": 24,
+  "h": 24,
+  "slice": {
+   "left": 8,
+   "top": 8,
+   "right": 8,
+   "bottom": 8
+  },
+  "content": [
+   6,
+   5,
+   6,
+   5
+  ]
+ },
+ "bubble_tail": {
+  "file": "bubble_tail.png",
+  "w": 9,
+  "h": 6,
+  "slice": {
+   "left": 0,
+   "top": 0,
+   "right": 0,
+   "bottom": 0
+  },
+  "note": "attach under bubble, overlapping its bottom border by 1px"
+ },
+ "nameplate": {
+  "file": "nameplate.png",
+  "w": 32,
+  "h": 16,
+  "slice": {
+   "left": 8,
+   "top": 0,
+   "right": 8,
+   "bottom": 0
+  },
+  "content": [
+   8,
+   3,
+   8,
+   5
+  ],
+  "note": "3-slice horizontal"
+ },
+ "slot_round": {
+  "file": "slot_round.png",
+  "w": 28,
+  "h": 28,
+  "slice": {
+   "left": 0,
+   "top": 0,
+   "right": 0,
+   "bottom": 0
+  },
+  "note": "28x28 round icon button base; centre a 16 or 24 icon"
+ }
+}

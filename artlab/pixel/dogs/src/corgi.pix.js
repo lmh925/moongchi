@@ -116,17 +116,32 @@ const stamps = (U, cell) => ({
     { anchor: 'headO', when: 'hd:px,eyes:happy', at: [23, 19], rows: ['OO', 'ee', 'ww'] },
     { anchor: 'headO', when: 'hd:px,mouth:open', at: [23, 25], rows: ['eeeee', 'ettte', 'wttTW', '.WtT.'] },
   ],
+  48: [
+    { anchor: 'headO', when: 'hd:px', at: [0, 0], rows: G.head48 },
+    { anchor: 'headO', when: 'hd:px,eyes:closed', at: [10, 13], rows: ['OO', 'OO', 'ee'] },
+    { anchor: 'headO', when: 'hd:px,eyes:closed', at: [18, 13], rows: ['wO', 'ee'] },
+  ],
+  32: [{ when: 'hd:px', at: [0, 0], rows: G.full32 }],
+  96: [
+    { anchor: 'eyeN', when: 'eyes:open', at: [-2, -3], rows: ['.eee.', 'eggee', 'eggee', 'eeeee', 'eeeee', '.eee.'] },
+    { anchor: 'eyeF', when: 'eyes:open', at: [-1, -3], rows: ['.e.', 'gee', 'eee', 'eee', '.e.'] },
+    { anchor: 'nose', at: [-1, -2], rows: ['.eee.', 'ehhee', 'eeeee', '.eee.'] },
+    { anchor: 'mouth', when: 'mouth:closed', at: [-5, 0], rows: ['V.....', '.V...V', '..VVV.'] },
+    { anchor: 'blush', at: [-2, -1], rows: ['.bbb.', 'bbbbb', '.bbb.'] },
+  ],
 }[cell] || []);
 
 export default {
   name: 'corgi', label: '웰시코기', size: [400, 400], ground: 340, palette: PAL, bones, parts,
   flags: { eyes: 'open', mouth: 'closed', pose: 'stand', hd: 'px' },
   px: {
-    view: { 32: [30, -14, 384], 48: [30, -14, 384], 64: [30, -14, 384], 96: [30, -14, 384], 128: [30, -14, 384] },
+    view: { 32: [30, -8, 384], 48: [30, -12, 384], 64: [30, -14, 384], 96: [30, -12, 384], 128: [30, -14, 384] },
     anchors: { headO: ['head', 195, 37], eyeN: ['head', 281, 164], eyeF: ['head', 335, 160], nose: ['head', 355, 172], mouth: ['head', 348, 192], blush: ['head', 268, 188] },
     stamps,
+    patches: (U, cell) => (cell === 64 ? [{ when: 'm1:on', at: [6, 38], rows: G.body64m1 }] : []),
     frames: (U) => ({
       hero: { fps: 1, frames: [{}] },
+      hero_m1: { fps: 1, frames: [{ flags: { m1: 'on' } }] },
       ...stdFrames(U, {
         swing: 20, tailWag: 26, tailIdle: 10,
         crouch: { ch: { 'body.r': -6, 'body.y': U, 'chest.r': 6, 'legNF.r': 6, 'legFF.r': 6, 'legNF.y': -U, 'legFF.y': -U, 'legNH.y': -2 * U, 'legFH.y': -2 * U, 'legNH.r': 6, 'legFH.r': 6 } },
