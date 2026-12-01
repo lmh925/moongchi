@@ -6,3 +6,11 @@
   - `C_corgi_sprite_recraft_1.webp` : 코기 단독 스프라이트 원본 (가짜 도트)
   - `C_corgi_sprite_normalized.png` : `tools/art/pixel_normalize.py`로 정리한 진짜 도트 (84×90, 20색, 투명 배경)
   - `C_corgi_before_after.png` : 정리 전후 비교
+
+## 애니메이션 시험 (`anim/`, 만드는 코드: `tools/art/anim_test.py`)
+정리된 코기 한 장에서 부위별 픽셀을 옮겨 만든 프레임이에요. 회전이나 늘리기는 쓰지 않았어요.
+- `corgi_demo.gif` : 대기 → 깜빡임 → 꼬리 → 걸어갔다 돌아오기
+- `corgi_idle.gif` : 호흡 (몸이 먼저, 머리가 한 박자 늦게), 눈 깜빡임, 귀 씰룩
+- `corgi_tail.gif` : 꼬리·엉덩이 흔들기
+- `corgi_walk.gif`, `corgi_walk_inplace.gif` : 4프레임 걷기 (대각선 다리 쌍이 번갈아, 넘어가는 발은 들고 몸이 1픽셀 들썩)
+- `*_sheet.png` : 게임에 넣는 형태의 스프라이트 시트
