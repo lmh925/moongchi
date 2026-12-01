@@ -1,0 +1,213 @@
+<title>A안 코기 움직임</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday toy test, warm and calm
+   IDEA a pet you can poke on a phone screen, like a living sticker in a cozy room
+   PICTURE the live A-style corgi in a warm room, drawn large
+   COLOUR warm cream ground, cocoa ink, honey accent
+   TYPE Jua + system sans
+   LAYOUT title line, stage full width, command buttons, then short how-to rows */
+:root{color-scheme:light dark;--bg:light-dark(#fbf4ea,#1d1512);--ink:light-dark(#3b2a22,#f4e7dc);--soft:light-dark(#7a6253,#c9b3a4);--line:light-dark(#ead8c4,#3a2b24);--acc:light-dark(#d9822b,#f0a24e);--btn:light-dark(#fff,#2a201b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:820px;margin:0 auto;padding-block:20px 40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font-family:Jua,system-ui,sans-serif;font-weight:400;font-size:clamp(28px,6vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:var(--soft);margin:0 0 14px}
+.stage{position:relative;border-radius:16px;overflow:hidden;border:2px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:auto;cursor:pointer}
+.state{position:absolute;left:12px;top:10px;font-family:Jua,system-ui,sans-serif;font-size:15px;color:#5a3a2c;background:#fff7ecd9;padding:3px 10px;border-radius:999px}
+.cmds{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.cmds button{font:17px Jua,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer}
+.cmds button:active{transform:translateY(1px)}
+.cmds button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.cmds .sep{flex-basis:100%;height:0}
+.tries{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:10px;margin-top:16px}
+.try{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.try b{display:block;font-family:Jua,system-ui,sans-serif;font-weight:400;font-size:18px;color:var(--acc)}
+.try span{color:var(--soft);font-size:15px}
+.note{color:var(--soft);font-size:13px;margin-top:14px}
+</style>
+
+<div class="wrap">
+  <h1>A안 코기 움직임 시험</h1>
+  <p class="sub">Codex로 만든 코기 그림을 부품으로 나눠 움직여요. 직접 만지고 눌러 보세요.</p>
+  <div class="stage"><canvas id="cv" width="900" height="600"></canvas><div class="state" id="st">불러오는 중</div></div>
+  <div class="cmds">
+    <button data-pose="sit">앉아</button><button data-pose="lie">엎드려</button><button data-pose="tilt">갸웃</button><button data-pose="front">날 봐</button><button data-pose="stand">일어나</button>
+    <span class="sep"></span>
+    <button data-face="happy">기뻐</button><button data-face="sleepy">졸려</button><button data-face="surprised">깜짝</button><button data-face="sad">시무룩</button>
+  </div>
+  <div class="tries">
+    <div class="try"><b>시선</b><span>손가락을 움직이면 고개를 돌려 바라봐요. 뒤쪽으로 가면 몸을 돌려요.</span></div>
+    <div class="try"><b>쓰다듬기</b><span>강아지 위를 문지르면 눈을 감고 좋아하며 꼬리를 빠르게 흔들어요.</span></div>
+    <div class="try"><b>부르기·걷기</b><span>강아지를 톡 누르면 나를 봐요. 바닥 빈 곳을 누르면 걸어가요.</span></div>
+  </div>
+  <p class="note">시험용이에요. 숨쉬기·깜빡임·고개·꼬리는 부품으로, 걷기·앉기·엎드리기·정면은 Codex가 그린 그림으로 움직여요.</p>
+</div>
+
+<script>
+{
+const RIG = __RIG__;
+const NAMES = ["body","tail","head_neutral","head_blink","head_happy","head_sleepy","head_surprised","head_sad","pose_sit","pose_lie","pose_front","pose_tilt","walk_1","walk_2","walk_3","walk_4","walk_5","walk_6"];
+const img = {}; let loaded = 0;
+NAMES.forEach(n => { const i = new Image(); i.onload = () => loaded++; i.onerror = () => loaded++; i.src = "assets/" + n + ".webp"; img[n] = i; });
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), st = document.getElementById('st');
+const VW = 900, VH = 600, GROUND = 520, SC = 0.95;
+// 강아지 원점: rig 좌표 (몸 가운데 아래)
+const CX = (RIG.bodyBox[0] + RIG.bodyBox[1]) / 2, GY = RIG.ground;
+const dog = { x: 470, dir: 1, mode: 'stand', prev: null, fade: 1, face: 'neutral', faceUntil: 0, blinkAt: 2000, blinkUntil: 0,
+  gazeA: 0, gazeT: 0, petUntil: 0, lookUntil: 0, target: null, t: 0 };
+let pointer = null, rubbing = false, rub = 0, last = null, downT = 0;
+const hearts = [];
+
+function setSize() {
+  const w = cv.parentElement.clientWidth, dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(w * dpr * VH / VW);
+}
+const ro = new ResizeObserver(setSize); ro.observe(cv.parentElement);
+
+function toWorld(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * VW, y: (e.clientY - r.top) / r.height * VH }; }
+function dogBox() { return { x0: dog.x - 260 * SC, x1: dog.x + 260 * SC, y0: GROUND - 380 * SC, y1: GROUND }; }
+function onDog(p) { const b = dogBox(); return p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < b.y1; }
+
+function go(mode) {
+  if (mode === dog.mode) return;
+  dog.prev = dog.mode; dog.mode = mode; dog.fade = 0; dog.target = null;
+}
+document.querySelectorAll('[data-pose]').forEach(b => b.onclick = () => go(b.dataset.pose));
+document.querySelectorAll('[data-face]').forEach(b => b.onclick = () => { go('stand'); dog.face = b.dataset.face; dog.faceUntil = performance.now() + 2500; });
+
+cv.addEventListener('pointermove', e => {
+  const p = toWorld(e); pointer = p; dog.lookUntil = performance.now() + 2000;
+  if (rubbing && last) {
+    rub += Math.hypot(p.x - last.x, p.y - last.y); last = p;
+    if (rub > 40 && onDog(p)) {
+      if (dog.mode !== 'stand' && dog.mode !== 'sit' && dog.mode !== 'lie') go('stand');
+      dog.petUntil = performance.now() + 900;
+      if (Math.random() < .12) hearts.push({ x: p.x, y: p.y - 10, t: 0 });
+    }
+  }
+});
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId);
+  const p = toWorld(e); pointer = p; last = p; rub = 0; downT = performance.now();
+  if (onDog(p)) rubbing = true;
+  else if (p.y > GROUND - 120) { go('walk'); dog.target = Math.max(200, Math.min(VW - 200, p.x)); }
+});
+const up = () => {
+  if (rubbing && rub < 12 && performance.now() - downT < 400) { go('front'); dog.backAt = performance.now() + 1800; }
+  rubbing = false; last = null;
+};
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('pointerleave', () => { pointer = null; });
+
+function drawPart(name, p, extra) {
+  const i = img[name]; if (!i || !i.width) return;
+  ctx.drawImage(i, p.x - CX, p.y - GY, p.w, p.h);
+}
+function rot(px, py, a, fn) { ctx.save(); ctx.translate(px - CX, py - GY); ctx.rotate(a); ctx.translate(-(px - CX), -(py - GY)); fn(); ctx.restore(); }
+
+function drawRig(now, alpha) {
+  const t = dog.t / 1000, P = RIG.parts, pv = RIG.pivots;
+  const breath = Math.sin(t * 2.4), lag = Math.sin(t * 2.4 - 0.9);
+  const happy = now < dog.petUntil;
+  let face = happy ? 'happy' : (now < dog.faceUntil ? dog.face : 'neutral');
+  if (face === 'neutral' && now < dog.blinkUntil) face = 'blink';
+  ctx.globalAlpha = alpha;
+  // 꼬리: 뿌리를 중심으로 흔들기 (기쁘면 빠르고 크게)
+  const wag = happy ? Math.sin(t * 22) * 0.45 : Math.sin(t * 5) * 0.12;
+  rot(pv.tail[0], pv.tail[1], wag, () => drawPart('tail', P.tail));
+  // 몸: 바닥을 기준으로 살짝 부풀었다 줄기 (호흡)
+  ctx.save();
+  const by = pv.breath[1] - GY;
+  ctx.translate(0, by); ctx.scale(1, 1 + breath * 0.012); ctx.translate(0, -by);
+  drawPart('body', P.body);
+  ctx.restore();
+  // 머리: 목을 중심으로 시선 방향으로 돌리고, 호흡보다 한 박자 늦게 오르내림
+  const headUp = happy ? -0.12 : 0;
+  ctx.save(); ctx.translate(0, lag * 2.2 + (happy ? -6 : 0));
+  rot(pv.neck[0], pv.neck[1], dog.gazeA + headUp, () => drawPart('head_' + face, P['head_' + face]));
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+function drawImg(name, p, alpha, breathe) {
+  const t = dog.t / 1000; ctx.globalAlpha = alpha;
+  ctx.save();
+  if (breathe) { const by = GY - GY; ctx.translate(0, 0); ctx.scale(1, 1 + Math.sin(t * 2.4) * 0.008); }
+  drawPart(name, p);
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function drawMode(mode, now, alpha) {
+  if (mode === 'stand') return drawRig(now, alpha);
+  if (mode === 'walk') return drawImg('walk_' + (1 + Math.floor(dog.t / 105) % 6), RIG.walk[Math.floor(dog.t / 105) % 6], alpha, false);
+  drawImg('pose_' + mode, RIG.poses[mode], alpha, true);
+}
+
+function room() {
+  const g = ctx.createLinearGradient(0, 0, 0, GROUND);
+  g.addColorStop(0, '#f7e3cc'); g.addColorStop(1, '#f2d6b8');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, GROUND);
+  ctx.fillStyle = '#ecd0b3'; for (let x = 0; x < VW; x += 60) ctx.fillRect(x, 0, 30, GROUND);
+  // 창문과 빛
+  ctx.fillStyle = '#9b6a4c'; ctx.beginPath(); ctx.roundRect(600, 60, 220, 190, 14); ctx.fill();
+  ctx.fillStyle = '#ffe9bf'; ctx.beginPath(); ctx.roundRect(612, 72, 196, 166, 8); ctx.fill();
+  ctx.fillStyle = '#ffd99a'; ctx.fillRect(612, 170, 196, 68);
+  ctx.fillStyle = '#9b6a4c'; ctx.fillRect(707, 72, 6, 166); ctx.fillRect(612, 150, 196, 6);
+  ctx.fillStyle = 'rgba(255,236,190,.35)'; ctx.beginPath(); ctx.moveTo(612, 238); ctx.lineTo(808, 238); ctx.lineTo(640, GROUND + 60); ctx.lineTo(380, GROUND + 60); ctx.closePath(); ctx.fill();
+  // 바닥과 러그
+  ctx.fillStyle = '#c98f63'; ctx.fillRect(0, GROUND - 30, VW, VH - GROUND + 30);
+  ctx.fillStyle = '#b97d53'; for (let x = 0; x < VW; x += 90) ctx.fillRect(x, GROUND - 30, 3, VH);
+  ctx.fillStyle = '#f3e2cf'; ctx.beginPath(); ctx.ellipse(450, GROUND + 18, 330, 48, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#9fb88a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(450, GROUND + 18, 300, 38, 0, 0, Math.PI * 2); ctx.stroke();
+}
+function heart(x, y, s, a) {
+  ctx.globalAlpha = a; ctx.fillStyle = '#ff7092'; ctx.beginPath();
+  ctx.moveTo(x, y + s * .3); ctx.bezierCurveTo(x, y - s * .3, x - s, y - s * .3, x - s, y + s * .2);
+  ctx.bezierCurveTo(x - s, y + s * .7, x, y + s, x, y + s * 1.2); ctx.bezierCurveTo(x, y + s, x + s, y + s * .7, x + s, y + s * .2);
+  ctx.bezierCurveTo(x + s, y - s * .3, x, y - s * .3, x, y + s * .3); ctx.fill(); ctx.globalAlpha = 1;
+}
+
+let prev = performance.now();
+function tick(now) {
+  const dt = Math.min(60, now - prev); prev = now; dog.t += dt;
+  const sx = cv.width / VW; ctx.setTransform(sx, 0, 0, sx, 0, 0);
+  if (loaded < NAMES.length) { ctx.fillStyle = '#fbf4ea'; ctx.fillRect(0, 0, VW, VH); requestAnimationFrame(tick); return; }
+  // 깜빡임 예약
+  if (now > dog.blinkAt) { dog.blinkUntil = now + 130; dog.blinkAt = now + 2200 + Math.random() * 3500; if (Math.random() < .25) dog.blinkAt = now + 280; }
+  if (dog.mode === 'front' && dog.backAt && now > dog.backAt) { dog.backAt = 0; go('stand'); }
+  // 걷기
+  if (dog.mode === 'walk' && dog.target !== null) {
+    const d = dog.target - dog.x; dog.dir = d >= 0 ? 1 : -1;
+    const step = 150 * dt / 1000;
+    if (Math.abs(d) <= step) { dog.x = dog.target; dog.target = null; go('stand'); } else dog.x += Math.sign(d) * step;
+  }
+  // 시선: 머리 높이 기준 손가락 방향 → 목 회전 (부드럽게 따라감)
+  let want = 0;
+  if (pointer && now < dog.lookUntil && dog.mode === 'stand') {
+    const hx = dog.x + (RIG.pivots.neck[0] - CX + 60) * SC * dog.dir, hy = GROUND + (RIG.pivots.neck[1] - GY - 80) * SC;
+    const dx = (pointer.x - hx) * dog.dir, dy = pointer.y - hy;
+    if (dx < -260 && !rubbing) { dog.dir *= -1; }
+    want = Math.max(-0.22, Math.min(0.2, Math.atan2(dy, Math.max(80, Math.abs(dx))) * 0.6));
+  }
+  dog.gazeA += (want - dog.gazeA) * Math.min(1, dt / 120);
+  dog.fade = Math.min(1, dog.fade + dt / 220);
+
+  room();
+  ctx.save();
+  ctx.translate(dog.x, GROUND); ctx.scale(SC * dog.dir, SC);
+  ctx.fillStyle = 'rgba(90,50,30,.12)'; ctx.beginPath(); ctx.ellipse(0, 4, 230, 18, 0, 0, Math.PI * 2); ctx.fill();
+  if (dog.prev && dog.fade < 1) drawMode(dog.prev, now, 1 - dog.fade);
+  drawMode(dog.mode, now, dog.fade);
+  ctx.restore();
+  for (let i = hearts.length - 1; i >= 0; i--) { const h = hearts[i]; h.t += dt; const k = h.t / 1000; if (k >= 1) { hearts.splice(i, 1); continue; } heart(h.x, h.y - k * 60, 12, 1 - k); }
+  const label = now < dog.petUntil ? '좋아해요!' : ({ stand: (pointer && now < dog.lookUntil) ? '바라보는 중' : '쉬는 중', walk: '걷는 중', sit: '앉았어요', lie: '엎드렸어요', front: '나를 봐요', tilt: '갸웃?' })[dog.mode];
+  if (st.textContent !== label) st.textContent = label;
+  requestAnimationFrame(tick);
+}
+setSize();
+requestAnimationFrame(tick);
+}
+</script>

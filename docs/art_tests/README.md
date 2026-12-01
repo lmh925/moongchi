@@ -27,3 +27,9 @@ ChatGPT 구독 로그인으로 Codex CLI가 만든 그림이에요 (API 키 사�
 - `01`~`05` : 코기, 표정 수정, 걷기 시트(+GIF), 실내 배경, 가구·소품
 - `styles/` : A·B·C·D 전체 화면과 견종 시트, 각 프롬프트(`*.prompt.txt`)와 실행 기록(`*.jsonl`)
 - `compare.html` : 네 스타일 비교 페이지
+
+## A안 코기 (`codex/a_corgi/`) — 사용자 선택 스타일
+- `base_v5.png` : 기준 코기 (견종 특징 우선, A 화면 참조)
+- `pose_sheet.png`, `head_expressions.png`, `walk_sheet.png`, `parts_sheet.png`, `body_only.png` : Codex로 만든 자세·표정·걷기·부품·몸(머리·꼬리 뺀 것)
+- `play/` : 움직임 시험 페이지. 만드는 순서: `tools/art/split_sheet.py`(시트 나누기) → `tools/art/rig_fit.py`(부품 위치 찾기) → `tools/art/a_rig_build.py`(웹용 리그) → `tools/art/a_play_template.html`
+- 부품 시트는 부위마다 크기가 조금씩 달라 정확히 맞지 않았어요. 그래서 기준 그림에서 머리·꼬리만 지운 몸 + 표정 머리 + 꼬리로 리그를 만들었어요.
