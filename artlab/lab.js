@@ -28,7 +28,7 @@ function fit(phone, scaler, style, maxH) {
 }
 
 // ── 게임 미리보기 ──────────────────────────────────────────────────────────────────────────
-const G = { style: 'B', breed: breedsAvail[0], night: false, growth: '', hud: true, api: null };
+const G = { style: 'A', breed: breedsAvail[0], night: false, growth: '', hud: true, api: null };
 async function gameMount() {
   G.api?.destroy(); const breed = G.style === 'C' && !pixelAvail.includes(G.breed) ? pixelAvail[0] : G.breed;
   fit($('game-phone'), $('game-stage'), G.style);
@@ -41,6 +41,8 @@ function gameInit() {
   seg($('game-breed'), breedItems(breedsAvail), G.breed, (k) => { G.breed = k; gameMount(); });
   toggle($('game-night'), (v) => { G.night = v; gameMount(); }); toggle($('game-hud'), (v) => { G.hud = v; gameMount(); });
   $('game-growth').addEventListener('change', (e) => { G.growth = e.target.value; gameMount(); });
+  const fontStyle = document.head.appendChild(document.createElement('style'));
+  $('game-font').addEventListener('change', (e) => { const v = e.target.value; fontStyle.textContent = v === 'Jua' ? '' : `.mh:not([data-theme="C"]){--font:'${v}','Jua',sans-serif !important;${v === 'Dongle' ? 'font-size:118%' : ''}}`; });
   document.querySelectorAll('#v-game [data-act]').forEach((b) => b.addEventListener('click', () => G.api?.act(b.dataset.act)));
   return gameMount();
 }
@@ -59,7 +61,7 @@ async function cmpMount() {
 function cmpInit() { seg($('cmp-breed'), breedItems(breedsAvail), C.breed, (k) => { C.breed = k; cmpMount(); }); toggle($('cmp-night'), (v) => { C.night = v; cmpMount(); }); toggle($('cmp-hud'), (v) => { C.hud = v; cmpMount(); }); return cmpMount(); }
 
 // ── 캐릭터 갤러리 ─────────────────────────────────────────────────────────────────────────
-const CH = { style: 'B', growth: '', eyes: 'open', mouth: 'closed', sil: false, rigs: {} };
+const CH = { style: 'A', growth: '', eyes: 'open', mouth: 'closed', sil: false, rigs: {} };
 function drawRig(rig, canvas, { style, growth, flags = {}, sil, scale = 0.5, pose }) {
   const [w, hh] = rig.def.size, dpr = Math.min(3, devicePixelRatio || 1); canvas.width = w * scale * dpr; canvas.height = hh * scale * dpr; canvas.style.width = w * scale + 'px'; canvas.style.height = hh * scale + 'px';
   const c = canvas.getContext('2d'); c.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0); const p = pose || rig.rest(growth || undefined); Object.assign(p.flags, flags);
@@ -87,7 +89,7 @@ function chInit() {
 }
 
 // ── 애니메이션 뷰어 ───────────────────────────────────────────────────────────────────────
-const AN = { breed: breedsAvail[0], style: 'B', clip: 'walk', u: 0, play: true, speed: 1, ground: true, bones: false, move: false, mode: 'clip', rig: null, fsm: null, x: 0 };
+const AN = { breed: breedsAvail[0], style: 'A', clip: 'walk', u: 0, play: true, speed: 1, ground: true, bones: false, move: false, mode: 'clip', rig: null, fsm: null, x: 0 };
 async function anLoad() {
   AN.rig = await loadRig(AN.breed); const names = Object.keys(AN.rig.def.anims); if (!names.includes(AN.clip)) AN.clip = names.includes('walk') ? 'walk' : names[0];
   seg($('an-clips'), Object.fromEntries(names.map((n) => [n, n])), AN.clip, (k) => { AN.clip = k; AN.u = 0; AN.mode = 'clip'; AN.x = 0; anStrip(); });
@@ -129,7 +131,7 @@ function anInit() {
 }
 
 // ── 환경 뷰어 ────────────────────────────────────────────────────────────────────────────
-const EV = { style: 'B', night: false, dog: true, api: null, off: new Set() };
+const EV = { style: 'A', night: false, dog: true, api: null, off: new Set() };
 const LAYER_KO = { outside: '창밖', wall: '벽', window: '창문', floor: '바닥', shadow: '그림자', furniture: '가구', decor: '장식', interactive: '상호작용', fg: '전경', light: '조명' };
 async function envMount() {
   EV.api?.destroy(); fit($('env-phone'), $('env-stage'), EV.style);
