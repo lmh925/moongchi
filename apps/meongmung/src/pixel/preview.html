@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>픽셀아트 미리보기</title>
+<style>
+  body { margin: 0; padding: 16px; background: #fbf3e6; font-family: sans-serif; color: #5e3b3a; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
+  .cell { display: grid; justify-items: center; gap: 4px; font-size: 12px; }
+  .cell canvas { background: #f3e1c9; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="row" id="poses"></div>
+<div class="row" id="breeds"></div>
+<div class="row" id="rooms"></div>
+<script type="module">
+import { drawDog, drawRoom, BREEDS, DOG } from './pixelart.js';
+const big = (src, s) => { const c = document.createElement('canvas'); c.width = src.width * s; c.height = src.height * s; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, c.width, c.height); return c; };
+const cell = (parent, canvas, label) => { const d = document.createElement('div'); d.className = 'cell'; d.append(canvas, label); parent.append(d); };
+const poses = document.getElementById('poses');
+for (const [label, o] of [['서기', { pose: 'stand' }], ['걷기1', { pose: 'walk', f: 0 }], ['걷기2', { pose: 'walk', f: 3 }], ['앉기', { pose: 'sit' }], ['기쁨', { pose: 'stand', mood: 'happy' }], ['슬픔', { pose: 'stand', mood: 'sad' }], ['잠', { pose: 'sleep' }]]) {
+  cell(poses, big(drawDog('corgi', o), 4), label);
+}
+const breeds = document.getElementById('breeds');
+for (const k of Object.keys(BREEDS)) cell(breeds, big(drawDog(k, { pose: 'stand' }), 3), BREEDS[k].name);
+const rooms = document.getElementById('rooms');
+for (const night of [false, true]) {
+  const r = drawRoom({ t: 2, night });
+  const g = r.getContext('2d');
+  g.drawImage(drawDog('corgi', { pose: night ? 'sleep' : 'stand' }), night ? 4 : 58, night ? 158 : 196);
+  cell(rooms, big(r, 2), night ? '밤' : '낮');
+}
+</script>
+</body>
+</html>
