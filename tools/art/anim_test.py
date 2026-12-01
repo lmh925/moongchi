@@ -200,7 +200,50 @@ def blink(img, amount):
 
 
 # ---------- 프레임 만들기 ----------
-def compose(body_dy=0, head_dy=0, tail_dx=0, ear=0, legs=(0, 0, 0, 0), lifts=(0, 0, 0, 0), eye=0, bob=0):
+def look(img, dx, dy):
+    """시선: 눈동자(눈 전체 덩어리)를 dx, dy픽셀 옮기고 빈 자리는 털 색으로."""
+    out = img.copy()
+    pieces = []
+    for cx, cy in EYES:
+        m, box = eye_pixels(cx, cy)
+        pieces.append((m, img.copy()))
+        out = fur_around(out, m, box)
+    for m, src in pieces:
+        e = np.zeros_like(src)
+        e[m] = src[m]
+        out = over(out, shift(e, dx, dy))
+    return out
+
+
+BLUSH = np.array([240, 140, 150, 255], np.uint8)
+
+
+def happy_eyes(img):
+    """웃으며 감은 눈 (^ ^) + 볼 홍조."""
+    out = img.copy()
+    for cx, cy in EYES:
+        m, box = eye_pixels(cx, cy)
+        r0, r1, c0, c1 = box
+        out = fur_around(out, m, box)
+        w = c1 - c0 + 1
+        mid = (r0 + r1) // 2 + 1
+        for i in range(w):
+            d = min(i, w - 1 - i)
+            rr = mid + 1 - min(d, 2)
+            out[rr, c0 + i] = np.append(OUTLINE, 255)
+        # 볼 홍조: 눈 아래 두 줄, 털 위에만
+        for c in range(c0, c1 + 1, 2):
+            rr = r1 + 2
+            if out[rr, c, 3] and out[rr, c, :3].sum() > 400:
+                out[rr, c] = BLUSH
+    return out
+
+
+EAR_R_TIP = solid & (oy <= 8) & (ox >= 70)
+
+
+def compose(body_dy=0, head_dy=0, tail_dx=0, ear=0, legs=(0, 0, 0, 0), lifts=(0, 0, 0, 0), eye=0, bob=0,
+            gaze=(0, 0), happy=False, ear_back=0):
     body = layer(BODY)
     if tail_dx:
         t = layer(TAIL)
@@ -213,17 +256,26 @@ def compose(body_dy=0, head_dy=0, tail_dx=0, ear=0, legs=(0, 0, 0, 0), lifts=(0,
                 if tail_dx < 0 and BASE[r, edge, 3]:
                     body[r, edge - 1] = BASE[r, edge]
         body = over(body, shift(t, tail_dx, 0))
+    # 얼굴(눈)은 원래 좌표에서 먼저 바꾸고, 그다음 머리·몸을 움직여요
+    if happy:
+        body = happy_eyes(body)
+    elif eye:
+        body = blink(body, eye)
+    elif gaze != (0, 0):
+        body = look(body, *gaze)
     if ear:
         e = layer(EAR_L_TIP, body)
         body[EAR_L_TIP] = 0
         body = over(body, shift(e, ear, 0))
+    if ear_back:
+        for tip in (EAR_L_TIP, EAR_R_TIP):
+            e = layer(tip, body)
+            body[tip] = 0
+            body = over(body, shift(e, -ear_back, ear_back))
     if head_dy:
         body = lift_above(body, 41, 33)
     if body_dy:
         body = lift_above(body, 60)
-    body = blink(body, eye) if eye else body
-    if body_dy and eye:
-        pass
     far = np.zeros_like(BASE)
     near = np.zeros_like(BASE)
     far = over(far, skew_leg(L2, legs[1], lifts[1]))
@@ -257,6 +309,27 @@ def tail_frames():
     """신나서 꼬리(엉덩이) 흔들기 — 빠르게 좌우."""
     seq = [0, -1, 0, 1]
     return [compose(tail_dx=seq[i % 4], body_dy=(i // 4) % 2, eye=0) for i in range(16)]
+
+
+GAZE_DIRS = {  # 이름: (눈 dx, 눈 dy, 머리 들기)
+    "c": (0, 0, 0), "l": (-1, 0, 0), "r": (1, 0, 0), "u": (0, -1, 1), "d": (0, 1, 0),
+    "ul": (-1, -1, 1), "ur": (1, -1, 1), "dl": (-1, 1, 0), "dr": (1, 1, 0),
+}
+
+
+def gaze_frames():
+    """9방향 시선 (손가락 위치에 따라 고름). 위를 볼 땐 머리도 1픽셀 들어요."""
+    return {k: compose(gaze=(dx, dy), head_dy=h) for k, (dx, dy, h) in GAZE_DIRS.items()}
+
+
+def pet_frames():
+    """쓰다듬기 반응: 웃으며 눈 감기 + 볼 홍조 + 머리를 손에 들이밀기 + 귀 젖히기 + 꼬리 빠르게."""
+    seq = [0, -1, 0, 1]
+    out = []
+    for i in range(16):
+        out.append(compose(happy=True, head_dy=1 if (i // 2) % 2 == 0 else 0, ear_back=1,
+                           tail_dx=seq[i % 4], body_dy=(i // 4) % 2))
+    return out
 
 
 def walk_frames():
@@ -295,7 +368,13 @@ def save_gif(frames, path, ms, scale=4, bg=(247, 240, 228), move=0):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    sets = {"idle": idle_frames(), "tail": tail_frames(), "walk": walk_frames()}
+    gz = gaze_frames()
+    sets = {"idle": idle_frames(), "tail": tail_frames(), "walk": walk_frames(), "pet": pet_frames(),
+            "gaze": [gz[k] for k in GAZE_DIRS]}
+    save_gif(sets["pet"], os.path.join(OUT, "corgi_pet.gif"), 90)
+    # 시선 데모: 손가락이 원을 그리며 움직일 때 따라보기
+    order = ["c", "r", "ur", "u", "ul", "l", "dl", "d", "dr", "r", "c"]
+    save_gif([gz[k] for k in order for _ in range(3)], os.path.join(OUT, "corgi_gaze.gif"), 110)
     for name, frames in sets.items():
         sheet = Image.new("RGBA", (W * len(frames), H))
         for i, f in enumerate(frames):
