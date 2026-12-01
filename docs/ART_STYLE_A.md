@@ -23,7 +23,15 @@
 2. 자세·구도·배경 요구.
 3. 스타일은 한 줄: "Match the art style of the attached reference image (warm brown outlines, bright warm colors, friendly face with blush), but keep this breed's real features first."
 
-## 4. 제작 순서 (코기로 먼저 검증)
+## 4. 견종 하나 만드는 순서 (코기로 검증 완료, 2026-12-01)
+1. 기준 그림 2장 생성 → 견종 특징이 잘 사는 쪽 선택 (참조: A 화면 그림)
+2. 기준 그림을 참조로 시트 생성 (모두 같은 공통 문장 + 시트별 요구, `tools/art/codex_gen.sh`):
+   자세 4 · 5방향 · 옆 표정 · 정면 표정 · 걷기(옆·앞·뒤) · 쓰다듬기 · 돌봄 · 휴식 · 개인기 2 · 놀이 · 목욕 · 달리기 · 점프 · 멍뭉런 동작 · 머리·꼬리 뺀 몸
+3. 나누기·크기 맞추기: `split_sheet.py` → `a_rig_build.py` → `a_rig_build2.py` → `a_rig_build3.py`
+4. 눈으로 크기 비교 → 틀린 프레임 배율 고치기
+5. 시험 페이지에서 확인
+
+### 처음 계획 (참고)
 1. 기준 그림: 옆모습(오른쪽을 봄) 서기, 투명 배경
 2. 자세 시트: 앉기·엎드리기·정면·갸웃 (기준 그림 참조)
 3. 부품 시트: 머리·귀·몸·다리·꼬리, 가려지는 부분까지 그림 (기준 그림 참조)
