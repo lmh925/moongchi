@@ -1,5 +1,7 @@
 # 멍뭉고치 그림 규칙 (코지 픽셀)
 
+> ⚠️ **확정된 방향이 아니에요.** 아트 스타일 비교(`ART_DIRECTION_REVIEW.md`)에서 C안(코지 픽셀)이 채택될 때 쓰는 기준이에요.
+
 > 방향: 64×64 고해상도 도트 + 따뜻한 파스텔 + 부드러운 움직임. 오락실식 투박한 도트가 아닌, 세련되고 귀여운 현대 픽셀아트.
 > 레퍼런스: Fields of Mistria · 스타듀 밸리 · Potion Permit · Littlewood · Moonstone Island · Tiny Pixel Farm · Tiny Friends · 카이로소프트(꿈의 집 이야기) · Mini Mini Farm
 > 레퍼런스는 **원칙만** 가져와요. 그림을 따라 그리거나 베끼지 않아요.
