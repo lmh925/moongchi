@@ -40,9 +40,10 @@
 //   happy   { hop 점프 높이 px, dur }
 //   sit     { body:{r,x,y}, chest:{r,y}, head:{r,x,y}, tail:{r,x,y}, frontDx 앞발 이동 px, dur }
 //   lie     { body:{r,x,y}, chest:{r,y}, head:{r,x,y}, tail:{r,x,y}, earDrop 귀 처짐 각도, dur }
-//   eat     { body:{r,y}, chest:{r,y}, head:{r,x,y}, bowlDx 그릇 중심(root 기준 x px; cfg.nose 를 주면 자동 계산) }
+//   eat     { body:{r,y}, chest:{r,y}, head:{r,x,y}, ears 귀 젖힘 각도(음수 = 뒤로), bowlDx 그릇 중심(root 기준 x px; cfg.nose 를 주면 자동 계산) }
 //   nose    기본 자세의 코끝 [x,y] — anims.eat.bowl = [dx,dy] (root 기준 그릇 중심) 계산에 사용.
-//   sniff   { body:{r,y}, chest:{r,y}, head:{r,x,y} }
+//   sniff   { body:{r,y}, chest:{r,y}, head:{r,x,y}, ears }
+//   ※ 큰 귀/긴 주둥이 견종은 머리 회전을 키우면 귀가 캔버스(400) 밖으로 나간다 — 회전 대신 head.y 로 내린다.
 //   tilt    머리 갸웃 각도.
 //
 // ── 결과 ──────────────────────────────────────────────────────────────────────────────────────
@@ -185,8 +186,8 @@ const DEF = {
   happy: { hop: 12, dur: 0.52 },
   sit: { body: { r: -18, x: 0, y: 22 }, chest: { r: 0 }, head: { r: 12, x: 0, y: 0 }, tail: { r: 0 }, frontDx: 0, dur: 0.7 },
   lie: { body: { r: 0, x: 0, y: 26 }, chest: { r: 0, y: 0 }, head: { r: 8, x: 4, y: 12 }, tail: { r: 0 }, earDrop: 8, dur: 0.95 },
-  eat: { body: { r: 5, y: 2 }, chest: { r: 8, y: 2 }, head: { r: 30, x: 4, y: 16 }, bowlDx: 150 },
-  sniff: { body: { r: 4, y: 1 }, chest: { r: 7, y: 2 }, head: { r: 24, x: 6, y: 14 } },
+  eat: { body: { r: 5, y: 2 }, chest: { r: 8, y: 2 }, head: { r: 30, x: 4, y: 16 }, ears: -6, bowlDx: 150 },
+  sniff: { body: { r: 4, y: 1 }, chest: { r: 7, y: 2 }, head: { r: 24, x: 6, y: 14 }, ears: -4 },
   tilt: -16,
 };
 const merge = (d, o) => { const out = { ...d }; for (const k in o || {}) out[k] = o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) && d[k] && typeof d[k] === 'object' ? merge(d[k], o[k]) : o[k]; return out; };
@@ -359,7 +360,7 @@ export function standardAnims(userCfg) {
   };
 
   // ───────────── eat / sniff / head tilt ─────────────
-  const EAT = flat({ body: cfg.eat.body, chest: cfg.eat.chest, head: cfg.eat.head });
+  const EAT = flat({ body: cfg.eat.body, chest: cfg.eat.chest, head: cfg.eat.head, earN: { r: cfg.eat.ears * 0.6 }, earF: { r: cfg.eat.ears } });
   // 그릇 위치: cfg.nose(기본 자세의 코끝 [x,y])가 있으면 먹는 자세의 코끝 바로 아래를 root 기준 px 로 알려준다.
   const noseAt = cfg.nose ? apply(K.world('head', EAT), cfg.nose) : null;
   const bowl = noseAt ? [Math.round(noseAt[0] - bones.root.p[0]) - 4, 0] : [cfg.eat.bowlDx, 0];
@@ -371,7 +372,7 @@ export function standardAnims(userCfg) {
       return plantAll(P, LEGS, 0.5, 1.3);
     }, 20, true),
   };
-  const SNIFF = flat({ body: cfg.sniff.body, chest: cfg.sniff.chest, head: cfg.sniff.head });
+  const SNIFF = flat({ body: cfg.sniff.body, chest: cfg.sniff.chest, head: cfg.sniff.head, earN: { r: cfg.sniff.ears * 0.6 }, earF: { r: cfg.sniff.ears } });
   const sniff = {
     dur: 1.7,
     tracks: bake((u) => {

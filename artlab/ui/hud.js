@@ -130,7 +130,7 @@ export function mountHUD(root, opts = {}) {
   const emit = (name, detail) => { try { opts.onAction && opts.onAction(name, detail); } catch (e) { console.error(e); } };
   // icon sizes are given per skin: [vector px, pixel px]
   const I = (name, a, c = a, o = {}) => icon(name, T(), T() === 'C' ? c : a, o);
-  const glyph = (name, a, c = 16, color) => icon(name, T(), T() === 'C' ? c : a, { color: color || (T() === 'C' ? LINE : undefined) });
+  const glyph = (name, a, c = 16, color) => icon(name, T(), T() === 'C' ? c : a, { kit: false, color: color || (T() === 'C' ? LINE : undefined) });
 
   if (opts.injectCSS && !document.querySelector('link[data-mh]')) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.mh = '1'; l.href = new URL('./hud.css', import.meta.url).href; document.head.appendChild(l);

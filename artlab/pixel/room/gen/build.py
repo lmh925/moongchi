@@ -77,9 +77,9 @@ furn('bed', bedfull, 5,279,'강아지 침대','fabric', sh=(li.floor_shadow(40,1
 add('bed_front', bedf, 5,279,'fg',321,'침대 앞 테두리','fabric', part_of='bed')
 furn('bone', fu.bone(), 113,293,'뼈다귀 장난감','rubber', sh=(li.floor_shadow(8,2.5),(115,299)), layer='interactive', interact='bone', placeable='floor')
 furn('plush', fu.plush(), 168,284,'곰 인형','plush', sh=(li.floor_shadow(8,3),(171,298)), layer='interactive', interact='plush', placeable='floor')
-furn('bowl_food', fu.bowl('food'), 127,344,'밥그릇','ceramic', sh=(li.floor_shadow(12,4.5),(131,351)), layer='interactive', interact='bowl', placeable='floor')
-furn('bowl_water', fu.bowl('water'), 156,349,'물그릇','ceramic', sh=(li.floor_shadow(12,4.5),(160,356)), layer='interactive', interact='water', placeable='floor')
-furn('ball', fu.ball(), 62,350,'공','rubber', sh=(li.floor_shadow(6,2.5),(65,359)), layer='interactive', interact='ball', placeable='floor')
+furn('bowl_food', fu.bowl('food'), 134,356,'밥그릇','ceramic', sh=(li.floor_shadow(12,4.5),(138,363)), layer='interactive', interact='bowl', placeable='floor')
+furn('bowl_water', fu.bowl('water'), 162,359,'물그릇','ceramic', sh=(li.floor_shadow(12,4.5),(166,366)), layer='interactive', interact='water', placeable='floor')
+furn('ball', fu.ball(), 28,342,'공','rubber', sh=(li.floor_shadow(6,2.5),(31,351)), layer='interactive', interact='ball', placeable='floor')
 # ---------------- light
 pool,(px_,py_)=li.lamp_pool()
 add('light_night', li.night_overlay((25,80,109,184)), 0,0,'light',9999,'밤 어둠 오버레이','light', overlay=True, blend='normal', alpha='stepped+dither', when='night')
@@ -94,7 +94,7 @@ for k in ('wall.png','wall_sage.png','wall_stripe.png'):
 order={'outside':0,'wall':1,'window':2,'floor':3}
 manifest=dict(size=[W,H], scale=2, floor_y=FY, squash=0.45, light='upper-left key; shadows lower-right',
     walk=dict(x0=10,x1=185,y0=284,y1=380),
-    interact=dict(bed=dict(x=44,y=302),bowl=dict(x=126,y=360),water=dict(x=155,y=365),ball=dict(x=68,y=364),rug=dict(x=97,y=332),sofa=dict(x=127,y=282),window=dict(x=67,y=284),
+    interact=dict(bed=dict(x=44,y=302),bowl=dict(x=132,y=372),water=dict(x=160,y=376),ball=dict(x=34,y=356),rug=dict(x=97,y=332),sofa=dict(x=127,y=282),window=dict(x=67,y=284),
                   bone=dict(x=121,y=302),plush=dict(x=160,y=302)),
     hud_safe=dict(top=48,bottom=55),
     palette='palette.json',

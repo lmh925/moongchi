@@ -7,6 +7,6 @@ export default fromRig(base, {
   view: [26, -14, 384],
   colors: { coat: 'red', coatDark: 'redSh', coatLight: 'redHi', sesame: 'redSh', cream: 'white', creamShade: 'whiteDk', earIn: 'earIn', earInDark: 'earInSh', shade: 'redSh', shadeW: 'whiteSh', light: 'redHi' },
   anchors: { headO: ['head', 0, 0] },
-  stamps: (U, cell) => (cell === 64 && G.head64 ? [{ anchor: 'headO', when: 'hd:px', at: [0, 0], rows: G.head64 }] : []),
+  stamps: (U, cell) => (cell === 64 && G.head64 ? [{ anchor: 'headO', when: 'hd:px', at: [-11, -23], rows: G.head64 }] : []),
   parts: [],
 });

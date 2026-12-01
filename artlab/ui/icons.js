@@ -185,10 +185,10 @@ const DEFS = {
 
   /* ----- shop / bag item thumbnails (same grammar, simple self-drawn) ----- */
   i_plant: [
-    { d: 'M12 13 C11 9 7.4 9.4 6 6.4 C9.6 5.2 12 7.4 12 13 Z', f: 'sage' },
-    { d: 'M12 13 C13 9 16.6 9.4 18 6.4 C14.4 5.2 12 7.4 12 13 Z', f: 'sage' },
-    { d: 'M12 13 C10 9.6 10.2 5.6 12 3 C13.8 5.6 14 9.6 12 13 Z', f: 'sageL' },
-    { d: 'M6.8 13 H17.2 L16.2 19.6 Q16 20.8 14.8 20.8 H9.2 Q8 20.8 7.8 19.6 Z', f: 'coral', in: [{ d: R(6, 12, 12, 3, 0), f: 'coralL' }] },
+    { d: 'M12 13.4 C9.4 12.6 4.6 11.4 3.4 6.4 C8 5 11.6 8 12 13.4 Z', f: 'sage' },
+    { d: 'M12 13.4 C14.6 12.6 19.4 11.4 20.6 6.4 C16 5 12.4 8 12 13.4 Z', f: 'sage' },
+    { d: 'M12 13.6 C8.8 10 9.4 5 12 2.4 C14.6 5 15.2 10 12 13.6 Z', f: 'sageL' },
+    { d: 'M7.4 13.4 H16.6 L15.8 19.6 Q15.6 20.8 14.4 20.8 H9.6 Q8.4 20.8 8.2 19.6 Z', f: 'coral', in: [{ d: R(6, 12, 12, 3.2, 0), f: 'coralL' }] },
   ],
   i_lamp: [
     { d: 'M12 11 V19.4', w: 2 },
@@ -314,8 +314,8 @@ export async function loadPixelKit(base = new URL('../pixel/ui/', import.meta.ur
     const json = await res.json();
     const src = json.frames || json.icons || json;
     const frames = {};
-    const put = (k, v) => { const f = v.frame || v; if (f && f.w && f.h) frames[k] = { x: f.x, y: f.y, w: f.w, h: f.h }; };
-    if (Array.isArray(src)) src.forEach((v) => put(v.name || v.id, v)); else Object.entries(src).forEach(([k, v]) => put(k, v));
+    const put = (k, v) => { const f = Array.isArray(v) ? { x: v[0], y: v[1], w: v[2], h: v[3] } : v.frame || v; if (f && f.w && f.h) frames[k] = { x: f.x, y: f.y, w: f.w, h: f.h }; };
+    if (Array.isArray(src) && typeof src[0] === 'object') src.forEach((v) => put(v.name || v.id, v)); else Object.entries(src).forEach(([k, v]) => put(k, v));
     if (!Object.keys(frames).length) return false;
     const img = new Image();
     img.src = base + (json.image || json.meta?.image || 'icons.png');
@@ -339,7 +339,7 @@ function kitFrame(name, grid) {
 const PX_PAL = { o: null /* outline / glyph colour */, y: '#e9b94e', h: '#f8dc8a', d: '#c9922e', r: '#ea7676', p: '#f6a9a0', m: '#c95560', g: '#c7ae96', G: '#a88d74', c: '#fff6e3', b: '#c98b5e', k: '#ec8f7c', K: '#f6b5a2', n: '#c96a5c', s: '#9dbb86', S: '#6f9a62', w: '#fffdf6' };
 const PX16 = {
   coin: ['................', '.....oooooo.....', '...oohhhhhyoo...', '..ohhyyyyyyydo..', '..ohyyyyyyyydo..', '.ohyyyddddyyydo.', '.ohyydyyyydyydo.', '.ohyydyyyydyydo.', '.oyyydyyyydyydo.', '.oyyydyyyydyydo.', '.oyyyyddddyyydo.', '..oyyyyyyyyddo..', '..oyyyyyyydddo..', '...ooddddddoo...', '.....oooooo.....', '................'],
-  heart: ['................', '................', '..oooo....oooo..', '.orrrro..orrrro.', 'orpprrroorrrrrro', 'orprrrrrrrrrrrro', 'orrrrrrrrrrrrrmo', 'orrrrrrrrrrrrrmo', '.orrrrrrrrrrrmo.', '..orrrrrrrrrmo..', '...orrrrrrrmo...', '....orrrrrmo....', '.....orrrmo.....', '......ormo......', '.......oo.......', '................'],
+  heart: ['................', '................', '................', '...ooo....ooo...', '..orrro..orrro..', '.orpprroorrrrro.', '.orprrrrrrrrrmo.', '.orrrrrrrrrrrmo.', '.orrrrrrrrrrrmo.', '..orrrrrrrrrmo..', '...orrrrrrrmo...', '....orrrrrmo....', '.....orrrmo.....', '......ormo......', '.......oo.......', '................'],
   gear: ['................', '......oooo......', '...oo.oggo.oo...', '..oggooggooggo..', '..oggggggggggo..', '...oggggggggo...', '.oooggoooogGooo.', '.oggggo..ogGGgo.', '.oggggo..ogGGgo.', '.oooggoooogGooo.', '...ogggggGGGo...', '..ogggggGGGGGo..', '..oggooGGooGGo..', '...oo.oGGo.oo...', '......oooo......', '................'],
   food: ['................', '................', '......oo.oo.....', '....oobbobboo...', '...obbbbbbbbbo..', '.oooooooooooooo.', '.oKKKKKKKKKKKKo.', '.oooooooooooooo.', '..okkkkkkkkkko..', '..okkkkwwkkkno..', '...okkkwwkkno...', '...okkkkkknno...', '....oooooooo....', '................', '................', '................'],
   bolt: ['................', '.......ooooo....', '......osssso....', '.....osssso.....', '....osssso......', '...ossssooooo...', '..ossssssssSo...', '..oooooosssSo...', '......ossSSo....', '.....ossSSo.....', '.....osSSo......', '....osSSo.......', '....osSo........', '....ooo.........', '................', '................'],
@@ -358,12 +358,12 @@ function builtinPixel(name, grid, color) {
 
 const rasterCache = new Map();
 /** Pixel image (data URL, native grid size) for an icon: kit frame if available, else our vector rasterised + palette-snapped. */
-export function pixelIconURL(name, grid = 24, color = LINE) {
-  const key = name + '|' + grid + '|' + color + '|' + (pixelKit ? 1 : 0);
+export function pixelIconURL(name, grid = 24, color = LINE, useKit = true) {
+  const key = name + '|' + grid + '|' + color + '|' + (pixelKit && useKit ? 1 : 0);
   if (rasterCache.has(key)) return rasterCache.get(key);
   const p = (async () => {
     const cv = document.createElement('canvas');
-    const f = kitFrame(name, grid);
+    const f = useKit ? kitFrame(name, grid) : null;
     if (f) {
       cv.width = f.w; cv.height = f.h;
       cv.getContext('2d').drawImage(pixelKit.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
@@ -421,12 +421,12 @@ export function icon(name, theme = 'A', size = 24, o = {}) {
   const grid = o.grid || (size >= 40 ? 24 : 16);
   const scale = Math.max(1, Math.round(size / grid));
   const px = grid * scale;
-  return `<i class="mh-px" data-ic="${name}" data-grid="${grid}"${o.color ? ` data-color="${o.color}"` : ''} style="width:${px}px;height:${px}px" aria-hidden="true"></i>`;
+  return `<i class="mh-px" data-ic="${name}" data-grid="${grid}"${o.color ? ` data-color="${o.color}"` : ''}${o.kit === false ? ' data-nokit="1"' : ''} style="width:${px}px;height:${px}px" aria-hidden="true"></i>`;
 }
 export function hydratePixelIcons(root) {
   root.querySelectorAll('i.mh-px:not([data-ok])').forEach((el) => {
     el.dataset.ok = '1';
-    pixelIconURL(el.dataset.ic, +el.dataset.grid, el.dataset.color || LINE).then((r) => { el.style.backgroundImage = `url(${r.url})`; });
+    pixelIconURL(el.dataset.ic, +el.dataset.grid, el.dataset.color || LINE, !el.dataset.nokit).then((r) => { el.style.backgroundImage = `url(${r.url})`; });
   });
 }
 
@@ -440,5 +440,5 @@ const EARS = {
 };
 export function breedSilhouette(ears = 'point', color = '#D8BFA0', size = 56) {
   const head = 'M12 5.8 C17 5.8 20.4 9 20.4 13 C20.4 17.6 16.6 20.6 12 20.6 C7.4 20.6 3.6 17.6 3.6 13 C3.6 9 7 5.8 12 5.8 Z';
-  return `<svg class="mh-ic" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="${EARS[ears] || EARS.point} ${head}" fill="${color}"/></svg>`;
+  return `<svg class="mh-ic" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><g fill="${color}">${(EARS[ears] || EARS.point).split(/(?=M)/).map((d) => `<path d="${d}"/>`).join('')}<path d="${head}"/></g></svg>`;
 }

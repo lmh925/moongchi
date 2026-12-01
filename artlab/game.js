@@ -98,14 +98,14 @@ class PixelDog {
 async function buildRoom(stage, style, { night, variants = {} }) {
   const nodes = []; let walk, interact;
   const add = (d, node, k) => {
-    const z = d.layer in BG_LAYERS ? BG_LAYERS[d.layer] : d.layer === 'fg' ? 5000 : d.layer === 'light' ? 6000 : 1000 + Math.round(d.depth * k);
+    const z = d.layer in BG_LAYERS ? BG_LAYERS[d.layer] : d.layer === 'light' ? (d.depth < 0 ? 5 : 6000) : d.layer === 'fg' && !(d.depth > 0 && d.depth < 9000) ? 5000 : d.depth < 0 ? 6 : 1000 + Math.round(d.depth * k);
     node.style.position = 'absolute'; node.style.left = d.x * k + 'px'; node.style.top = d.y * k + 'px'; node.style.width = d.w * k + 'px'; node.style.height = d.h * k + 'px'; node.style.zIndex = z; node.style.pointerEvents = 'none';
     node.dataset.layer = d.layer; node.dataset.id = d.id; stage.append(node); nodes.push({ d, node });
   };
   if (style === 'C') {
     const base = new URL('./pixel/room/', import.meta.url), man = await (await fetch(new URL('manifest.json', base))).json();
     for (const it of man.items) {
-      const file = (night && it.night) || it.file; if (!file) continue; if (it.onlyNight && !night) continue; if (it.onlyDay && night) continue;
+      const file = (night && it.night) || it.file; if (!file) continue; const when = it.when || it.meta?.when || (it.layer === 'light' ? (/night|moon|lamp/.test(it.id) ? 'night' : 'day') : null); if (when === 'night' && !night) continue; if (when === 'day' && night) continue;
       const img = el('img', 'image-rendering:pixelated;max-width:none'); img.src = new URL(file, base).href; img.alt = ''; add(it, img, man.scale || 2);
     }
     const k = man.scale || 2, s = (p) => ({ x: p.x * k, y: p.y * k });
@@ -161,7 +161,7 @@ export async function mountStage(root, opt = {}) {
     } else if (plan.phase === 'do') { view.request(view.has(plan.then) ? plan.then : 'idle'); plan.t = plan.hold; plan.phase = 'hold'; }
     else if (plan.phase === 'hold') { plan.t -= dt; if (plan.t <= 0) { if (plan.after && view.has(plan.after)) { view.request(plan.after); plan.t = plan.afterHold; plan.after = null; } else { view.request('idle'); plan.phase = 'end'; } } }
     else if (plan.phase === 'end') { if (view.settled('idle')) { plan = null; dog.activity = 'idle'; wait = rand(0.8, 2.5); say('idle'); } }
-    view.update(dt); view.draw(dog.dir); view.place(dog.x, dog.y); view.canvas.style.zIndex = 1000 + Math.round(dog.y);
+    view.update(dt); view.draw(dog.dir); view.place(dog.x, dog.y); view.canvas.style.zIndex = 1000 + Math.round(dog.y) + (style !== 'C' && plan && plan.name === 'sleep' && plan.phase !== 'move' && plan.phase !== 'leave' ? 40 : 0); // 침대 안에 누우면 침대 테두리보다 앞
   }
   if (view) { stage.append(view.canvas); view.canvas.addEventListener('pointerdown', () => { if (!plan || plan.phase === 'hold' && plan.name !== 'eat') act('pet'); }); }
 
