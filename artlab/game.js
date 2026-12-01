@@ -26,6 +26,12 @@ export function graphFor(rig) {
   const route = (a, b, via) => { if (via.every(has)) paths[`${a}>${b}`] = via; };
   if (has('sit_idle')) { route('idle', 'sit_idle', ['sit_down', 'sit_idle']); for (const t of ['idle', 'walk', 'happy', 'eat', 'run']) route('sit_idle', t, ['stand_up', t]); }
   if (has('sleep_idle')) { route('idle', 'sleep_idle', ['lie_down', 'sleep_idle']); for (const t of ['idle', 'walk', 'happy', 'eat', 'run']) route('sleep_idle', t, ['wake_up', t]); if (has('sit_idle')) { route('sit_idle', 'sleep_idle', ['stand_up', 'lie_down', 'sleep_idle']); route('sleep_idle', 'sit_idle', ['wake_up', 'sit_down', 'sit_idle']); } }
+  // 걷기·기쁨 등 다른 상태에서 바로 앉거나 누울 때도 반드시 전환 클립을 거친다 (다리 그림이 겹쳐 어긋나 보이던 버그)
+  for (const from of Object.keys(states)) {
+    if (['idle', 'sit_idle', 'sleep_idle', 'sit_down', 'stand_up', 'lie_down', 'wake_up'].includes(from)) continue;
+    if (has('sit_idle')) route(from, 'sit_idle', ['sit_down', 'sit_idle']);
+    if (has('sleep_idle')) route(from, 'sleep_idle', ['lie_down', 'sleep_idle']);
+  }
   const overlays = {};
   if (has('blink')) overlays.blink = { anim: 'blink', every: [2.2, 5.5] };
   for (const s of ['sleep_idle', 'lie_down', 'wake_up', 'happy']) if (states[s]) states[s].noOverlay = ['blink'];
@@ -36,7 +42,9 @@ export function graphFor(rig) {
 class RigDog {
   constructor(rig, style, stage) {
     this.rig = rig; this.style = style; this.scale = ({ maltese: 0.46, poodle: 0.46, chihuahua: 0.5 })[rig.def.name] || 0.4; this.kind = 'rig'; // 소형견은 화면에서 너무 작아지지 않게 조금 키운다
-    this.anim = new Animator(rig, graphFor(rig), { stage });
+    const g = graphFor(rig);
+    if (!rig.def.anims.sit_down) for (const n of ['sit_idle', 'sleep_idle', 'lie_idle']) if (g.states[n]) g.states[n].fade = 0;
+    this.anim = new Animator(rig, g, { stage }); this.noTransitions = !rig.def.anims.sit_down;
     const [w, h] = rig.def.size; this.w = w * this.scale; this.h = h * this.scale; this.ground = rig.def.ground * this.scale;
     this.canvas = document.createElement('canvas'); this.dpr = Math.min(3, window.devicePixelRatio || 1);
     this.canvas.width = Math.round(this.w * this.dpr); this.canvas.height = Math.round(this.h * this.dpr);

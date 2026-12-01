@@ -265,6 +265,8 @@ export class Animator {
     const cur = this.rig.pose(this._layers(this.state, this.t), this.stage);
     if (this.prev && this.fadeLeft > 0 && this.fadeT > 0) {
       const old = this.rig.pose(this._layers(this.prev.state, this.prev.t), this.stage);
+      // 그림 세트가 바뀌는 플래그(pose)가 서로 다르면 섞지 않는다 — 섞으면 한쪽 자세의 뼈대에 다른 쪽 그림이 얹혀 어긋나 보인다
+      if ((old.flags.pose || 'stand') !== (cur.flags.pose || 'stand')) return cur;
       return Rig.mix(old, cur, EASE.sine(1 - this.fadeLeft / this.fadeT));
     }
     return cur;
