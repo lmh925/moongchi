@@ -23,6 +23,10 @@ canvas{display:block;width:100%;image-rendering:pixelated;cursor:pointer}
 .try{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .try b{display:block;font-family:Jua,system-ui,sans-serif;font-weight:400;font-size:18px;color:var(--acc)}
 .try span{color:var(--soft);font-size:15px}
+.cmds{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.cmds button{font:18px Jua,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:2px solid var(--line);background:light-dark(#fff,#2a201b);color:var(--ink);cursor:pointer}
+.cmds button:active{transform:translateY(1px)}
+.cmds button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .note{color:var(--soft);font-size:13px;margin-top:14px}
 </style>
 
@@ -30,12 +34,13 @@ canvas{display:block;width:100%;image-rendering:pixelated;cursor:pointer}
   <h1>코기 움직임 시험</h1>
   <p class="sub">강아지를 직접 만져 보세요. 도트 한 장에서 부위별로 움직여 만든 동작이에요.</p>
   <div class="stage" id="stage"><canvas id="cv"></canvas><div class="state" id="st">쉬는 중</div></div>
+  <div class="cmds"><button id="bSit">앉아</button><button id="bLie">엎드려</button><button id="bUp">일어나</button></div>
   <div class="tries">
     <div class="try"><b>시선</b><span>손가락이나 마우스를 움직이면 그쪽을 바라봐요. 위를 보면 고개도 들어요.</span></div>
     <div class="try"><b>쓰다듬기</b><span>강아지 위에서 문지르면 눈을 감고 손에 머리를 들이밀어요.</span></div>
     <div class="try"><b>걷기</b><span>바닥의 빈 곳을 누르면 그쪽으로 걸어가요.</span></div>
   </div>
-  <p class="note">시험용이에요. 앉기·눕기는 새 자세 그림이 필요해서 아직 없어요. 그림은 Recraft 무료 플랜 시험본이라 게임에는 쓰지 않아요.</p>
+  <p class="note">시험용이에요. 앉기·눕기는 원본 도트를 바탕으로 제가 직접 픽셀을 옮기고 찍어 만든 자세예요. 그림은 Recraft 무료 플랜 시험본이라 게임에는 쓰지 않아요.</p>
 </div>
 
 <script>
@@ -54,7 +59,9 @@ const st = document.getElementById('st');
 const VW = 240, VH = 150, FLOOR = 128;
 let S = 3;
 
-const dog = { x: 70, dir: 1, state: 'idle', t: 0, target: null, petUntil: 0, lookUntil: 0, gaze: 'c' };
+const PW = 106; // 자세 시트 한 칸 너비
+const POSE = { stand: 0, sitMid: 1, sit: 2, lieMid: 4, lie: 5 };
+const dog = { pose: 'stand', poseFrame: 0, poseQueue: [], x: 70, dir: 1, state: 'idle', t: 0, target: null, petUntil: 0, lookUntil: 0, gaze: 'c' };
 const hearts = [];
 let pointer = null, rubbing = false, rubDist = 0, last = null;
 
@@ -77,16 +84,16 @@ function onDog(p) { const b = dogBox(); return p.x > b.x + 6 && p.x < b.x + b.w 
 cv.addEventListener('pointermove', e => {
   const p = toView(e); pointer = p; dog.lookUntil = performance.now() + 1800;
   if (rubbing && last) { rubDist += Math.hypot(p.x - last.x, p.y - last.y); last = p;
-    if (rubDist > 14 && onDog(p)) { dog.state = 'pet'; dog.petUntil = performance.now() + 900; dog.target = null;
+    if (rubDist > 14 && onDog(p)) { if (dog.pose !== 'stand') { if (Math.random() < .25) hearts.push({ x: p.x, y: p.y - 6, t: 0 }); return; } dog.state = 'pet'; dog.petUntil = performance.now() + 900; dog.target = null;
       if (Math.random() < .25) hearts.push({ x: p.x, y: p.y - 6, t: 0 }); } }
 });
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId);
   const p = toView(e); pointer = p; last = p; rubDist = 0;
   if (onDog(p)) { rubbing = true; }
-  else if (p.y > FLOOR - 40) { dog.target = Math.max(0, Math.min(VW - FW, p.x - FW / 2)); dog.state = 'walk'; }
+  else if (p.y > FLOOR - 40 && dog.pose === 'stand') { dog.target = Math.max(0, Math.min(VW - FW, p.x - FW / 2)); dog.state = 'walk'; }
 });
-const endRub = () => { if (rubbing && rubDist < 6) { dog.state = 'pet'; dog.petUntil = performance.now() + 1200; hearts.push({ x: dog.x + FW * .7, y: FLOOR - 80, t: 0 }); } rubbing = false; last = null; };
+const endRub = () => { if (rubbing && rubDist < 6 && dog.pose === 'stand') { dog.state = 'pet'; dog.petUntil = performance.now() + 1200; hearts.push({ x: dog.x + FW * .7, y: FLOOR - 80, t: 0 }); } rubbing = false; last = null; };
 cv.addEventListener('pointerup', endRub);
 cv.addEventListener('pointercancel', endRub);
 cv.addEventListener('pointerleave', () => { pointer = null; });
@@ -119,12 +126,13 @@ function drawRoom() {
   ctx.fillStyle = '#f4c7bf'; ctx.fillRect(44 * S, (FLOOR + 8) * S, 142 * S, 8 * S);
 }
 
-function frame(sheet, i) {
+function frame(sheet, i, fw) {
+  fw = fw || FW;
   const im = imgs[sheet]; const b = dogBox();
   const dx = Math.round(b.x) * S, dy = b.y * S;
   ctx.save();
-  if (dog.dir < 0) { ctx.translate(dx + FW * S, dy); ctx.scale(-1, 1); ctx.drawImage(im, i * FW, 0, FW, FH, 0, 0, FW * S, FH * S); }
-  else ctx.drawImage(im, i * FW, 0, FW, FH, dx, dy, FW * S, FH * S);
+  if (dog.dir < 0) { ctx.translate(dx + FW * S, dy); ctx.scale(-1, 1); ctx.drawImage(im, i * fw, 0, fw, FH, (FW - fw) * S, 0, fw * S, FH * S); }
+  else ctx.drawImage(im, i * fw, 0, fw, FH, dx, dy, fw * S, FH * S);
   ctx.restore();
 }
 
@@ -150,12 +158,27 @@ function tick(now) {
   let label = '쉬는 중';
   if (dog.state === 'walk') { frame('walk', Math.floor(dog.t / 110) % 4); label = '걷는 중'; }
   else if (dog.state === 'pet') { frame('pet', Math.floor(dog.t / 90) % 16); label = '좋아해요!'; }
+  else if (dog.poseQueue.length || dog.pose !== 'stand') {
+    if (dog.poseQueue.length && dog.t - (dog.qt || 0) > 140) { dog.poseFrame = dog.poseQueue.shift(); dog.qt = dog.t; }
+    frame('pose', dog.poseFrame, PW); label = dog.pose === 'sit' ? '앉아 있어요' : dog.pose === 'lie' ? '엎드려 있어요' : '일어나는 중';
+    if (!dog.poseQueue.length && dog.pose === 'up') dog.pose = 'stand';
+  }
   else if (pointer && now < dog.lookUntil) { frame('gaze', GAZE.indexOf(gazeKey())); label = '바라보는 중'; }
   else frame('idle', Math.floor(dog.t / 120) % 32);
   for (let i = hearts.length - 1; i >= 0; i--) { const h = hearts[i]; h.t += dt; const k = h.t / 900; if (k >= 1) { hearts.splice(i, 1); continue; } heart(h.x - 4, h.y - k * 22, 1 - k); }
   if (st.textContent !== label) st.textContent = label;
   requestAnimationFrame(tick);
 }
+function go(to) {
+  dog.state = 'idle'; dog.target = null;
+  const from = dog.pose === 'up' ? 'stand' : dog.pose;
+  const path = { 'stand>sit': [1, 2], 'stand>lie': [1, 2, 4, 5], 'sit>lie': [4, 5], 'lie>sit': [4, 2], 'sit>stand': [1, 0], 'lie>stand': [4, 2, 1, 0] }[from + '>' + to];
+  if (!path) return;
+  dog.poseQueue = path.slice(); dog.qt = dog.t; dog.pose = to === 'stand' ? 'up' : to;
+}
+document.getElementById('bSit').onclick = () => go('sit');
+document.getElementById('bLie').onclick = () => go('lie');
+document.getElementById('bUp').onclick = () => go('stand');
 resize();
 requestAnimationFrame(tick);
 }
