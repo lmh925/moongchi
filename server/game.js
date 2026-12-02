@@ -7,7 +7,7 @@ import {
 } from '../shared/data.js';
 import {
   applyDecay, computeStage, applyAction, learnableTricks, schoolDurationMs, kstDate, growthProgress, mood,
-  specialForName, seasonActive, levelInfo, levelFromExp, levelRewards, talentStage, talentStages, talentEffects, unlockedTitles, unlockedEmotes, frameTier, runnerLevel, runnerMaps, expFor, trainLevel, recommendedCourse, examFor,
+  specialForName, seasonActive, levelInfo, levelFromExp, levelRewards, talentStage, talentStages, talentEffects, unlockedTitles, unlockedEmotes, frameTier, runnerLevel, runnerMaps, runnerEnergy, useRunnerEnergy, expFor, trainLevel, recommendedCourse, examFor,
   zodiacOf, birthFlower, daysUntilBirthday,
 } from '../shared/rules.js';
 import { tx } from './db.js';
@@ -950,6 +950,16 @@ export class Game {
     const today = kstDate(this.now());
     const plays = user.minigameDate === today ? user.minigamePlays : 0;
     if (plays >= RULES.minigame.dailyPlays) throw new GameError('오늘은 충분히 놀았어요! 내일 또 놀아요.');
+    // 🏃 멍뭉런은 강아지 체력이 있어야 달려요 (하루 5판, 1시간마다 1판 충전)
+    let runEnergy = null;
+    if (type === 'run') {
+      runEnergy = useRunnerEnergy(user.runner, this.now());
+      if (!runEnergy) {
+        const e = runnerEnergy(user.runner, this.now());
+        const min = Math.max(1, Math.ceil((e.nextAt - this.now()) / 60_000));
+        throw new GameError(`강아지가 많이 달려서 지쳤어요 💤 ${min}분 뒤에 한 판 더 달릴 수 있어요.`);
+      }
+    }
     // 멍뭉런 출발 아이템 (코인으로 사서 이번 판에만 써요)
     const picked = type === 'run' ? [...new Set((Array.isArray(boosters) ? boosters : []).map(String))].filter((b) => RUN_BOOSTERS[b]) : [];
     const cost = picked.reduce((a, b) => a + RUN_BOOSTERS[b].price, 0);
@@ -958,7 +968,11 @@ export class Game {
     const id = crypto.randomBytes(12).toString('hex');
     this.db.prepare('INSERT INTO minigames (id, user_id, started_at, type, boosters) VALUES (?, ?, ?, ?, ?)').run(id, userId, this.now(), type, JSON.stringify(picked));
     this.db.prepare('UPDATE users SET minigame_date = ?, minigame_plays = ? WHERE id = ?').run(today, plays + 1, userId);
-    return { gameId: id, playsLeft: RULES.minigame.dailyPlays - plays - 1, boosters: picked, cost };
+    if (runEnergy) {
+      const r = { ...user.runner, energy: runEnergy };
+      this.db.prepare('UPDATE users SET runner = ? WHERE id = ?').run(JSON.stringify(r), userId);
+    }
+    return { gameId: id, playsLeft: RULES.minigame.dailyPlays - plays - 1, boosters: picked, cost, runEnergy: runEnergy ? runnerEnergy({ energy: runEnergy }, this.now()) : null };
   }
 
   // 🪽 이어 달리기: 천사 날개가 있으면 첫 번째는 공짜, 아니면 코인 (한 판에 두 번까지)

@@ -3,6 +3,7 @@
 // 체력은 시간이 지나면 조금씩 줄어들고, 하트를 먹으면 다시 차요. 맵은 모습만 다르고 규칙은 같아요.
 import { dogSprite, iconCanvas, DOG_W } from './sprites.js';
 import { el } from './ui.js';
+import { RUNNER } from '../shared/data.js';
 import { sfx, playBgm, setBgmTempo } from './audio.js';
 
 // 가로 폭은 기기 화면 비율에 맞춰 게임마다 정해요 (240~340)
@@ -14,7 +15,14 @@ const GRAVITY = 760;
 const JUMP_V = -270;
 const DOUBLE_V = -235;
 // 체력: 처음엔 천천히 줄고, 오래 달릴수록 조금씩 빨라져요 (아무것도 안 부딪혀도 1분 넘게 달려요)
-const HP = { drain: (t) => 1.3 + Math.min(1.2, t / 100), hit: 14, heart: 35, heartEvery: 9 };
+// 체력: 구간이 올라갈수록 더 빨리 줄고, 회복 하트는 더 드물고 작아져요 (한 판이 끝없이 이어지지 않게)
+const HP = {
+  drain: (t, stage = 1) => 1.3 + Math.min(1.2, t / 100) + (stage - 1) * 0.06,
+  hit: 14,
+  heart: (stage = 1) => Math.max(26, 35 - (stage - 1) * 1.5),
+  heartEvery: (stage = 1) => 9 + (stage - 1) * 0.8,
+};
+const FINISH_M = RUNNER.finishM; // 결승선 (m)
 const OUT = '#4a3330';
 
 function rect(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
@@ -556,14 +564,14 @@ export function playRunner(dog, { map = 'meadow', best = 0, bestDist = 0, booste
       playBgm('home');
       exitLandscape();
       root.remove();
-      resolve({ score: s.score, dist: Math.floor(s.dist / 10), newBest: s.newBest, revives: s.revives });
+      resolve({ score: s.score, dist: Math.min(FINISH_M, Math.floor(s.dist / 10)), newBest: s.newBest, revives: s.revives, finished: !!s.finished });
     };
     playBgm(`run_${map}`);
 
     // 🪽 이어 달리기 창: 넘어지면 몇 초 동안 보여요 (쿠키런의 부활처럼)
     const reviveBox = el('div', { class: 'run-revive', hidden: true });
     root.append(reviveBox);
-    const canRevive = () => revive && !s.quit && s.revives < revive.max;
+    const canRevive = () => revive && !s.quit && !s.finished && s.revives < revive.max;
     const showRevive = () => {
       const price = revive.price(s.revives);
       let left = 6;
@@ -633,12 +641,20 @@ export function playRunner(dog, { map = 'meadow', best = 0, bestDist = 0, booste
         // 구간: 달릴수록 빨라지고 어려워져요 (무한의 계단처럼)
         const stage = 1 + Math.floor(s.dist / 10 / STAGE_M);
         if (stage > s.stage) {
-          s.stage = stage; s.banner = { text: `구간 ${stage}! 더 빨라져요`, age: 0 }; sfx.cheer();
+          s.stage = stage; s.banner = { text: `구간 ${stage}! 결승선까지 ${Math.max(0, FINISH_M - (stage - 1) * STAGE_M)}m`, age: 0 }; sfx.cheer();
           if (s.feverT <= 0) setBgmTempo(tempoFor(stage));
+        }
+        // 🏁 결승선: 끝까지 달리면 축하하며 끝나요 (이어 달리기 없이)
+        if (s.dist / 10 >= FINISH_M && !s.finished) {
+          s.finished = true; s.score += RUNNER.finishBonus;
+          s.over = true; s.overT = 0; s.reason = '🏁 결승선 도착! 완주했어요';
+          s.feverT = 0; s.fever = Math.min(s.fever, 99);
+          sfx.cheer(); setTimeout(() => sfx.star?.(), 300);
+          pop(`완주 보너스 +${RUNNER.finishBonus}`);
         }
         const base = Math.min(230, 95 + (s.stage - 1) * 14 + ((s.dist / 10) % STAGE_M) * 0.02);
         s.speed = base * (s.feverT > 0 ? 1.25 : 1) * (s.dashT > 0 ? 1.6 : 1);
-        s.hp -= HP.drain(s.t) * dt;
+        s.hp -= HP.drain(s.t, s.stage) * dt;
         if (s.hp <= 0) { s.hp = 0; gameOver('헥헥… 체력이 다 떨어졌어요'); }
       }
       if (s.feverT > 0) {
@@ -690,7 +706,7 @@ export function playRunner(dog, { map = 'meadow', best = 0, bestDist = 0, booste
         s.nextChunk = c.len + (Math.max(30, 60 - s.stage * 4) + rnd() * 40) * k;
       }
       s.nextHeart -= dt;
-      if (s.nextHeart <= 0 && !s.over) { s.items.push({ x: W + 20, y: GROUND - 44, kind: 'heart' }); s.nextHeart = HP.heartEvery + rnd() * 4; }
+      if (s.nextHeart <= 0 && !s.over) { s.items.push({ x: W + 20, y: GROUND - 44, kind: 'heart' }); s.nextHeart = HP.heartEvery(s.stage) + rnd() * 4; }
       for (const it of s.items) it.x -= dx;
       for (const o of s.obs) o.x -= dx + (o.vx ?? 0) * dt;
       for (const p of s.pits) p.x -= dx;
@@ -718,7 +734,7 @@ export function playRunner(dog, { map = 'meadow', best = 0, bestDist = 0, booste
           const mult = s.feverT > 0 ? 2 : 1;
           if (it.kind === 'bone') { s.score += mult; sfx.catch(); if (!s.feverT) s.fever = Math.min(100, s.fever + FEVER.perBone); }
           if (it.kind === 'star') { s.score += 10 * mult; sfx.star(); pop(`+${10 * mult}`, it.y, it.x); if (!s.feverT) s.fever = Math.min(100, s.fever + FEVER.perStar); }
-          if (it.kind === 'heart') { s.hp = Math.min(maxHp, s.hp + HP.heart); sfx.love(); pop('체력 UP', it.y, it.x); }
+          if (it.kind === 'heart') { s.hp = Math.min(maxHp, s.hp + HP.heart(s.stage)); sfx.love(); pop('체력 UP', it.y, it.x); }
         }
         // 🔥 피버 타임!
         if (s.fever >= 100 && s.feverT <= 0) { s.feverT = FEVER.secs; s.banner = { text: '🔥 피버 타임! 🔥', age: 0, fever: true }; sfx.cheer(); setBgmTempo(tempoFor(s.stage) * 1.12, 2); }
@@ -809,6 +825,14 @@ export function playRunner(dog, { map = 'meadow', best = 0, bestDist = 0, booste
         for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(p.text, p.x + ox, p.y + oy);
         ctx.fillStyle = OUT; ctx.fillText(p.text, p.x, p.y);
       }
+      {
+        const fx0 = DOG_X + (FINISH_M * 10 - s.dist);
+        if (fx0 > -20 && fx0 < W + 20) {
+          ctx.fillStyle = OUT; ctx.fillRect(Math.round(fx0) - 1, GROUND - 64, 3, 64);
+          for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { ctx.fillStyle = (r + c) % 2 ? OUT : '#fff'; ctx.fillRect(Math.round(fx0) + 2 + c * 4, GROUND - 64 + r * 4, 4, 4); }
+          for (let y = GROUND - 2; y < GROUND + 10; y += 4) for (let c = -3; c < 3; c++) { ctx.fillStyle = ((y >> 2) + c) % 2 ? OUT : '#fff'; ctx.fillRect(Math.round(fx0) + c * 4, y, 4, 4); }
+        }
+      }
       if (s.banner) {
         const a = Math.min(1, (1.8 - s.banner.age) * 3);
         ctx.globalAlpha = a;
@@ -830,7 +854,7 @@ export function playRunner(dog, { map = 'meadow', best = 0, bestDist = 0, booste
         ctx.fillRect(W / 2 - 80, 22, 160, 72);
         ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - 80, 22, 160, 72);
         ctx.fillStyle = OUT;
-        ctx.font = 'bold 11px Galmuri11'; ctx.fillText(s.newBest ? '🎉 새 최고 기록!' : s.reason || '헥헥… 다 뛰었어요!', W / 2, 39);
+        ctx.font = 'bold 11px Galmuri11'; ctx.fillText(s.finished ? s.reason : s.newBest ? '🎉 새 최고 기록!' : s.reason || '헥헥… 다 뛰었어요!', W / 2, 39);
         ctx.font = '9px Galmuri11';
         ctx.fillText(`간식 ${s.score}개 · ${Math.floor(s.dist / 10)}m · 구간 ${s.stage}`, W / 2, 55);
         ctx.fillText(`최고 기록 ${Math.max(best, s.score)}개 · ${Math.max(bestDist, Math.floor(s.dist / 10))}m`, W / 2, 69);
@@ -838,7 +862,7 @@ export function playRunner(dog, { map = 'meadow', best = 0, bestDist = 0, booste
       }
       ctx.textAlign = 'start';
       hud.score.textContent = `${s.score}개`;
-      hud.dist.textContent = `${Math.floor(s.dist / 10)}m`;
+      hud.dist.textContent = `${Math.min(FINISH_M, Math.floor(s.dist / 10))}/${FINISH_M}m`;
       hud.shield.hidden = shield <= 0;
       if (s.newBest) hud.best.textContent = '🎉 최고 기록!';
       const hpRatio = Math.max(0, s.hp) / maxHp;

@@ -3,7 +3,7 @@ import {
   BREEDS, PERSONALITIES, QUIZ, STAGES, TRICKS, ITEMS, DOG_SLOTS, ROOM_SLOTS, SCHOOL_COURSES,
   STICKERS, PHRASES, EMOTES, FASHION, SHOW_WARDROBE, SEASONS, RUNNER, CERTS, TASTES, CAFE_GUESTS, RUN_BOOSTERS, RUN_REVIVE, BIRTHDAY, ASK_RULES, JOURNAL, FOOD, TREATS, POOP, BABY, SCHOOL_BOOSTS, BOOST_RULES, SPECIALS, SPECIAL_TRICKS, RENAME_PRICE, REPORT_SUBJECTS, RULES, BOND_LEVELS, RARITY, GACHA, TRAINING, PLAZA, PLAZA_SPOTS, COOP_GAMES, TAG, TREASURE, SOCCER,
 } from '../shared/data.js';
-import { applyDecay, quizResult, breedOf, runnerLevel, runnerMaps, daysUntilBirthday, seasonActive } from '../shared/rules.js';
+import { applyDecay, quizResult, breedOf, runnerLevel, runnerMaps, runnerEnergy, kstDate, daysUntilBirthday, seasonActive } from '../shared/rules.js';
 import { api, post, getToken, setToken } from './api.js';
 import { $, el, toast, modal, closeAllModals, pinPad, fmtDuration } from './ui.js';
 import { dogSprite, dogPortrait, iconURL, accessoryURL, DOG_W, DOG_H } from './sprites.js';
@@ -2936,14 +2936,27 @@ function runnerInfo() {
 }
 const mapNeed = (m) => `런 Lv ${m.level} 또는 최고 기록 ${m.best}개`;
 
+// 강아지 체력 표시: ⚡⚡⚡○○ · 다음 충전까지 몇 분
+function runnerEnergyLine(dog) {
+  const e = runnerEnergy(state.me.user.runner, Date.now());
+  const bolts = '⚡'.repeat(e.n) + '·'.repeat(e.max - e.n);
+  const mins = e.nextAt ? Math.max(1, Math.ceil((e.nextAt - Date.now()) / 60_000)) : 0;
+  const text = e.n > 0
+    ? `체력 ${bolts} ${e.n}/${e.max}${e.nextAt ? ` · ${mins}분 뒤 1판 충전` : ''}`
+    : `💤 ${dog.name}(이)가 지쳐서 쉬는 중이에요 · ${mins}분 뒤에 1판 더 달릴 수 있어요`;
+  return { e, line: el('div', { class: `meta run-energy ${e.n ? '' : 'tired'}` }, text) };
+}
+
 function runnerCard(dog, left) {
   const info = runnerInfo();
   const next = Object.entries(RUNNER.maps).find(([id]) => !info.maps.includes(id));
+  const energy = runnerEnergyLine(dog);
   return el('div', { class: 'card runner-card' },
     el('div', { class: 'title' }, '멍뭉 런', el('span', { class: 'chip' }, `런 Lv ${info.level}`), el('button', {
-      class: 'btn small green', disabled: left <= 0 || !!dog.school,
+      class: 'btn small green', disabled: left <= 0 || !!dog.school || energy.e.n <= 0,
       onclick: openRunnerReady,
-    }, '놀기!')),
+    }, energy.e.n > 0 ? '놀기!' : '쉬는 중')),
+    energy.line,
     el('div', { class: 'meta' }, `${dog.name}(이)가 신나게 달려요! 점프(두 번까지)와 슬라이드로 장애물을 피하고 간식을 모아요.`),
     el('div', { class: 'run-xp' }, el('i', { style: { width: `${Math.round((info.into / info.need) * 100)}%` } })),
     el('div', { class: 'meta' }, `최고 기록 ${info.best}개 · ${info.bestDist ?? 0}m · 맵 ${info.maps.length}/${Object.keys(RUNNER.maps).length}`,
@@ -2997,7 +3010,7 @@ function showRunResult(r, run, prevBest) {
   const newBest = run.score > prevBest.best && prevBest.best > 0;
   sfx.cheer();
   return waitModal({
-    title: newBest ? '🎉 새 최고 기록!' : '🏁 멍뭉런 결과',
+    title: run.finished ? '🏁 완주했어요!' : newBest ? '🎉 새 최고 기록!' : '🏁 멍뭉런 결과',
     className: 'celebrate run-result',
     body: el('div', { class: 'center' },
       el('div', { class: 'run-stats' },
@@ -3034,6 +3047,7 @@ async function startGame(type, { map = 'meadow', boosters = [] } = {}) {
     const prevBest = runnerInfo();
     const start = await post('/minigame/start', { type, boosters });
     if (start.cost) { state.me.user.coins = start.coinsLeft; $('#top-coins').textContent = start.coinsLeft; }
+    if (start.runEnergy && state.me.user.runner) state.me.user.runner.energy = { date: kstDate(Date.now()), n: start.runEnergy.n, at: start.runEnergy.at };
     let score; let run = null;
     if (type === 'run') {
       const wing = (start.boosters ?? []).includes('revive');

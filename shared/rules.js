@@ -264,6 +264,25 @@ export function kstDate(now) {
 }
 
 // ---------- 멍뭉런 레벨 ----------
+// 🏃 멍뭉런 체력: 남은 판 수와 다음 충전 시각 (한국 날짜가 바뀌면 가득)
+export function runnerEnergy(runner = {}, now = Date.now()) {
+  const { max, regenMs } = RUNNER.energy;
+  const e = runner?.energy;
+  if (!e || e.date !== kstDate(now)) return { n: max, max, at: now, nextAt: null };
+  let { n, at } = e;
+  if (n < max) {
+    const k = Math.floor((now - at) / regenMs);
+    if (k > 0) { n = Math.min(max, n + k); at += k * regenMs; }
+  }
+  return { n, max, at, nextAt: n < max ? at + regenMs : null };
+}
+// 한 판 쓰기: 가득 찬 상태에서 쓰면 그때부터 충전 시계가 돌아요
+export function useRunnerEnergy(runner = {}, now = Date.now()) {
+  const cur = runnerEnergy(runner, now);
+  if (cur.n <= 0) return null;
+  return { date: kstDate(now), n: cur.n - 1, at: cur.n === cur.max ? now : cur.at };
+}
+
 export function runnerLevel(xp = 0) {
   const L = RUNNER.levels;
   let level = 1;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openDb } from '../server/db.js';
 import { Game } from '../server/game.js';
 import { Auth } from '../server/auth.js';
-import { runnerLevel, runnerMaps } from '../shared/rules.js';
+import { runnerLevel, runnerMaps, runnerEnergy, useRunnerEnergy } from '../shared/rules.js';
 import { RUNNER } from '../shared/data.js';
 
 test('멍뭉런 레벨 곡선과 맵 열리는 조건', () => {
@@ -87,4 +87,39 @@ test('멍뭉런 이어 달리기: 천사 날개면 첫 번째 공짜, 그다음�
   assert.equal(c.cost, RUN_REVIVE.prices[0]);
   db.prepare('UPDATE users SET coins = 0 WHERE id = ?').run(userId);
   assert.throws(() => game.reviveRun(userId, s2.gameId), /부족/);
+});
+
+test('멍뭉런 체력: 하루 5판, 1시간마다 1판 충전, 다음 날이면 가득', () => {
+  let now = Date.UTC(2026, 8, 27, 3); // 한국 시간 낮 12시
+  const db = openDb(':memory:');
+  const game = new Game(db, { now: () => now, rng: () => 0 });
+  const auth = new Auth(db, { now: () => now });
+  const { userId } = auth.signup('체력', '1234');
+  game.createDog(userId, { name: '콩', breed: 'corgi', personality: 'hyper' });
+  const play = () => { const { gameId } = game.startMinigame(userId, 'run'); now += 30_000; game.finishMinigame(userId, gameId, 10); };
+  for (let i = 0; i < RUNNER.energy.max; i++) play();
+  assert.equal(runnerEnergy(game.getUser(userId).runner, now).n, 0);
+  assert.throws(() => game.startMinigame(userId, 'run'), /지쳤어요/, '체력이 없으면 못 달려요');
+  // 간식 받기는 따로 (체력과 상관없이)
+  assert.doesNotThrow(() => game.startMinigame(userId, 'catch'));
+  now += RUNNER.energy.regenMs; // 1시간 뒤 1판 충전
+  assert.equal(runnerEnergy(game.getUser(userId).runner, now).n, 1);
+  play();
+  assert.throws(() => game.startMinigame(userId, 'run'), /지쳤어요/);
+  now = Date.UTC(2026, 8, 27, 16); // 한국 날짜가 바뀌면 (새벽 1시) 가득
+  assert.equal(runnerEnergy(game.getUser(userId).runner, now).n, RUNNER.energy.max);
+  assert.doesNotThrow(() => game.startMinigame(userId, 'run'));
+});
+
+test('멍뭉런 체력 계산: 처음엔 가득, 쓰면 그때부터 충전 시계', () => {
+  const now = Date.UTC(2026, 8, 27, 3);
+  assert.deepEqual(runnerEnergy({}, now), { n: 5, max: 5, at: now, nextAt: null });
+  const used = useRunnerEnergy({}, now);
+  assert.equal(used.n, 4);
+  const e = runnerEnergy({ energy: used }, now + 30 * 60_000);
+  assert.equal(e.n, 4);
+  assert.equal(e.nextAt, now + RUNNER.energy.regenMs);
+  assert.equal(runnerEnergy({ energy: used }, now + RUNNER.energy.regenMs).n, 5);
+  assert.equal(useRunnerEnergy({ energy: { ...used, n: 0, at: now } }, now + 1000), null);
+  assert.ok(RUNNER.finishM > 0 && RUNNER.finishBonus > 0, '결승선이 있어요');
 });
