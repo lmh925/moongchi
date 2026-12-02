@@ -371,6 +371,10 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     return me(req.userId);
   }));
 
+  api.post('/level/gift', authed, wrap((req) => {
+    const res = game.pickLevelGift(req.userId, req.body?.level, String(req.body?.pick ?? ''));
+    return { ...me(req.userId), result: res };
+  }));
   api.post('/gacha', authed, wrap((req) => {
     const result = game.gacha(req.userId, { machine: req.body?.machine === 'series' ? 'series' : 'basic' });
     return { ...me(req.userId, { events: result.events }), result };

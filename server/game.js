@@ -9,7 +9,7 @@ import {
   applyDecay, computeStage, applyAction, learnableTricks, schoolDurationMs, kstDate, growthProgress, mood,
   specialForName, seasonActive, levelInfo, levelFromExp, levelRewards, talentStage, talentStages, talentEffects, unlockedTitles, unlockedEmotes, frameTier, runnerLevel, runnerMaps, runnerEnergy, useRunnerEnergy, expFor, trainLevel, recommendedCourse, examFor,
   zodiacOf, birthFlower, daysUntilBirthday,
-  gachaOdds, rollGacha, machineOdds,
+  gachaOdds, rollGacha, machineOdds, levelGiftOptions,
 } from '../shared/rules.js';
 import { tx } from './db.js';
 import { tasteOf } from './village.js';
@@ -76,6 +76,7 @@ function rowToUser(row) {
     trainProgress: JSON.parse(row.train_progress ?? '{}'),
     gachaTickets: row.gacha_tickets ?? 0,
     gachaSince: JSON.parse(row.gacha_since ?? '{}'),
+    levelGifts: JSON.parse(row.level_gifts ?? '[]'),
     boosts: JSON.parse(row.boosts ?? '{}'),
     boostDay: JSON.parse(row.boost_day ?? '{}'),
     kibble: row.kibble ?? FOOD.kibbleMax,
@@ -346,8 +347,10 @@ export class Game {
     while ((dog.level ?? 1) < level) {
       dog.level = (dog.level ?? 1) + 1;
       const rewards = levelRewards(dog.level);
-      this.addCoins(dog.userId, rewards.coins);
-      if (rewards.tickets) this.db.prepare('UPDATE users SET gacha_tickets = gacha_tickets + ? WHERE id = ?').run(rewards.tickets, dog.userId);
+      if (rewards.gift) {
+        const u = this.getUser(dog.userId);
+        this.db.prepare('UPDATE users SET level_gifts = ? WHERE id = ?').run(JSON.stringify([...u.levelGifts, dog.level].slice(-20)), dog.userId);
+      }
       if (rewards.hourglass) this.addBoost(dog.userId, 'hourglass', rewards.hourglass);
       events.push({
         type: 'levelUp', level: dog.level, rewards,
@@ -909,6 +912,24 @@ export class Game {
         learned, learnedName: learned ? TRICKS[learned].name : null,
         progress: target ? (this.getUser(userId).trainProgress[target] ?? (learned ? need : 0)) : 0, need, events,
       };
+    });
+  }
+
+  // 🎁 레벨업 선물 고르기: pick = 'coins' | 'ticket' | 'hearts'
+  pickLevelGift(userId, level, pick) {
+    return tx(this.db, () => {
+      const user = this.getUser(userId);
+      level = Number(level);
+      if (!user.levelGifts.includes(level)) throw new GameError('이미 받은 선물이에요.');
+      const opt = levelGiftOptions(level).find((o) => o.key === pick);
+      if (!opt) throw new GameError('그런 선물은 없어요.');
+      const left = [...user.levelGifts];
+      left.splice(left.indexOf(level), 1);
+      this.db.prepare('UPDATE users SET level_gifts = ? WHERE id = ?').run(JSON.stringify(left), userId);
+      if (pick === 'coins') this.addCoins(userId, opt.n);
+      if (pick === 'ticket') this.db.prepare('UPDATE users SET gacha_tickets = gacha_tickets + ? WHERE id = ?').run(opt.n, userId);
+      if (pick === 'hearts') this.asks?.addHearts(userId, opt.n);
+      return { level, gift: opt, left };
     });
   }
 

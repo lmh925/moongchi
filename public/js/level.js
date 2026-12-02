@@ -116,7 +116,8 @@ function nextRewards(level) {
 
 function rewardChips(r) {
   return [
-    el('span', { class: 'reward-chip' }, el('img', { class: 'pixel', src: iconURL('coin', 2), alt: '' }), `코인 ${r.coins}`),
+    r.gift ? el('span', { class: 'reward-chip' }, '🎁 선물 셋 중 하나 고르기') : null,
+    r.coins ? el('span', { class: 'reward-chip' }, el('img', { class: 'pixel', src: iconURL('coin', 2), alt: '' }), `코인 ${r.coins}`) : null,
     r.tickets ? el('span', { class: 'reward-chip' }, el('img', { class: 'pixel', src: iconURL('star', 2), alt: '' }), `캡슐 뽑기권${r.tickets > 1 ? ` ${r.tickets}장` : ''}`) : null,
     ...r.emotes.map((e) => el('span', { class: 'reward-chip' }, el('img', { class: 'pixel', src: iconURL('paw', 2), alt: '' }), `몸짓 "${EMOTES[e].name}"`)),
     ...r.titles.map((t) => el('span', { class: 'reward-chip' }, el('img', { class: 'pixel', src: iconURL('sparkle', 2), alt: '' }), `칭호 "${TITLES[t].name}"`)),

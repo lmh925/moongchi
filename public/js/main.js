@@ -3,7 +3,7 @@ import {
   BREEDS, PERSONALITIES, QUIZ, STAGES, TRICKS, ITEMS, DOG_SLOTS, ROOM_SLOTS, SCHOOL_COURSES,
   STICKERS, PHRASES, EMOTES, FASHION, SHOW_WARDROBE, SEASONS, RUNNER, CERTS, TASTES, CAFE_GUESTS, RUN_BOOSTERS, RUN_REVIVE, BIRTHDAY, ASK_RULES, JOURNAL, FOOD, TREATS, POOP, BABY, SCHOOL_BOOSTS, BOOST_RULES, SPECIALS, SPECIAL_TRICKS, RENAME_PRICE, REPORT_SUBJECTS, RULES, BOND_LEVELS, RARITY, GACHA, CONTEST, TRAINING, PLAZA, PLAZA_SPOTS, COOP_GAMES, TAG, TREASURE, SOCCER,
 } from '../shared/data.js';
-import { applyDecay, quizResult, breedOf, runnerLevel, runnerMaps, runnerEnergy, kstDate, daysUntilBirthday, seasonActive, gachaOdds, machineOdds } from '../shared/rules.js';
+import { applyDecay, quizResult, breedOf, runnerLevel, runnerMaps, runnerEnergy, kstDate, daysUntilBirthday, seasonActive, gachaOdds, machineOdds, levelGiftOptions } from '../shared/rules.js';
 import { api, post, getToken, setToken } from './api.js';
 import { $, el, toast, modal, closeAllModals, pinPad, fmtDuration } from './ui.js';
 import { dogSprite, dogPortrait, iconURL, accessoryURL, DOG_W, DOG_H } from './sprites.js';
@@ -1195,6 +1195,33 @@ function openTricks() {
 
 // ---------- 이벤트 (성장, 하교) ----------
 // 한 번에 여러 레벨이 오르면 창 하나로 모아서 보여 줘요
+// 🎁 레벨업 선물 고르기: 셋 중 하나 (안 고르면 우리집 바로가기에 남아 있어요)
+async function openLevelGifts() {
+  for (;;) {
+    const level = [...(state.me?.user?.levelGifts ?? [])].sort((a, b) => a - b)[0];
+    if (!level) return;
+    const pick = await new Promise((resolve) => {
+      const { close } = modal({
+        title: `🎁 Lv ${level} 선물을 골라요!`, className: 'gift-pick-modal', dismissable: false,
+        body: el('div', {},
+          el('p', { class: 'center' }, '하나만 고를 수 있어요. 무엇이 좋을까요?'),
+          el('div', { class: 'lvgift-picks' }, levelGiftOptions(level).map((o) => el('button', {
+            type: 'button', class: `lvgift lvgift-${o.key}`, onclick: () => { close(); resolve(o.key); },
+          }, el('span', { class: 'lvgift-emoji' }, o.emoji), el('b', {}, o.name), el('small', {}, o.key === 'coins' ? `${o.n}개` : o.key === 'ticket' ? `${o.n}장` : `${o.n}개`))))),
+        buttons: [{ label: '나중에 고를래요', kind: 'secondary', onClick: () => resolve(null) }],
+      });
+    });
+    if (!pick) { if (state.tab === 'home') renderPanel(); return; }
+    try {
+      const res = await post('/level/gift', { level, pick });
+      applyMe(res);
+      sfx.coin();
+      toast(`${res.result.gift.emoji} ${res.result.gift.name} ${res.result.gift.n}${pick === 'ticket' ? '장' : '개'}를 받았어요!`, 'good');
+    } catch (err) { toast(err.message, 'bad'); return; }
+    if (state.tab === 'home') renderPanel();
+  }
+}
+
 function mergeLevelUps(events) {
   const out = [];
   for (const ev of events) {
@@ -1203,7 +1230,7 @@ function mergeLevelUps(events) {
       const r = prev.rewards; const n = ev.rewards;
       out[out.length - 1] = {
         ...ev,
-        rewards: { coins: r.coins + n.coins, tickets: r.tickets + n.tickets, emotes: [...r.emotes, ...n.emotes], titles: [...r.titles, ...n.titles], frame: Math.max(r.frame, n.frame), hourglass: (r.hourglass ?? 0) + (n.hourglass ?? 0) },
+        rewards: { gift: r.gift || n.gift, coins: r.coins + n.coins, tickets: r.tickets + n.tickets, emotes: [...r.emotes, ...n.emotes], titles: [...r.titles, ...n.titles], frame: Math.max(r.frame, n.frame), hourglass: (r.hourglass ?? 0) + (n.hourglass ?? 0) },
       };
     } else out.push(ev);
   }
@@ -1224,7 +1251,7 @@ async function handleEvents(events = []) {
     });
   }
   for (const ev of mergeLevelUps(events)) {
-    if (ev.type === 'levelUp') await playLevelUp(state.me.dog, ev);
+    if (ev.type === 'levelUp') { await playLevelUp(state.me.dog, ev); await openLevelGifts(); }
     if (ev.type === 'talentUp') await showTalentUp(ev);
     if (ev.type === 'questDone') { sfx.success(); setTimeout(sfx.coin, 260); toast(`약속 완료! "${ev.text}" · 코인 +${ev.coins}${ev.hearts ? ` · 💗+${ev.hearts}` : ''}`, 'good'); }
     if (ev.type === 'stamp') { sfx.cheer(); await waitModal({ title: ev.full ? '도장판 완성!' : '도장 쾅!', className: 'celebrate', body: stampBody(ev) }); }
@@ -1574,6 +1601,7 @@ function homeShortcuts() {
   const mine = [];
   const social = [];
   mine.push(shortcut('🐶', `Lv ${dog.level}`, openMyCard));
+  if (me.user.levelGifts?.length) mine.push(shortcut('🎁', '레벨 선물', openLevelGifts, { badge: `${me.user.levelGifts.length}`, hot: true }));
   const q = me.progress?.quest;
   if (q) {
     const n = q.list.filter((x) => x.done).length;

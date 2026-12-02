@@ -1942,3 +1942,11 @@ body:has(#modal-root .modal-wrap) .toast.show { transform: translate(-50%, 0); }
 .rung-emoji { font-size: 20px; }
 .rung b { font-size: 12px; }
 .rung small { font-size: 10px; color: var(--ink-soft); }
+/* 🎁 레벨업 선물 고르기 */
+.lvgift-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.lvgift { display: grid; justify-items: center; gap: 4px; padding: 12px 4px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; font: inherit; color: var(--ink); cursor: pointer; box-shadow: 0 4px 0 var(--ink); }
+.lvgift:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.lvgift-coins { background: #fff3c4; } .lvgift-ticket { background: #e8ddff; } .lvgift-hearts { background: #ffe1ea; }
+.lvgift-emoji { font-size: 34px; }
+.lvgift b { font-size: 13px; word-break: keep-all; text-align: center; }
+.lvgift small { font-size: 12px; font-weight: 700; }

@@ -79,8 +79,9 @@ export function levelRewards(level) {
   const emotes = Object.entries(EMOTES).filter(([, e]) => e.level === level && level > 1).map(([id]) => id);
   const titles = Object.entries(TITLES).filter(([, t]) => t.level === level && level > 1).map(([id]) => id);
   return {
-    coins: LEVEL.coinsBase + level,
-    tickets: level % LEVEL.ticketEvery === 0 ? 1 : 0,
+    coins: 0, // 코인·뽑기권은 이제 레벨업 선물(셋 중 하나 고르기)로 받아요 → levelGiftOptions
+    tickets: 0,
+    gift: level > 1,
     emotes,
     titles,
     frame: level % LEVEL.frameEvery === 0 ? frameTier(level) : 0,
@@ -429,4 +430,14 @@ export function contestTierFor(game, score) {
 export function contestNext(game, tier) {
   const t = CONTEST.targets[game] ?? [];
   return tier < t.length ? { tier: tier + 1, target: t[tier], ...CONTEST.tiers[tier + 1] } : null;
+}
+
+// 🎁 레벨업 선물 셋 (하나를 골라요)
+export function levelGiftOptions(level) {
+  const g = LEVEL.gifts;
+  return [
+    { key: 'coins', emoji: g.coins.emoji, name: g.coins.name, n: LEVEL.coinsBase + level + g.coins.extra },
+    { key: 'ticket', emoji: g.ticket.emoji, name: g.ticket.name, n: g.ticket.n },
+    { key: 'hearts', emoji: g.hearts.emoji, name: g.hearts.name, n: g.hearts.n },
+  ];
 }

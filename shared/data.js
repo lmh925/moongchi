@@ -17,6 +17,12 @@ export const LEVEL = {
   coinsBase: 10, // 레벨업 보상 코인 = coinsBase + 레벨
   ticketEvery: 3, // 3레벨마다 무료 캡슐 뽑기권
   frameEvery: 10, // 10레벨마다 이름표 테두리가 바뀌어요
+  // 레벨업 선물: 셋 중 하나를 골라요 (이모트·칭호·테두리·모래시계는 따로 저절로 받아요)
+  gifts: {
+    coins: { emoji: '🦴', name: '뼈다귀 코인', extra: 10 }, // coinsBase + 레벨 + extra
+    ticket: { emoji: '🎟️', name: '캡슐 뽑기권', n: 1 },
+    hearts: { emoji: '💗', name: '행복 하트', n: 2 },
+  },
 };
 
 // 레벨로 배우는 놀이터 몸짓 (기본: 멍!/점프/인사/빙글)

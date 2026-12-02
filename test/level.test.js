@@ -30,21 +30,28 @@ test('레벨 곡선: Lv5 ≈ 경험치 100, Lv12 ≈ 360, 끝없이 올라가요
   const deep = levelInfo(20000);
   assert.ok(deep.level > 50);
   for (let l = 1; l < 60; l++) assert.ok(expToNext(l + 1) >= expToNext(l), '필요 경험치는 줄지 않아요');
-  assert.deepEqual(levelRewards(3).tickets, 1);
+  assert.equal(levelRewards(3).gift, true);
   assert.deepEqual(levelRewards(5).emotes, ['roll']);
   assert.deepEqual(levelRewards(10).titles, ['walker']);
   assert.deepEqual(unlockedEmotes(1), ['bark', 'jump', 'wave', 'spin']);
 });
 
-test('레벨업하면 코인·뽑기권을 받고, 뽑기권으로 캡슐을 뽑아요', () => {
+test('레벨업하면 선물 셋 중 하나를 고르고, 뽑기권으로 캡슐을 뽑아요', () => {
   const { game, auth, db } = setup();
   const userId = newDog(game, auth, '레벨이');
   const coins0 = game.getUser(userId).coins;
   const events = game.grant(userId, { exp: 33 + 35 }); // Lv1 → Lv3
   const ups = events.filter((e) => e.type === 'levelUp');
   assert.deepEqual(ups.map((e) => e.level), [2, 3]);
+  assert.deepEqual(game.getUser(userId).levelGifts, [2, 3], '고를 선물이 쌓여요');
+  assert.equal(game.getUser(userId).coins, coins0, '고르기 전에는 코인이 그대로');
+  const c = game.pickLevelGift(userId, 2, 'coins');
+  assert.equal(game.getUser(userId).coins, coins0 + c.gift.n);
+  game.pickLevelGift(userId, 3, 'ticket');
+  assert.throws(() => game.pickLevelGift(userId, 3, 'coins'), /이미 받은/);
+  assert.throws(() => game.pickLevelGift(userId, 4, 'coins'), /이미 받은/);
   const user = game.getUser(userId);
-  assert.equal(user.coins, coins0 + (10 + 2) + (10 + 3));
+  assert.deepEqual(user.levelGifts, []);
   assert.equal(user.gachaTickets, 1);
   // 같은 레벨로 다시 보상받지 않아요
   assert.equal(game.grant(userId, { exp: 1 }).filter((e) => e.type === 'levelUp').length, 0);
