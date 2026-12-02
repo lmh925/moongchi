@@ -79,7 +79,7 @@ function talentRow(k, points, stage) {
 }
 
 // 강아지 카드. mine이면 칭호를 고를 수 있어요. onTitle(titleId) → Promise
-export function openDogCard(dog, { mine = false, ownerName = null, onTitle = null, badges = null, onPhotoCard = null, onRename = null } = {}) {
+export function openDogCard(dog, { mine = false, ownerName = null, onTitle = null, badges = null, onPhotoCard = null, onRename = null, extra = null } = {}) {
   const stages = dog.talentStages ?? {};
   const p = PERSONALITIES[dog.personality];
   const body = el('div', { class: 'dog-card' },
@@ -93,6 +93,7 @@ export function openDogCard(dog, { mine = false, ownerName = null, onTitle = nul
         ownerName ? el('p', { class: 'help' }, `${ownerName}의 강아지`) : null,
         dog.parents ? el('p', { class: 'help family' }, `👪 ${dog.parents.map((p) => `${p.name}(${p.owner})`).join(' & ')}의 아기`) : null),
       radarCanvas(stages)),
+    extra,
     badges?.length ? el('div', { class: 'card-badges' }, badges) : null,
     onPhotoCard || onRename ? el('div', { class: 'card-actions' },
       onPhotoCard ? el('button', { class: 'btn small primary', onclick: onPhotoCard }, '📸 자랑 카드 만들기') : null,

@@ -1709,3 +1709,52 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 /* 창이 열려 있으면 알림(토스트)은 위쪽에 띄워서 창 버튼을 가리지 않게 */
 body:has(#modal-root .modal-wrap) .toast { bottom: auto; top: calc(12px + env(safe-area-inset-top)); transform: translate(-50%, -20px); }
 body:has(#modal-root .modal-wrap) .toast.show { transform: translate(-50%, 0); }
+
+/* ---------- 우리집: 한 화면에 다 보이게 (2026-12 UI 정리) ---------- */
+.home-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 8px; }
+.home-head h3 { margin: 0; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
+.home-level {
+  flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px;
+  border: 2px solid var(--ink); border-radius: 12px; background: #fff8ec; cursor: pointer; font: inherit; color: inherit;
+}
+.home-level .level-bar { flex: 1; }
+.home-card-label { font-size: 12px; font-weight: 700; white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: var(--pink-l); border: 2px solid var(--ink); }
+.home-panel .actions { margin-bottom: 8px; }
+.home-panel .stats { gap: 6px; margin-bottom: 8px; }
+.shortcuts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.shortcut {
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 58px; padding: 6px 2px;
+  border: 2px solid var(--ink); border-radius: 12px; background: #fff; cursor: pointer; font: inherit; color: var(--ink);
+  box-shadow: 0 3px 0 var(--line);
+}
+.shortcut:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.shortcut:disabled { opacity: .5; }
+.shortcut.hot { background: var(--pink-l); }
+.sc-icon { font-size: 22px; line-height: 1; }
+.sc-label { font-size: 11px; font-weight: 700; line-height: 1.15; text-align: center; word-break: keep-all; }
+.sc-badge {
+  position: absolute; top: -6px; right: -4px; min-width: 20px; padding: 1px 5px; border-radius: 999px;
+  background: #ff6b6b; color: #fff; border: 2px solid var(--ink); font-size: 10px; font-weight: 700; line-height: 14px;
+}
+.shortcut:not(.hot) .sc-badge { background: #ffc94d; color: var(--ink); }
+.card-growth { margin: 10px 0 6px; display: grid; gap: 6px; }
+.card-growth .growth { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.home-head h3 { flex: 0 1 auto; }
+.home-level { flex: 1 1 150px; min-width: 150px; }
+.home-panel .action { padding: 6px 2px; gap: 2px; font-size: 12px; min-height: 56px; }
+.home-panel .action img { width: 26px; height: 26px; }
+.home-panel .patience-meter:empty { display: none; }
+@media (max-height: 700px) {
+  #screen-game .stage-wrap { width: min(100%, calc(30dvh * 4 / 3 + 16px)); }
+  .shortcut { min-height: 50px; padding: 4px 2px; }
+  .sc-icon { font-size: 19px; }
+}
+.home-head h3 { flex: 0 0 auto; max-width: 100%; }
+.home-level { flex: 1 1 0; min-width: 0; padding: 4px 6px; gap: 6px; }
+.home-level .level-bar .num { min-width: 0; }
+@media (max-width: 380px) { .home-level .level-bar .num { display: none; } .home-head h3 .chip { padding: 0 6px; } }
+.modal-body .quest-card .quest-head b { display: none; }
+.home-panel .actions { gap: 6px; margin-bottom: 6px; }
+.shortcuts { gap: 6px 6px; padding-top: 4px; }
+@media (max-width: 380px) { .home-head h3 .chip:first-of-type { display: none; } }
+@media (max-height: 700px) { .shortcut { min-height: 46px; } .home-panel .action { min-height: 52px; } }

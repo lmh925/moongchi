@@ -84,19 +84,24 @@ export function openCamp(ctx) {
 }
 
 // 📰 우리집 화면의 뉴스 한 줄 (몇 초마다 바뀌어요)
+export function newsItems(news) {
+  return [...(news?.friends ?? []).map((n) => n.text), news?.fun].filter(Boolean);
+}
+
+export function openNews(news) {
+  return modal({
+    title: '📰 멍뭉 뉴스',
+    body: el('div', { class: 'news-list' }, newsItems(news).map((t) => el('p', {}, t)), el('p', { class: 'hint' }, '친구들의 자랑 소식이 여기에 나와요. (친구만 볼 수 있어요)')),
+    buttons: [{ label: '닫기' }],
+  });
+}
+
 export function newsTicker(news) {
-  const items = [...(news?.friends ?? []).map((n) => n.text), news?.fun].filter(Boolean);
+  const items = newsItems(news);
   if (!items.length) return null;
   let i = 0;
   const line = el('span', { class: 'news-line' }, items[0]);
-  const node = el('button', {
-    class: 'news-ticker', type: 'button',
-    onclick: () => modal({
-      title: '📰 멍뭉 뉴스',
-      body: el('div', { class: 'news-list' }, items.map((t) => el('p', {}, t)), el('p', { class: 'hint' }, '친구들의 자랑 소식이 여기에 나와요. (친구만 볼 수 있어요)')),
-      buttons: [{ label: '닫기' }],
-    }),
-  }, el('b', {}, '📰 뉴스'), line);
+  const node = el('button', { class: 'news-ticker', type: 'button', onclick: () => openNews(news) }, el('b', {}, '📰 뉴스'), line);
   if (items.length > 1) {
     const t = setInterval(() => {
       if (!document.body.contains(node)) { clearInterval(t); return; }

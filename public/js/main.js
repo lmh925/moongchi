@@ -19,9 +19,9 @@ import { askBirthday, birthdayParty, birthdayLine, calendarPanel, datePicker, ks
 import { playJumpRope } from './jumprope.js';
 import { openLeaderboard, lbToast } from './leaderboard.js';
 import { openDogCardMaker } from './dogcard.js';
-import { villageCard, openVillageMap, placeOpenBody, openYard, openTasteBook, tasteToast, setDoneBody } from './village-ui.js';
+import { villageCard, nextPlace, openVillageMap, placeOpenBody, openYard, openTasteBook, tasteToast, setDoneBody } from './village-ui.js';
 import { openCafe } from './cafe-ui.js';
-import { openSpa, openCamp, newsTicker } from './extras-ui.js';
+import { openSpa, openCamp, newsItems, openNews } from './extras-ui.js';
 import { PlazaView } from './plaza.js';
 import { CoopClient } from './coop.js';
 import { levelBar, titleChip, openDogCard, playLevelUp, talentUpBody } from './level.js';
@@ -1397,8 +1397,16 @@ function openBragCard() {
 }
 
 function openMyCard() {
-  openDogCard(state.me.dog, {
+  const dog = state.me.dog;
+  const extra = el('div', { class: 'card-growth' },
+    levelBar(dog),
+    el('div', { class: 'growth' },
+      dog.special ? el('button', { class: 'chip special-chip', onclick: () => modal({ title: `✨ ${SPECIALS[dog.special].name}의 스페셜 능력`, body: specialPerkList(dog.special), buttons: [{ label: '멋져!' }] }) }, '✨ 스페셜 능력') : null,
+      growthLine(dog)),
+    birthdayRow(dog));
+  openDogCard(dog, {
     mine: true,
+    extra,
     badges: showcaseIcons(state.me.progress?.showcase),
     onRename: openRename,
     onPhotoCard: openBragCard,
@@ -1526,13 +1534,75 @@ function openTastes() {
   openTasteBook(dog, state.me.village ?? {}, user.room, user.owned);
 }
 
+function growthLine(dog) {
+  const g = dog.growth;
+  return g ? `다음 성장: ${g.next} (${[g.level < g.needLevel ? `Lv ${g.needLevel}까지` : null, g.days < g.needDays ? `함께한 날 ${g.days}/${g.needDays}일` : null].filter(Boolean).join(' · ') || '곧 자라요!'})`
+    : '늠름한 강아지로 다 자랐어요! 레벨은 앞으로도 계속 올라요.';
+}
+
+// 우리집 바로가기 한 칸: 누르면 창이 열려요
+function shortcut(icon, label, onclick, { badge = null, hot = false, disabled = false } = {}) {
+  return el('button', { type: 'button', class: `shortcut ${hot ? 'hot' : ''}`, onclick, disabled },
+    el('span', { class: 'sc-icon', 'aria-hidden': 'true' }, icon),
+    el('span', { class: 'sc-label' }, label),
+    badge != null ? el('span', { class: 'sc-badge' }, badge) : null);
+}
+
+// 바로가기 창: 안의 버튼을 누르면 다음 화면이 보이도록 이 창은 닫혀요
+function shortcutSheet(title, body) {
+  const m = modal({ title, body, buttons: [{ label: '닫기', kind: 'secondary' }] });
+  body.addEventListener('click', (e) => { if (e.target.closest('button')) m.close(); });
+  return m;
+}
+
+function homeShortcuts() {
+  const { me } = state;
+  const dog = me.dog;
+  const away = !!dog.school;
+  const tiles = [];
+  const q = me.progress?.quest;
+  if (q) {
+    const n = q.list.filter((x) => x.done).length;
+    tiles.push(shortcut('📋', '오늘 약속', () => shortcutSheet('📋 오늘의 약속', el('div', {}, questCard(me.progress))), { badge: q.allDone ? '✔' : `${n}/3`, hot: !q.allDone }));
+  }
+  const v = me.village ?? { places: [] };
+  const next = nextPlace(v);
+  const villageReady = (next && (me.asks?.heartsTotal ?? 0) >= next[1].hearts) || (me.cafe?.open && Date.now() >= me.cafe.open.endsAt);
+  tiles.push(shortcut('🗺️', '마을', () => shortcutSheet('🗺️ 멍뭉 마을', el('div', {}, villageCard(me, { onMap: openMap, onPlace: visitPlace }))), { badge: villageReady ? '!' : null, hot: villageReady }));
+  if (me.journal && !me.journal.written) {
+    tiles.push(shortcut('📔', '오늘 일기', () => openJournalEditor({ post, dog: me.dog, onSaved: async (res) => { applyMe(res); await handleEvents(res.events); renderPanel(); } }), { badge: `+${JOURNAL.coins}`, hot: true }));
+  }
+  const info = dog.birthdayInfo;
+  if (!info) tiles.push(shortcut('🎂', '생일 정하기', () => openBirthdayEdit(dog), { badge: '!', hot: true }));
+  else if (info.daysLeft === 0 && info.party) tiles.push(shortcut('🎉', '오늘 생일!', openMyCard, { hot: true }));
+  if (me.slots) tiles.push(shortcut('🐶', '강아지들', () => shortcutSheet('🐶 우리 강아지들', el('div', {}, dogsRow())), { badge: (me.dogs ?? []).length > 1 ? `${me.dogs.length}` : null }));
+  const others = [...(state.scene?.entities.values() ?? [])].filter((e) => e.id !== myId() && e.dog && !e.dog.atSchool);
+  if (others.length) tiles.push(shortcut('💞', '친구 사이', () => shortcutSheet('💞 강아지 친구들', el('div', {}, bondList())), { badge: `${others.length}` }));
+  const roomies = (state.room?.members ?? []).filter((m) => m.userId !== myId()).length;
+  if (roomies) {
+    tiles.push(shortcut('🍪', state.party ? '파티 중!' : '간식 파티', () => modal({
+      title: '🍪 간식 파티',
+      body: el('p', { class: 'center' }, '30초 동안 떨어지는 간식을 누가 더 많이 먹을까? 간식을 톡 누르거나, 손가락으로 끌면 졸졸 따라 달려가요!'),
+      buttons: [{ label: '다음에', kind: 'secondary' }, {
+        label: '시작!',
+        onClick: async () => { unlock(); const res = await emitAck('party:start', {}); if (!res.ok) toast(res.reason, 'bad'); },
+      }],
+    }), { hot: !state.party, disabled: !!state.party || away }));
+  }
+  const news = newsItems(me.news);
+  if (news.length) tiles.push(shortcut('📰', '뉴스', () => openNews(me.news), { badge: me.news?.friends?.length ? `${me.news.friends.length}` : null }));
+  return el('div', { class: 'shortcuts' }, tiles);
+}
+
 function homePanel() {
   const dog = state.me.dog;
   const p = PERSONALITIES[dog.personality];
-  const g = dog.growth;
   const away = !!dog.school;
-  return el('div', {},
-    el('h3', {}, `${dog.name}`, el('span', { class: 'chip' }, `${breedOf(dog.breed)?.name ?? ''}`), el('span', { class: 'chip' }, `${p.emoji} ${p.name}`)),
+  return el('div', { class: 'home-panel' },
+    el('div', { class: 'home-head' },
+      el('h3', {}, `${dog.name}`, el('span', { class: 'chip' }, `${breedOf(dog.breed)?.name ?? ''}`), el('span', { class: 'chip', title: p.name }, p.emoji)),
+      el('button', { type: 'button', class: 'home-level', onclick: openMyCard, 'aria-label': '강아지 카드 보기' },
+        levelBar(dog), el('span', { class: 'home-card-label' }, '🐶 카드'))),
     away ? el('div', { class: 'school-board' }, `${dog.name}(은)는 학교에서 공부 중이에요`, el('div', { class: 'big', id: 'school-left' }, ''), '돌아오면 알림장을 받을 수 있어요!',
       el('div', { class: 'row' },
         el('button', { class: 'btn small', onclick: leaveSchool }, '조퇴하고 데려오기'),
@@ -1543,30 +1613,7 @@ function homePanel() {
       actionBtn('쓰다듬기', 'heart', () => doCare('pet'), away || !!state.party),
       actionBtn('개인기', 'star', openTricks, away)),
     el('div', { id: 'patience-meter', class: 'patience-meter' }),
-    el('div', { class: 'stats' },
-      statRow('fullness', '포만감', 'food', 'var(--stat-full)'),
-      statRow('cleanliness', '청결도', 'sparkle', 'var(--stat-clean)'),
-      statRow('affection', '애정도', 'heart', 'var(--stat-love)')),
-    el('div', { class: 'level-row' },
-      levelBar(dog),
-      el('button', { class: 'btn small secondary card-btn', onclick: openMyCard }, '강아지 카드'),
-      el('button', { class: 'btn small primary card-btn', onclick: openBragCard }, '📸 자랑 카드')),
-    el('div', { class: 'growth' },
-      titleChip(dog),
-      dog.special ? el('button', { class: 'chip special-chip', onclick: () => modal({ title: `✨ ${SPECIALS[dog.special].name}의 스페셜 능력`, body: specialPerkList(dog.special), buttons: [{ label: '멋져!' }] }) }, '✨ 스페셜 능력') : null,
-      g ? `다음 성장: ${g.next} (${[g.level < g.needLevel ? `Lv ${g.needLevel}까지` : null, g.days < g.needDays ? `함께한 날 ${g.days}/${g.needDays}일` : null].filter(Boolean).join(' · ') || '곧 자라요!'})`
-        : '늠름한 강아지로 다 자랐어요! 레벨은 앞으로도 계속 올라요.'),
-    birthdayRow(dog),
-    questCard(state.me.progress),
-    newsTicker(state.me.news),
-    state.me.journal && !state.me.journal.written ? el('button', {
-      class: 'journal-nudge', type: 'button',
-      onclick: () => openJournalEditor({ post, dog: state.me.dog, onSaved: async (res) => { applyMe(res); await handleEvents(res.events); renderPanel(); } }),
-    }, '📔 오늘의 일기를 써 볼까요? ', el('small', {}, `코인 +${JOURNAL.coins} · 💗+${JOURNAL.hearts}`)) : null,
-    villageCard(state.me, { onMap: openMap, onPlace: visitPlace }),
-    dogsRow(),
-    partyButton(),
-    bondList());
+    homeShortcuts());
 }
 
 // ---------- 마이룸 미니게임: 네컷 포토부스 & 합동 줄넘기 ----------
