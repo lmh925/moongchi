@@ -21,6 +21,17 @@ interface Avatar { m: Member; box: Phaser.GameObjects.Container; img: Phaser.Gam
 
 const breedKey = (b?: string) => artFor(b);
 const AVATAR_H = 64;
+// 🐾 마을 주민 (카페 손님 동물들이 마을에 살아요). 빈 터를 채워요
+const RESIDENTS = [
+  { name: '고양이', emoji: '🐱', wall: 0xffe2c4, roof: 0x7aa7d9, line: '"생선 냄새 나는 날엔 꼭 놀러 와!"' },
+  { name: '토끼', emoji: '🐰', wall: 0xfff0f5, roof: 0xf49ab8, line: '"당근 머핀 같이 먹을래?"' },
+  { name: '햄스터', emoji: '🐹', wall: 0xfff3d6, roof: 0xe7a95b, line: '"쿠키 부스러기 모으는 중이야!"' },
+  { name: '오리', emoji: '🦆', wall: 0xe7f6ff, roof: 0x6fbf73, line: '"꽥! 우유 배달 왔어요~"' },
+  { name: '펭귄', emoji: '🐧', wall: 0xeef4ff, roof: 0x5b7bd6, line: '"딸기 케이크는 시원해야 제맛!"' },
+  { name: '판다', emoji: '🐼', wall: 0xf3f3f3, roof: 0x6b6b6b, line: '"대나무 차 한 잔 할래?"' },
+  { name: '여우', emoji: '🦊', wall: 0xfff1e0, roof: 0xe06b3c, line: '"푸딩 만드는 법 알려 줄까?"' },
+  { name: '부엉이', emoji: '🦉', wall: 0xf1e6d8, roof: 0x8a6a4a, line: '"밤에 별 보러 오렴, 부엉부엉."' },
+];
 const HOUSE_COLORS = [0xf7b267, 0x9ad0ec, 0xf4a6c1, 0xb8e0a6, 0xd9b8f0, 0xffd97a, 0xa6d8d0, 0xf2c6a0];
 
 export class TownScene extends Phaser.Scene {
@@ -147,16 +158,50 @@ export class TownScene extends Phaser.Scene {
       box.add(this.add.text(0, 0, `${p.emoji} ${p.name}`, { fontFamily: 'Jua', fontSize: '20px', color: '#4a3330' }).setOrigin(0.5));
       box.setSize(112, 46).setInteractive({ useHandCursor: true }).on('pointerdown', () => { sfx.tap(); bus.emit('toast', `${p.emoji} ${p.name}은(는) 곧 열려요!`); });
     }
+    this.drawPaths(g);
     T.plots.forEach((_, i) => this.emptyPlot(i));
   }
 
+  // 빈 터: 뒤쪽 터부터 주민 동물이 살아요 (사람이 들어오면 그 터를 비켜 줘요). 나머지는 빈 집 터
   emptyPlot(i: number) {
     const p = T.plots[i];
+    const ri = T.plots.length - 1 - i;
+    const r = RESIDENTS[ri];
     const c = this.add.container(p.x, p.y - 50).setDepth(p.y - 60);
-    c.add(this.add.rectangle(0, 0, 120, 90, 0xd8eec8).setStrokeStyle(3, 0xa8c99a));
-    c.add(this.add.text(0, 0, '빈 집 터', { fontFamily: 'Jua', fontSize: '16px', color: '#7a9a6a' }).setOrigin(0.5));
+    if (r) {
+      const g = this.add.graphics();
+      g.fillStyle(0x000000, 0.1).fillEllipse(0, 52, 120, 16);
+      g.fillStyle(r.wall).fillRoundedRect(-48, -14, 96, 62, 10);
+      g.lineStyle(4, 0x4a3330).strokeRoundedRect(-48, -14, 96, 62, 10);
+      g.fillStyle(r.roof).fillRoundedRect(-58, -46, 116, 36, 18);
+      g.lineStyle(4, 0x4a3330).strokeRoundedRect(-58, -46, 116, 36, 18);
+      g.fillStyle(0x8a5429).fillRoundedRect(-12, 18, 24, 30, 10);
+      c.add(g);
+      c.add(this.add.text(0, -26, r.emoji, { fontSize: '26px' }).setOrigin(0.5));
+      c.add(this.add.text(0, 62, `${r.emoji} ${r.name}네`, { fontFamily: 'Jua', fontSize: '15px', color: '#4a3330', backgroundColor: '#fffaf0', padding: { x: 6, y: 2 } }).setOrigin(0.5, 0));
+      c.setSize(120, 140).setInteractive({ useHandCursor: true }).on('pointerdown', () => { sfx.tap(); bus.emit('toast', `${r.emoji} ${r.name}네 집이에요. ${r.line}`); });
+    } else {
+      c.add(this.add.rectangle(0, 0, 120, 90, 0xd8eec8).setStrokeStyle(3, 0xa8c99a));
+      c.add(this.add.text(0, 0, '빈 집 터', { fontFamily: 'Jua', fontSize: '16px', color: '#7a9a6a' }).setOrigin(0.5));
+    }
     c.setData('empty', true);
     this.houses.set(i, c);
+  }
+
+  // 집 문에서 가장 가까운 큰길까지 오솔길
+  drawPaths(g: Phaser.GameObjects.Graphics) {
+    g.lineStyle(26, 0xeedcb4, 1);
+    for (const p of T.plots) {
+      let best: { x: number; y: number; d: number } | null = null;
+      for (const r of T.roads) {
+        const x = Phaser.Math.Clamp(p.x, r.x + 6, r.x + r.w - 6); const y = Phaser.Math.Clamp(p.y, r.y + 6, r.y + r.h - 6);
+        const d = Math.hypot(x - p.x, y - p.y);
+        if (!best || d < best.d) best = { x, y, d };
+      }
+      if (!best) continue;
+      g.lineBetween(p.x, p.y - 4, p.x, best.y); g.lineBetween(p.x, best.y, best.x, best.y);
+      g.fillStyle(0xeedcb4).fillCircle(p.x, best.y, 13);
+    }
   }
 
   placeHouse(m: Member, mine: boolean) {
