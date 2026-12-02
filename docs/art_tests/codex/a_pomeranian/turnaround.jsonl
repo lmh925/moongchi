@@ -1,0 +1,3 @@
+{"type":"thread.started","thread_id":"01a23449-1e75-7392-9832-b9947f991997"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’ll use the imagegen skill’s built-in tool with the approved reference, then save the generated turnaround as `turnaround.png` if that filename is available."}}
