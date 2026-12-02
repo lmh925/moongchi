@@ -28,7 +28,7 @@ function ellipse(ctx, cx, cy, rx, ry, c) {
 }
 const OUT = '#4a3330';
 
-function drawWall(ctx, id) {
+function drawWall(ctx, id, topTrim = true) {
   if (id === 'wall_pink') {
     rect(ctx, 0, 0, SCENE_W, FLOOR_TOP, '#ffd9e3');
     for (let y = 6; y < FLOOR_TOP - 6; y += 12) {
@@ -100,7 +100,7 @@ function drawWall(ctx, id) {
       rect(ctx, x + 6, ((x * 7) % 40) + 8, 1, 2, '#c08850');
     }
   }
-  rect(ctx, 0, 0, SCENE_W, 3, '#8a5429');
+  if (topTrim) rect(ctx, 0, 0, SCENE_W, 3, '#8a5429'); // 천장 몰딩 (방을 위로 늘려 그릴 땐 맨 위에만)
   rect(ctx, 0, FLOOR_TOP - 5, SCENE_W, 5, '#8a5429');
   rect(ctx, 0, FLOOR_TOP - 5, SCENE_W, 1, '#a86b3a');
 }
@@ -503,11 +503,11 @@ function drawBowl(ctx, full) {
 }
 
 // env: 지금 시간·날씨 (없으면 맑은 낮)
-export function renderRoom(decor = {}, env = null) {
+export function renderRoom(decor = {}, env = null, { topTrim = true } = {}) {
   const c = document.createElement('canvas');
   c.width = SCENE_W; c.height = SCENE_H;
   const ctx = c.getContext('2d');
-  drawWall(ctx, decor.wallpaper);
+  drawWall(ctx, decor.wallpaper, topTrim);
   drawWindow(ctx, env);
   drawShelf(ctx);
   drawDeco(ctx, decor.deco === undefined ? 'deco_frame' : decor.deco);
@@ -578,6 +578,9 @@ export class Scene {
     this.overlay = overlay;
     this.ctx = canvas.getContext('2d');
     canvas.width = SCENE_W; canvas.height = SCENE_H;
+    this.h = SCENE_H; // 세로 화면에서 바닥을 더 늘리면 커져요 (setExtraFloor)
+    this.extra = 0;
+    this.area = { ...AREA };
     this.ctx.imageSmoothingEnabled = false;
     this.handlers = handlers;
     this.entities = new Map();
@@ -619,15 +622,51 @@ export class Scene {
     requestAnimationFrame(loop);
   }
 
+  toL(nx, ny) { const a = this.area; return { x: a.x0 + nx * (a.x1 - a.x0), y: a.y0 + ny * (a.y1 - a.y0) }; }
+  toN(x, y) { const a = this.area; return { x: (x - a.x0) / (a.x1 - a.x0), y: (y - a.y0) / (a.y1 - a.y0) }; }
+
+  // 방 그림(+ 늘린 바닥)을 다시 만들어요
+  makeBg() {
+    const room = renderRoom(this.decor, this.env, { topTrim: !this.ext });
+    if (!this.extra) return room;
+    const c = document.createElement('canvas');
+    c.width = SCENE_W; c.height = this.h;
+    const x = c.getContext('2d');
+    x.drawImage(room, 0, 0);
+    // 늘린 바닥은 바닥 무늬만 이어 그려요 (가구는 원래 방에만)
+    const f = document.createElement('canvas');
+    f.width = SCENE_W; f.height = SCENE_H;
+    drawFloor(f.getContext('2d'), this.decor?.floor);
+    // 걸레받이 그림자 아래(18줄)부터 54줄을 이어 붙여요 (바닥 무늬 주기 9·18줄과 딱 맞아 이음매가 안 보여요)
+    const from = FLOOR_TOP + 18; const tileH = 54;
+    for (let y = SCENE_H; y < this.h; y += tileH) x.drawImage(f, 0, from, SCENE_W, tileH, 0, y, SCENE_W, tileH);
+    return c;
+  }
+
+  // 📱 세로 화면: 강아지가 걸을 수 있는 바닥을 아래로 더 늘려요 (늘린 만큼 걸어 다녀요)
+  setExtraFloor(extra) {
+    extra = Math.max(0, Math.round(extra));
+    if (extra === this.extra) return;
+    // 지금 강아지들의 자리(비율)를 지켜요
+    const keep = [...this.entities.values()].map((e) => [e, this.toN(e.x, e.y), this.toN(e.tx ?? e.x, e.ty ?? e.y)]);
+    this.extra = extra;
+    this.h = SCENE_H + extra;
+    this.canvas.height = this.h;
+    this.ctx.imageSmoothingEnabled = false;
+    this.area = { ...AREA, y1: AREA.y1 + extra };
+    for (const [e, p, t] of keep) { const a = this.toL(p.x, p.y); const b = this.toL(t.x, t.y); e.x = a.x; e.y = a.y; e.tx = b.x; e.ty = b.y; }
+    this.bg = this.makeBg();
+  }
+
   destroy() {
     this.running = false;
     this.overlay.replaceChildren();
   }
 
-  setDecor(decor) { this.decor = decor ?? {}; this.bg = renderRoom(this.decor, this.env); this.drawExt(); }
+  setDecor(decor) { this.decor = decor ?? {}; this.bg = this.makeBg(); this.drawExt(); }
 
   // 세로 화면에서 방 위아래를 채우는 캔버스 2개를 연결해요
-  setExt(top, bot) { this.ext = top && bot ? { top, bot } : null; this.drawExt(); }
+  setExt(top, bot) { this.ext = top && bot ? { top, bot } : null; this.bg = this.makeBg(); this.drawExt(); }
 
   drawExt() {
     if (!this.ext) return;
@@ -647,7 +686,7 @@ export class Scene {
     const prev = this.env;
     this.env = envAt();
     if (force || prev.weather !== this.env.weather || prev.sky[0] !== this.env.sky[0] || prev.season !== this.env.season) {
-      this.bg = renderRoom(this.decor, this.env);
+      this.bg = this.makeBg();
     }
     if (prev.light !== this.env.light) this.drawExt();
   }
@@ -668,7 +707,7 @@ export class Scene {
   upsert(id, info) {
     let e = this.entities.get(id);
     if (!e) {
-      const p = toLogical(info.x ?? Math.random(), info.y ?? Math.random());
+      const p = this.toL(info.x ?? Math.random(), info.y ?? Math.random());
       e = {
         id, x: p.x, y: p.y, tx: p.x, ty: p.y, facing: Math.random() < 0.5 ? 1 : -1,
         state: 'idle', t: 0, stateT: 0, idleFor: 2 + Math.random() * 3,
@@ -732,14 +771,14 @@ export class Scene {
   moveTo(id, nx, ny) {
     const e = this.entities.get(id);
     if (!e || e.state === 'trick' || e.state === 'care') return;
-    const p = toLogical(Math.min(1, Math.max(0, nx)), Math.min(1, Math.max(0, ny)));
+    const p = this.toL(Math.min(1, Math.max(0, nx)), Math.min(1, Math.max(0, ny)));
     e.tx = p.x; e.ty = p.y;
     e.state = 'walk';
   }
 
   norm(id) {
     const e = this.entities.get(id);
-    return e ? toNorm(e.tx, e.ty) : { x: 0.5, y: 0.5 };
+    return e ? this.toN(e.tx, e.ty) : { x: 0.5, y: 0.5 };
   }
 
   trick(id, trick) {
@@ -775,8 +814,8 @@ export class Scene {
     if (!e) return;
     e.pokes = [];
     if (act === 'run') {
-      const far = e.x < (AREA.x0 + AREA.x1) / 2 ? AREA.x1 - 10 : AREA.x0 + 10;
-      e.state = 'walk'; e.stateT = 0; e.tx = far; e.ty = AREA.y0 + Math.random() * (AREA.y1 - AREA.y0);
+      const far = e.x < (this.area.x0 + this.area.x1) / 2 ? this.area.x1 - 10 : this.area.x0 + 10;
+      e.state = 'walk'; e.stateT = 0; e.tx = far; e.ty = this.area.y0 + Math.random() * (this.area.y1 - this.area.y0);
       this.burst(e, 'sweat', 1);
     } else if (act === 'nap') {
       e.state = 'sleep'; e.stateT = 0; e.sleepFor = 4; e.tx = e.x; e.ty = e.y;
@@ -846,23 +885,23 @@ export class Scene {
 
   // 똥 (정규화 좌표). 누르면 치워요.
   setPoops(list = []) {
-    this.poops = list.map((p) => ({ ...p, ...toLogical(p.x, p.y) }));
+    this.poops = list.map((p) => ({ ...p, ...this.toL(p.x, p.y) }));
   }
 
   // 간식 파티 중에는 쓰다듬기 대신 무조건 이동! 간식 근처를 누르면 그 간식으로 바로 달려가요
   partyTap(ev, marker) {
     const r = this.canvas.getBoundingClientRect();
     let x = ((ev.clientX - r.left) / r.width) * SCENE_W;
-    let y = ((ev.clientY - r.top) / r.height) * SCENE_H;
+    let y = ((ev.clientY - r.top) / r.height) * this.h;
     let best = null; let bestD = 26;
     for (const t of this.treats.values()) {
       const d = Math.hypot(t.lx - x, (t.ly - y) * 1.3);
       if (d < bestD) { best = t; bestD = d; }
     }
     if (best) { x = best.lx; y = best.ly; }
-    const cx = Math.min(AREA.x1, Math.max(AREA.x0, x)); const cy = Math.min(AREA.y1, Math.max(AREA.y0, y));
+    const cx = Math.min(this.area.x1, Math.max(this.area.x0, x)); const cy = Math.min(this.area.y1, Math.max(this.area.y0, y));
     if (marker) this.particles.push({ marker: true, x: cx, y: cy, vx: 0, vy: 0, life: 0.5, age: 0 });
-    this.handlers.onFloorTap?.(toNorm(cx, cy), { party: true });
+    this.handlers.onFloorTap?.(this.toN(cx, cy), { party: true });
   }
 
   onPointer(ev) {
@@ -872,7 +911,7 @@ export class Scene {
     }
     const r = this.canvas.getBoundingClientRect();
     const x = ((ev.clientX - r.left) / r.width) * SCENE_W;
-    const y = ((ev.clientY - r.top) / r.height) * SCENE_H;
+    const y = ((ev.clientY - r.top) / r.height) * this.h;
     const poop = this.poops.find((p) => Math.abs(p.x - x) < 8 && y > p.y - 11 && y < p.y + 3);
     if (poop && this.handlers.onPoopTap) {
       this.poops = this.poops.filter((p) => p !== poop);
@@ -885,15 +924,15 @@ export class Scene {
       return this.handlers.onDogTap?.(e, combo);
     }
     if (y > FLOOR_TOP + 10) {
-      const cx = Math.min(AREA.x1, Math.max(AREA.x0, x)); const cy = Math.min(AREA.y1, Math.max(AREA.y0, y));
+      const cx = Math.min(this.area.x1, Math.max(this.area.x0, x)); const cy = Math.min(this.area.y1, Math.max(this.area.y0, y));
       this.particles.push({ marker: true, x: cx, y: cy, vx: 0, vy: 0, life: 0.7, age: 0 });
-      this.handlers.onFloorTap?.(toNorm(cx, cy));
+      this.handlers.onFloorTap?.(this.toN(cx, cy));
     }
   }
 
   // ---------- 간식 파티 ----------
   addTreat(t) {
-    const p = toLogical(t.x, t.y);
+    const p = this.toL(t.x, t.y);
     this.treats.set(t.id, { ...t, lx: p.x, ly: p.y, born: performance.now(), fall: 40 });
   }
 
@@ -923,7 +962,7 @@ export class Scene {
     const a = this.entities.get(fromId); const b = this.entities.get(toId);
     if (!a || !b || !a.dog || !b.dog || a.dog.atSchool || b.dog.atSchool) return;
     const side = a.x < b.x ? -1 : 1;
-    a.tx = Math.min(AREA.x1, Math.max(AREA.x0, b.x + side * 20));
+    a.tx = Math.min(this.area.x1, Math.max(this.area.x0, b.x + side * 20));
     a.ty = b.y;
     a.state = 'rush'; a.stateT = 0; a.partner = toId;
     b.state = 'idle'; b.stateT = 0; b.idleFor = 6; b.tx = b.x; b.ty = b.y;
@@ -997,7 +1036,7 @@ export class Scene {
         for (const t of this.treats.values()) {
           if (!t.pending && t.fall === 0 && Math.abs(t.lx - me.x) < 15 && Math.abs(t.ly - me.y) < 9) {
             t.pending = true;
-            this.handlers.onTreatNear(t, toNorm(me.x, me.y));
+            this.handlers.onTreatNear(t, this.toN(me.x, me.y));
           }
         }
       }
@@ -1067,14 +1106,14 @@ export class Scene {
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
     ctx.fillStyle = env.light;
-    ctx.fillRect(0, 0, SCENE_W, SCENE_H);
+    ctx.fillRect(0, 0, SCENE_W, this.h);
     if (env.dark > 0.3) {
       ctx.globalCompositeOperation = 'lighter';
       const g = ctx.createRadialGradient(96, 104, 8, 96, 104, 110);
       g.addColorStop(0, `rgba(255,196,128,${0.2 * env.dark})`);
       g.addColorStop(1, 'rgba(255,196,128,0)');
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, SCENE_W, SCENE_H);
+      ctx.fillRect(0, 0, SCENE_W, this.h);
     }
     ctx.restore();
   }

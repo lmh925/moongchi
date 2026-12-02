@@ -7,7 +7,7 @@ import { applyDecay, quizResult, breedOf, runnerLevel, runnerMaps, runnerEnergy,
 import { api, post, getToken, setToken } from './api.js';
 import { $, el, toast, modal, closeAllModals, pinPad, fmtDuration } from './ui.js';
 import { dogSprite, dogPortrait, iconURL, accessoryURL, DOG_W, DOG_H } from './sprites.js';
-import { Scene, renderRoom } from './scene.js';
+import { Scene, renderRoom, SCENE_W, SCENE_H } from './scene.js';
 import { playMinigame } from './minigame.js';
 import { playRunner, enterLandscape, exitLandscape, runnerMapPreview } from './runner.js';
 import { playGacha } from './gacha.js';
@@ -751,6 +751,10 @@ function enterGame(me) {
       },
     });
     state.scene.setExt($('#stage-ext-top'), $('#stage-ext-bot'));
+    // 📱 화면 크기에 맞춰: 메뉴는 위 띠 아래부터, 방 바닥은 화면 아래까지 (강아지가 늘어난 바닥도 걸어 다녀요)
+    const ro = new ResizeObserver(() => layoutStage());
+    ro.observe($('#screen-game .topbar'));
+    ro.observe($('#screen-game .stage'));
     connectSocket();
     setInterval(tick, 1000);
     setInterval(autoPlay, 15_000);
@@ -762,10 +766,29 @@ function enterGame(me) {
     $('#mail-btn').addEventListener('click', openMail);
   }
   setTab('home');
+  requestAnimationFrame(layoutStage);
   playBgm('home');
   if (me.dailyCoins) toast(`출석 보상! 뼈다귀 코인 ${me.dailyCoins}개 · 💗 ${ASK_RULES.dailyHearts}개를 받았어요`, 'good');
   handleEvents(me.events).then(() => { if (state.me.asks?.gift) chooseAskGift(state.me.asks.gift); });
   handlePendingCode();
+}
+
+function layoutStage() {
+  const screen = $('#screen-game');
+  const stage = $('#screen-game .stage');
+  const bar = $('#screen-game .topbar');
+  if (!screen?.classList.contains('active') || !stage || !bar) return;
+  const sr = stage.getBoundingClientRect();
+  const tb = Math.max(0, Math.round(bar.getBoundingClientRect().bottom - sr.top));
+  screen.style.setProperty('--tb', `${tb}px`);
+  if (!state.scene || stage.classList.contains('plaza-mode') || !sr.height) return;
+  const box = $('#screen-game .room-box');
+  const k = box.getBoundingClientRect().width / SCENE_W; // 화면 1px당 방 그림 픽셀
+  if (!k) return;
+  const top = tb + 4; // 위 띠 아래로 벽이 조금 보이게
+  const extra = Math.max(0, Math.floor((sr.height - top) / k) - SCENE_H);
+  state.scene.setExtraFloor(extra);
+  box.style.aspectRatio = `${SCENE_W} / ${SCENE_H + state.scene.extra}`;
 }
 
 function setTab(tab) {
@@ -2720,6 +2743,7 @@ function leavePlaza(backHome = true) {
   state.coopWaiting = null;
   document.querySelector('.stage').classList.remove('plaza-mode');
   state.scene.paused = false;
+  requestAnimationFrame(layoutStage);
   playBgm('home');
   if (backHome) enterRoom(myId(), { quiet: true });
   else enterRoom(myId(), { quiet: true });

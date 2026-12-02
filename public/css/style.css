@@ -1967,3 +1967,11 @@ body:has(#modal-root .modal-wrap) .toast.show { transform: translate(-50%, 0); }
 .village-chip { margin-left: 6px; font-size: 11px; background: #e3f6d8; }
 .door-settings { margin: 6px 0 10px; }
 .door-settings .segmented { margin-bottom: 4px; }
+/* 위 띠 높이(--tb, 화면에서 재요)에 맞춰 왼쪽·오른쪽 메뉴가 겹치지 않게 */
+#screen-game .stage-hud { top: calc(var(--tb, 46px) + 6px); }
+#screen-game .room-label { top: calc(var(--tb, 46px) + 6px); }
+.hud-col.right { top: calc(var(--tb, 46px) + 6px); }
+.hud-col.left { top: calc(var(--tb, 46px) + 66px); }
+/* 방이 화면 아래까지 (바닥을 늘려 그려요) — 아래 덧칠 층은 남는 자리가 있을 때만 */
+#screen-game .room-box { aspect-ratio: auto; }
+#screen-game .stage-ext.bot { flex: 0 0 0; }
