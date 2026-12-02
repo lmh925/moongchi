@@ -1,2 +1,2 @@
 Reading additional input from stdin...
-2026-12-02T04:42:27.560276Z ERROR codex_core::tools::router: error=image generation failed: http 429 Too Many Requests: Some("{\"error\":{\"type\":\"usage_limit_reached\",\"message\":\"The usage limit has been reached\",\"plan_type\":\"plus\",\"resets_at\":1796252560,\"eligible_promo\":null,\"limit_window_minutes\":null,\"resets_in_seconds\":66013}}")
+2026-12-02T08:55:57.311970Z ERROR codex_models_manager::manager: failed to load models cache: EOF while parsing a value at line 1 column 0
