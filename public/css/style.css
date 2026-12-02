@@ -1864,3 +1864,37 @@ body:has(#modal-root .modal-wrap) .toast.show { transform: translate(-50%, 0); }
 /* 방을 살짝 확대해서 강아지가 더 잘 보이게 (양옆은 조금 잘려요) */
 #screen-game .stage { overflow: hidden; }
 #screen-game .room-box, #screen-game .stage-ext { width: 118%; margin-left: -9%; }
+/* 꾸미기 창: 한 번에 한 종류씩 */
+.closet-top { display: flex; gap: 8px; align-items: stretch; margin-right: 46px; }
+.closet-top .segmented { flex: 1; margin: 0; }
+.gacha-mini { display: grid; justify-items: center; padding: 4px 10px; line-height: 1.15; min-height: 44px; }
+.gacha-mini small { font-size: 10.5px; font-weight: 700; opacity: .9; }
+.cat-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.cat-chips .chip-btn { padding: 4px 12px; }
+.filter-chips.small { margin: 4px 0 8px; align-items: center; }
+.filter-chips.small .chip-btn { min-height: 34px; padding: 2px 10px; font-size: 12px; }
+.closet-count { margin-left: auto; font-size: 11px; color: var(--ink-soft); }
+.closet-count .link { font-size: 11px; min-height: 0; padding: 0; }
+.closet .items { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.closet .item { font-size: 11px; padding: 6px 3px; }
+@media (max-width: 370px) { .closet .items { grid-template-columns: repeat(3, 1fr); } }
+/* 창이 열리면 방을 위로 올려서 강아지가 창 위에 보이게 */
+#screen-game .stage-ext.top { transition: flex-grow .25s ease-out; }
+#screen-game.sheet-open .stage-ext.top { flex-grow: 0.0001; }
+#screen-game.sheet-open .room-box { margin-top: calc(-10px + env(safe-area-inset-top)); }
+.closet-preview { width: 52px; height: auto; align-self: center; flex: none; margin: -6px 0; }
+@media (max-width: 380px) { .cat-chips .chip-btn { padding: 3px 9px; font-size: 13px; } .cat-chips { gap: 4px; } .closet-top .segmented button { padding: 4px; font-size: 13px; } }
+/* 놀이터: 아래 창은 꼭 필요한 것만 */
+#screen-game .panel.sheet.plaza .sheet-close { display: none; }
+#screen-game .panel.sheet.plaza { padding-top: 8px; }
+.plaza-sheet .plaza-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap; }
+.plaza-sheet .plaza-top b { font-size: 14px; white-space: nowrap; }
+.plaza-sheet .plaza-top .btns { display: flex; gap: 6px; }
+.plaza-sheet .spot-box { margin: 8px 0; }
+.plaza-sheet .emotes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.plaza-sheet .emotes .btn { padding: 4px 2px; font-size: 13px; }
+#screen-game .stage.plaza-mode .plaza-view { margin-top: calc(50px + env(safe-area-inset-top)); }
+#screen-game .stage.plaza-mode { justify-content: flex-start; }
+.hud-bottom .chat-dock { width: 100%; max-width: 420px; border-width: 3px; background: rgba(255, 252, 245, .96); }
+.panel.sheet .chat-dock { border-width: 2px; box-shadow: none; margin: 0 46px 8px 0; padding: 4px; }
+#screen-game .panel.sheet.plaza { max-height: calc(100% - 118px - min(75vw, 390px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }

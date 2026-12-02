@@ -1488,9 +1488,11 @@ function renderPanel() {
   const layer = $('#home-layer');
   panel.hidden = home;
   $('#screen-game').classList.toggle('sheet-open', !home);
+  panel.classList.toggle('plaza', !!state.plaza && state.tab === 'play');
   const close = el('button', { type: 'button', class: 'sheet-close', 'aria-label': '닫기', onclick: () => { sfx.tap(); setTab('home'); } }, '✕');
   const put = (node) => {
     if (home) { layer.replaceChildren(node); panel.replaceChildren(); } else { layer.replaceChildren(); panel.replaceChildren(close, node); }
+    placeChatDock();
   };
   if (out instanceof Promise) {
     out.then((node) => { if (node) put(node); }).catch((err) => toast(err.message, 'bad'));
@@ -1907,11 +1909,19 @@ function initChatDock() {
   Object.assign(chatDock, { node, log, input, sendBtn, note, tray, trayBtn });
 }
 
+// 채팅 창 자리: 우리집에서는 돌봄 버튼 위, 다른 탭에서는 아래 창 맨 위
+function placeChatDock() {
+  const d = chatDock;
+  if (!d.node) return;
+  if (state.tab === 'home') $('#home-layer .hud-bottom')?.prepend(d.node);
+  else { const panel = $('#panel'); panel.insertBefore(d.node, panel.children[1] ?? null); }
+}
+
 function updateChatDock() {
   initChatDock();
   const mode = state.plaza ? 'plaza' : (state.room?.members.length ?? 0) > 1 ? 'room' : null;
   const d = chatDock;
-  if (mode !== d.mode) { d.log.replaceChildren(); d.tray.hidden = mode !== 'plaza'; d.trayBtn.classList.toggle('on', mode === 'plaza'); }
+  if (mode !== d.mode) { d.log.replaceChildren(); d.tray.hidden = true; d.trayBtn.classList.remove('on'); }
   d.mode = mode;
   d.node.hidden = !mode;
   const canType = mode === 'room' && state.chatAllowed;
@@ -2104,7 +2114,6 @@ function closetPanel() {
   const dogTab = state.closetTab === 'dog';
   const slots = dogTab ? ['body', ...DOG_SLOTS.filter((x) => x !== 'body')] : ROOM_SLOTS; // 새 옷이 먼저 보이게
   const current = (slot) => (dogTab ? dog.equip[slot] : user.room[slot]);
-  const preview = dogTab ? el('img', { class: 'pixel', style: { width: `${DOG_W * 2}px`, height: `${DOG_H * 2}px`, display: 'block', margin: '0 auto' }, src: dogPortrait(dog.breed, dog.stage, { equip: dog.equip }), alt: '' }) : null;
   const itemNode = (id) => {
     const item = ITEMS[id];
     const owned = user.owned.includes(id);
@@ -2138,39 +2147,36 @@ function closetPanel() {
   };
   const ownedCount = user.owned.filter((id) => ITEMS[id]?.gacha !== false).length;
   const totalCount = Object.values(ITEMS).filter((i) => i.gacha !== false).length;
-  return el('div', {},
-    el('div', { class: 'gacha-box' },
-      el('div', {},
-        el('div', { class: 'title' }, '캡슐 뽑기'),
-        el('div', { class: 'meta' }, `모은 아이템 ${ownedCount} / ${totalCount}`),
-        el('button', { class: 'link', onclick: showOdds }, '확률 보기')),
-      el('button', { class: 'btn primary', onclick: doGacha },
-        free ? '오늘 무료 뽑기!'
-          : user.gachaTickets > 0 ? `뽑기권 쓰기 (${user.gachaTickets}장)`
-            : el('span', { class: 'price' }, '뽑기 ', el('img', { class: 'pixel', src: iconURL('coin', 2), alt: '코인' }), GACHA.price))),
-    el('div', { class: 'segmented' },
-      el('button', { class: dogTab ? 'on' : '', onclick: () => { state.closetTab = 'dog'; renderPanel(); } }, '강아지 꾸미기'),
-      el('button', { class: !dogTab ? 'on' : '', onclick: () => { state.closetTab = 'room'; renderPanel(); } }, '방 꾸미기')),
-    preview,
-    el('div', { class: 'filter-chips', role: 'group', 'aria-label': '보기' },
+  const LABEL = { head: '머리', neck: '목', face: '얼굴', body: '옷', wallpaper: '벽지', floor: '바닥', deco: '벽 장식', rug: '러그', bed: '침대', furni: '가구', toy: '장난감' };
+  const seasons = dogTab ? Object.entries(SEASONS).filter(([key]) => seasonActive(key, serverNow())) : [];
+  const cats = [...seasons.map(([key, S]) => ({ key: `season:${key}`, label: S.name, ids: Object.keys(ITEMS).filter((k) => ITEMS[k].season === key) })),
+    ...slots.map((slot) => ({ key: slot, label: LABEL[slot], ids: Object.keys(ITEMS).filter((k) => ITEMS[k].slot === slot && (!ITEMS[k].season || user.owned.includes(k))) }))];
+  const ck = dogTab ? 'closetCatDog' : 'closetCatRoom';
+  const cat = cats.find((c) => c.key === state[ck]) ?? cats[0];
+  const ids = cat.ids.filter(show);
+  const season = cat.key.startsWith('season:') ? SEASONS[cat.key.slice(7)] : null;
+  return el('div', { class: 'closet' },
+    el('div', { class: 'closet-top' },
+      dogTab ? el('img', { class: 'pixel closet-preview', src: dogPortrait(dog.breed, dog.stage, { equip: dog.equip }), alt: '지금 모습' }) : null,
+      el('div', { class: 'segmented' },
+        el('button', { class: dogTab ? 'on' : '', onclick: () => { state.closetTab = 'dog'; renderPanel(); } }, '🐶 강아지'),
+        el('button', { class: !dogTab ? 'on' : '', onclick: () => { state.closetTab = 'room'; renderPanel(); } }, '🏠 방')),
+      el('button', { class: 'btn primary gacha-mini', onclick: doGacha },
+        el('span', {}, '🎁 뽑기'),
+        el('small', {}, free ? '오늘 무료!' : user.gachaTickets > 0 ? `뽑기권 ${user.gachaTickets}장` : `코인 ${GACHA.price}`))),
+    el('div', { class: 'cat-chips', role: 'tablist' }, cats.map((c) => el('button', {
+      type: 'button', role: 'tab', class: `chip-btn ${c === cat ? 'on' : ''}`, 'aria-selected': String(c === cat),
+      onclick: () => { sfx.tab(); state[ck] = c.key; renderPanel(); },
+    }, c.label))),
+    el('div', { class: 'filter-chips small', role: 'group', 'aria-label': '보기' },
       [['all', '전체'], ['owned', '가진 것'], ['buy', '살 수 있어요']].map(([k, label]) => el('button', {
         type: 'button', class: `chip-btn ${filter === k ? 'on' : ''}`, 'aria-pressed': String(filter === k),
         onclick: () => { sfx.tab(); state.closetFilter = k; renderPanel(); },
-      }, label))),
-    // 🎃 계절 한정: 기간 동안 맨 위에 모아서 보여 줘요 (산 옷은 기간이 지나도 아래 칸에 남아요)
-    ...(dogTab ? Object.entries(SEASONS).filter(([key]) => seasonActive(key, serverNow())).map(([key, S]) => el('div', { class: 'season-shop' },
-      el('div', { class: 'section-title' }, `${S.name} 한정 · ${S.to[0]}월 ${S.to[1]}일까지`),
-      el('div', { class: 'items' }, Object.keys(ITEMS).filter((k) => ITEMS[k].season === key).map(itemNode)))) : []),
-    ...(() => {
-      const sections = slots.map((slot) => {
-        const ids = Object.keys(ITEMS).filter((k) => ITEMS[k].slot === slot && (!ITEMS[k].season || user.owned.includes(k)) && show(k));
-        if (!ids.length) return null;
-        const label = { head: '머리', neck: '목', face: '얼굴', body: '옷 · 코스튬', wallpaper: '벽지', floor: '바닥', deco: '벽 장식', rug: '러그', bed: '침대', furni: '가구', toy: '장난감' }[slot];
-        return el('div', {}, el('div', { class: 'section-title' }, label, el('small', { class: 'count' }, ` ${ids.length}`)), el('div', { class: 'items' }, ids.map(itemNode)));
-      }).filter(Boolean);
-      if (sections.length) return sections;
-      return [el('p', { class: 'empty-state' }, filter === 'owned' ? '아직 가진 게 없어요. 뽑기나 가게에서 골라 봐요!' : '지금 코인으로 살 수 있는 게 없어요. 돌봄과 놀이로 코인을 모아 봐요!')];
-    })());
+      }, label)),
+      el('span', { class: 'closet-count' }, `모은 것 ${ownedCount}/${totalCount} · `, el('button', { class: 'link', onclick: showOdds }, '뽑기 확률'))),
+    season ? el('p', { class: 'hint' }, `${season.name} 한정 · ${season.to[0]}월 ${season.to[1]}일까지`) : null,
+    ids.length ? el('div', { class: 'items' }, ids.map(itemNode))
+      : el('p', { class: 'empty-state' }, filter === 'owned' ? '아직 가진 게 없어요. 뽑기나 가게에서 골라 봐요!' : filter === 'buy' ? '지금 코인으로 살 수 있는 게 없어요. 돌봄과 놀이로 코인을 모아 봐요!' : '아직 준비 중이에요.'));
 }
 
 function itemThumb(id) {
@@ -2720,7 +2726,7 @@ function renderSpotBox() {
   const info = spot && PLAZA_SPOTS[spot];
   let content;
   if (!info) {
-    content = [el('b', {}, '놀이터를 돌아다녀 보세요!'), el('div', { class: 'meta' }, '선물 상자·줄넘기 터·장난감 방(왼쪽), 쿠션 탑·간식 공장·축구장(오른쪽 아래), 술래잡기 마당·패션쇼 무대(위쪽), 보물 모래밭(연못 아래)에 가면 같이 놀 수 있어요.')];
+    content = [el('b', {}, '놀이터를 돌아다녀 보세요!'), el('div', { class: 'meta' }, '놀이 장소에 가면 친구들과 같이 놀 수 있어요. ⓘ를 누르면 장소를 알려 줘요.')];
   } else if (spot === 'soccer') {
     const g = p.soccer;
     const team = g?.teams[myId()];
@@ -2859,12 +2865,20 @@ function openQuickCloset() {
 function plazaPanel() {
   const p = state.plaza;
   const myEmotes = state.me.dog.emotes ?? ['bark', 'jump', 'wave', 'spin'];
-  return el('div', {},
+  const safety = () => modal({
+    title: '🌳 멍뭉 놀이터',
+    body: el('div', {},
+      el('p', {}, '선물 상자·줄넘기 터·장난감 방(왼쪽), 쿠션 탑·간식 공장·축구장(오른쪽 아래), 술래잡기 마당·패션쇼 무대(위쪽), 보물 모래밭(연못 아래)에 가면 같이 놀 수 있어요.'),
+      el('p', { class: 'hint' }, '놀이터는 누구나 오는 곳이라 글자 채팅은 없어요. 모르는 친구에게 이름·학교·전화번호를 알려 주지 마세요. 불편한 친구는 강아지를 눌러 차단하거나 신고할 수 있어요.')),
+    buttons: [{ label: '알겠어요!' }],
+  });
+  return el('div', { class: 'plaza-sheet' },
     el('div', { class: 'plaza-top' },
-      el('b', { id: 'plaza-count' }, `${p.channel}번 놀이터 · ${p.count}/${PLAZA.cap}`),
+      el('b', { id: 'plaza-count' }, `${p.channel}번 · ${p.count}/${PLAZA.cap}`),
       el('span', { class: 'btns' },
-        el('button', { class: 'btn small', onclick: openChannels }, '놀이터 바꾸기'),
-        el('button', { class: 'btn small secondary', onclick: () => leavePlaza() }, '집으로'))),
+        el('button', { class: 'btn small', onclick: safety, 'aria-label': '놀이터 안내' }, 'ⓘ'),
+        el('button', { class: 'btn small', onclick: openChannels }, '바꾸기'),
+        el('button', { class: 'btn small secondary', onclick: () => leavePlaza() }, '🏠 집으로'))),
     el('div', { id: 'spot-box', class: 'spot-box' }),
     el('div', { class: 'emotes' }, Object.entries(EMOTES).map(([k, em]) => {
       const has = myEmotes.includes(k);
@@ -2872,8 +2886,7 @@ function plazaPanel() {
         class: `btn small ${has ? '' : 'locked'}`, disabled: !has, title: has ? '' : `Lv ${em.level}에 배워요`,
         onclick: () => state.socket.emit('plaza:emote', { kind: k }),
       }, has ? em.name : `Lv ${em.level}`);
-    })),
-    el('p', { class: 'hint' }, '놀이터는 누구나 오는 곳이라 글자 채팅은 없어요. 모르는 친구에게 이름·학교·전화번호를 알려 주지 마세요. 불편한 친구는 강아지를 눌러 차단하거나 신고할 수 있어요.'));
+    })));
 }
 
 async function openChannels() {
