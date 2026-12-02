@@ -30,7 +30,8 @@ h2{font-size:clamp(24px,3vw,32px);margin-bottom:8px}
 .room{position:relative;width:100%;aspect-ratio:9/16;border:4px solid #4a3330;border-radius:24px;overflow:hidden;background:#f3d9c0}
 .room img{position:absolute;pointer-events:none}
 .room .bg{inset:0;width:100%;height:100%;object-fit:cover}
-.room .dog{transition:left .9s ease-in-out}
+.room .dog,.room .shadow{transition:left .8s ease-in-out,bottom .8s ease-in-out,width .8s ease-in-out}
+.room .shadow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(74,51,48,.38),rgba(74,51,48,0));pointer-events:none}
 .notes{display:grid;gap:14px}
 .note{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
 .note b{font-family:Jua,sans-serif;font-weight:400;font-size:19px}
@@ -48,7 +49,7 @@ img{max-width:100%}
 .sheets figcaption{background:var(--card);padding:4px 10px;font-size:13px;color:var(--soft)}
 details summary{cursor:pointer;font-family:Jua,sans-serif;font-size:20px}
 @media(max-width:720px){.grid2{grid-template-columns:minmax(0,1fr)}.room{max-width:340px;margin:0 auto}.stage{aspect-ratio:4/3}}
-@media(prefers-reduced-motion:reduce){.room .dog{transition:none}}
+@media(prefers-reduced-motion:reduce){.room .dog,.room .shadow{transition:none}}
 </style>
 
 <section class="band">
@@ -76,7 +77,7 @@ details summary{cursor:pointer;font-family:Jua,sans-serif;font-size:20px}
       <li>땅 그림이 16:9로 와서 아래 띠만 잘라 썼어요. 다음엔 처음부터 띠로 요청해요.</li>
       <li>배경을 끊김 없이 이으려고 양 끝을 섞었더니, 가까이 보면 섞인 자리에 살짝 겹친 흔적이 있어요.</li>
       <li>방은 처음에 창문만 비스듬한 시점 오류가 있어서, 정면 한 점 원근으로 다시 만들었어요. 정면 가구와 원근이 맞아요.</li>
-      <li>방 그림은 세로 9:16이에요. 태블릿에서는 양옆을 늘려 그려야 해요.</li><li>가구 크기·위치는 눈대중으로 놓은 것이라, 실제 꾸미기에서는 놓을 자리를 정해야 해요.</li>
+      <li>방 그림은 세로 9:16이에요. 태블릿에서는 양옆을 늘려 그려야 해요.</li><li>가구를 놓는 규칙을 정했어요: 바닥에 닿는 점과 깊이로 위치·크기를 정하고(뒤일수록 작게), 바닥에 그림자를 깔고, 앞에 있는 것이 위에 그려져요. 세워 두는 물건은 받침 위에 올려요. 방을 누르면 코기가 그 깊이로 가면서 크기가 바뀌어요.</li><li>가구 그림 자체는 살짝 위에서 본 시점이라 대부분 맞지만, 소파·안락의자처럼 큰 가구는 실제로 놓아 보고 다시 그릴지 정해요.</li>
     </ul></div>
   </div>
 </section>
@@ -151,17 +152,57 @@ load(cur); requestAnimationFrame(frame);
 // ---------- 집 방 ----------
 const room = $('#room');
 const F = D.furni;
-// [가구 번호, 왼쪽%, 아래쪽%, 너비%] — 바닥 가구는 아래 기준, 벽 장식은 위 기준
-const place = [[3, 3, 53, 17, 'floor'], [2, 70, 53, 28, 'floor'], [7, 58, 36, 22, 'floor'], [4, 20, 12, 52, 'floor'], [0, 3, 22, 36, 'floor'], [1, 64, 17, 30, 'floor'], [8, 3, 6, 15, 'wall'], [9, 84, 18, 12, 'wall']];
+// 바닥 배치 규칙: 물건마다 "바닥에 닿는 점"(가운데 x%, 깊이 d: 0=뒷벽 ~ 1=맨 앞)을 정해요.
+// 깊이에 따라 화면 높이와 크기가 정해지고(뒤일수록 작게), 바닥 물건은 접지 그림자를 깔고, 앞에 있는 것이 위에 그려져요.
+const FLOOR_TOP = 39.5; // 걸레받이 선 (방 그림 높이의 %)
+const depthY = (d) => FLOOR_TOP + (100 - FLOOR_TOP) * d; // 바닥에 닿는 점의 화면 높이(위에서 %)
+const depthS = (d) => 0.58 + 0.42 * d; // 깊이에 따른 크기 배율
+const AR = 9 / 16; // 방 그림 가로:세로
+const items = [
+  { i: 3, x: 12, d: 0.06, w: 26 }, // 화분 (뒷벽 앞 바닥)
+  { i: 2, x: 78, d: 0.05, w: 46, id: 'shelf' }, // 장난감 선반 (뒷벽에 붙임)
+  { i: 9, on: 'shelf', x: 68, w: 13 }, // 세워 두는 액자는 선반 위에
+  { i: 4, x: 50, d: 0.7, w: 62, flat: true }, // 러그 (바닥에 깔림: 그림자 없음, 맨 아래)
+  { i: 7, x: 74, d: 0.38, w: 26 }, // 장난감 상자
+  { i: 0, x: 24, d: 0.6, w: 40 }, // 강아지 침대
+  { i: 1, x: 80, d: 0.8, w: 32 }, // 밥그릇·물그릇
+  { i: 8, wall: true, x: 12, y: 9, w: 15 }, // 벽시계
+  { i: 10, wall: true, x: 88, y: 16, w: 20 }, // 벽 선반
+];
 const bgImg = document.createElement('img'); bgImg.className = 'bg'; bgImg.alt = '';
 room.append(bgImg);
-for (const [i, l, b, w, kind] of place) { if (!F[i]) continue; const e = document.createElement('img'); e.src = F[i].src; e.alt = ''; e.style.left = `${l}%`; e.style.width = `${w}%`; if (kind === 'floor') e.style.bottom = `${b}%`; else e.style.top = `${b}%`; room.append(e); }
+const els = {};
+const put = (e, it, d) => {
+  const s = depthS(d); const w = it.w * s;
+  e.style.width = `${w}%`; e.style.left = `${it.x - w / 2}%`;
+  e.style.bottom = `${100 - depthY(d)}%`; e.style.zIndex = String(it.flat ? 1 : 10 + Math.round(d * 100));
+  if (it.shadow) Object.assign(it.shadow.style, { width: `${w * 0.86}%`, left: `${it.x - w * 0.43}%`, height: `${w * 0.16 * AR}%`, bottom: `${100 - depthY(d) - w * 0.05 * AR}%`, zIndex: String(9 + Math.round(d * 100)) });
+};
+for (const it of items) {
+  if (!F[it.i]) continue;
+  const e = document.createElement('img'); e.src = F[it.i].src; e.alt = ''; els[it.id ?? it.i] = { e, it };
+  if (it.wall) { Object.assign(e.style, { left: `${it.x - it.w / 2}%`, top: `${it.y}%`, width: `${it.w}%`, zIndex: '5', filter: 'drop-shadow(0 4px 3px rgba(74,51,48,.25))' }); room.append(e); continue; }
+  if (it.on) continue;
+  if (!it.flat) { it.shadow = document.createElement('i'); it.shadow.className = 'shadow'; room.append(it.shadow); }
+  put(e, it, it.d); room.append(e);
+}
+// 위에 올려 두는 물건: 받침 물건의 윗면에 닿게 (그림을 불러온 뒤 높이를 알 수 있어요)
+for (const it of items.filter((x) => x.on)) {
+  const base = els[it.on]; const e = els[it.i].e; room.append(e);
+  const place = () => { const be = base.e; const hPct = (be.getBoundingClientRect().height / room.getBoundingClientRect().height) * 100; const s = depthS(base.it.d); const w = it.w * s;
+    Object.assign(e.style, { width: `${w}%`, left: `${it.x - w / 2}%`, bottom: `${100 - depthY(base.it.d) + hPct * 0.97}%`, zIndex: String(11 + Math.round(base.it.d * 100)) }); };
+  if (base.e.complete) place(); else base.e.addEventListener('load', place);
+  addEventListener('resize', place);
+}
 const dogEl = document.createElement('img'); dogEl.className = 'dog'; dogEl.alt = '코기'; dogEl.src = (D.corgi.pose_front || D.corgi.pose_sit || D.corgi.run_1).src;
-Object.assign(dogEl.style, { left: '34%', bottom: '15%', width: '32%' }); room.append(dogEl);
+const dogIt = { x: 50, d: 0.72, w: 34 }; dogIt.shadow = document.createElement('i'); dogIt.shadow.className = 'shadow'; room.append(dogIt.shadow, dogEl); put(dogEl, dogIt, dogIt.d);
+room.addEventListener('pointerdown', (e) => {
+  const r = room.getBoundingClientRect(); const yp = ((e.clientY - r.top) / r.height) * 100;
+  dogIt.d = Math.max(0.15, Math.min(1, (yp - FLOOR_TOP) / (100 - FLOOR_TOP))); dogIt.x = Math.max(12, Math.min(88, ((e.clientX - r.left) / r.width) * 100)); put(dogEl, dogIt, dogIt.d);
+});
 const setRoom = (t) => { bgImg.src = D.room[t].src; document.querySelectorAll('#roomTabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === t))); };
 $('#roomTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setRoom(b.dataset.t); });
 setRoom('day');
-room.addEventListener('pointerdown', (e) => { const r = room.getBoundingClientRect(); const p = ((e.clientX - r.left) / r.width) * 100 - 15; dogEl.style.left = `${Math.max(0, Math.min(70, p))}%`; });
 // ---------- 아이콘 · UI · 시트 ----------
 $('#icons').innerHTML = [...D.icons, ...D.items].map((o) => `<div><img src="${o.src}" alt=""></div>`).join('');
 $('#ui').innerHTML = [...D.ui, ...D.finish].map((o) => `<div><img src="${o.src}" alt=""></div>`).join('');
