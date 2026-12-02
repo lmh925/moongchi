@@ -22,6 +22,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # 새 멍뭉고치(앱)를 웹용으로 빌드해서 이미지에 넣어요 → /app
+      - run: npm ci --prefix apps/meongmung
+      - run: npm run typecheck --prefix apps/meongmung
+      - run: npm run build --prefix apps/meongmung
+      - run: cp -r apps/meongmung/dist app-dist
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3

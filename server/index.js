@@ -130,6 +130,12 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     .replace('{{CONTACT}}', (process.env.CONTACT_EMAIL ?? '운영자에게 문의 (연락처 준비 중)').replace(/[<>&"]/g, ''));
   app.get(['/admin', '/admin/'], (req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(root, 'public', 'admin.html')); });
   app.get(['/privacy', '/privacy.html'], (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('html').send(privacyHtml); });
+  // 🆕 새 멍뭉고치 (Phaser 앱을 웹으로): /app 에서 열려요. 그림·코드는 오래 저장, index.html은 늘 새로
+  const appDir = path.join(root, 'app-dist');
+  if (fs.existsSync(path.join(appDir, 'index.html'))) {
+    app.get(['/app', '/app/'], (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(appDir, 'index.html')); });
+    app.use('/app', express.static(appDir, { index: false, maxAge: '7d' }));
+  }
   app.use('/v/:build/shared', express.static(path.join(root, 'shared'), forever));
   app.use('/v/:build', express.static(path.join(root, 'public'), forever));
   app.use(express.static(path.join(root, 'public'), { ...noCache, index: false }));

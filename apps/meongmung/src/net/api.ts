@@ -7,9 +7,20 @@ import { io, type Socket } from 'socket.io-client';
 const BASE: string = (import.meta.env.VITE_SERVER as string | undefined) ?? '';
 const TOKEN_KEY = 'meongmung.token';
 
-let token: string | null = store.get<string | null>(TOKEN_KEY, null);
+// 웹 게임과 같은 주소에서 돌면 로그인도 함께 써요: 같은 이름으로, 글자 그대로 저장해요
+function readToken(): string | null {
+  try {
+    const raw = window.localStorage.getItem(TOKEN_KEY);
+    if (!raw) return null;
+    return raw.startsWith('"') ? (JSON.parse(raw) as string) : raw; // 예전 앱 형식("…")도 읽어요
+  } catch { return store.get<string | null>(TOKEN_KEY, null); }
+}
+let token: string | null = readToken();
 export const getToken = () => token;
-export function setToken(t: string | null) { token = t; store.set(TOKEN_KEY, t); }
+export function setToken(t: string | null) {
+  token = t;
+  try { if (t) window.localStorage.setItem(TOKEN_KEY, t); else window.localStorage.removeItem(TOKEN_KEY); } catch { store.set(TOKEN_KEY, t); }
+}
 
 export class ApiError extends Error { constructor(message: string, public status: number) { super(message); } }
 

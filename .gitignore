@@ -6,3 +6,4 @@ __pycache__/
 tools/music/out/
 apps/*/node_modules/
 apps/*/dist/
+app-dist/
