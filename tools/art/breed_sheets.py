@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 GEN = os.path.join(ROOT, "tools/art/codex_gen.sh")
 STYLE_REF = os.path.join(ROOT, "docs/art_tests/codex/a_corgi/ref_A_screen_dog.png")
 CORGI_REF = os.path.join(ROOT, "docs/art_tests/codex/a_corgi/base_v5.png")
+BICHON_REF = os.path.join(ROOT, "docs/art_tests/codex/a_bichon/base.png")
 
 COMMON = ("The attached reference image(s) show the approved main character (character + style reference). Keep EXACTLY the same dog: "
           "same face, eyes, blush, coat color and texture, markings, head shape, ear shape, tail, body proportions, outline style and coloring. "
@@ -59,11 +60,13 @@ def main():
     if mode == "base":
         p = (f"Character: {breed}\n\nPose: full body, side view (slight three-quarter) facing RIGHT, standing calmly on all four legs with all legs visible, "
              "gentle happy closed-mouth smile, eyes open. No collar or accessories. Centered, large in frame with margin. Transparent background (real alpha), no ground shadow, no text.\n\n"
-             "Style: match the art style of the attached reference images (warm brown outlines, bright warm colors, friendly face with soft blush) — the corgi is only a STYLE reference, "
-             "do not copy its breed features; keep this breed's real features first.")
+             "Cuteness: extremely cute and lovable like a plush toy; big round eyes with one white highlight (dark eyes unless the breed description says otherwise); a clear, readable face; soft pink blush. "
+             "Colors: accurate breed colors; white fur must be pure white with very light COOL gray shadows (never yellow or cream unless the breed is cream).\n\n"
+             "Style: match the art style of the attached reference images (warm brown outlines, clean flat colors with soft shading, friendly face) — the corgi and bichon are only STYLE references, "
+             "do not copy their breed features; keep this breed's real features first.")
         with ThreadPoolExecutor(2) as ex:
             for n in ("base_v1", "base_v2"):
-                ex.submit(run, folder, n, p, [STYLE_REF, CORGI_REF])
+                ex.submit(run, folder, n, p, [STYLE_REF, CORGI_REF, BICHON_REF])
         return
     base = os.path.join(folder, "base.png")
     names = sys.argv[3:] or list(SHEETS) + list(EDITS)
