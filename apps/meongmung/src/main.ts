@@ -8,6 +8,8 @@ import { registerBgm, playBgm, unlockAudio, installDevice } from '@platform';
 import bgm from './bgm.json';
 import { RoomScene } from './game/RoomScene';
 import { TownScene } from './game/TownScene';
+import { CafeScene } from './game/CafeScene';
+import { leaveCafe } from './ui/cafe';
 import { buildHud, homeTrack } from './ui/hud';
 import { bus } from './bus';
 import { getToken, setToken, connectSocket, type ApiError } from './net/api';
@@ -62,6 +64,7 @@ async function boot() {
   });
   game.scene.add('room', RoomScene, true);
   game.scene.add('town', TownScene, false);
+  game.scene.add('cafe', CafeScene, false);
   // 🏘️ 장면 바꾸기: 우리집 ↔ 마을 ↔ 친구 집 구경
   let current = 'room';
   bus.on('goto', (d) => {
@@ -71,6 +74,8 @@ async function boot() {
     current = scene;
     document.body.classList.toggle('in-town', scene === 'town');
     document.body.classList.toggle('visiting', !!visit);
+    document.body.classList.toggle('in-cafe', scene === 'cafe');
+    if (scene !== 'cafe') leaveCafe();
     game.scene.start(scene, visit ? { visit } : {});
   });
 

@@ -3,6 +3,7 @@ import { sfx, device, playBgm, getVolume, setVolume, unlockAudio, envAt } from '
 import { bus } from '../bus';
 import { getPet, care, tick, getQuests, artBreed, artFor, type Care, type Stat } from '../state';
 import { api, getSocket } from '../net/api';
+import { installCafeUi } from './cafe';
 import { SHOP, CLOSET, GAMES, PLACES, DIARY } from './content';
 // @ts-ignore — 서버와 함께 쓰는 견종 목록
 import { BREEDS } from '@shared/data.js';
@@ -72,13 +73,14 @@ export function buildHud(root: HTMLElement) {
   setInterval(refresh, 1000);
   bus.on('dog:tap', () => { /* 나중에: 강아지 카드 열기 등 */ });
   bus.on('toast', (m) => toast(String(m)));
+  installCafeUi({ toast, openPanel, closePanel: closeSheet });
   bus.on('town:dog', (d) => void townDog(d as TownMember));
   bus.on('town:house', (d) => townHouse(d as { userId: number; nickname: string; mine: boolean }));
   bus.on('visiting', (v) => {
     const vv = v as { owner: { nickname: string }; dog: { name: string } };
     toast(`🏠 ${vv.owner.nickname}네 집에 놀러 왔어요! ${vv.dog.name}(이)가 반겨요`);
   });
-  root.append(h('button', { class: 'go-home puff', onclick: () => { sfx.tab(); bus.emit('goto', 'town'); setTab('village'); } }, '🏘️ 마을로 돌아가기'));
+  root.append(h('button', { class: 'go-home puff', onclick: () => { sfx.tab(); closeSheet(); bus.emit('goto', 'town'); setTab('village'); } }, '🏘️ 마을로 돌아가기'));
 }
 
 function careBtn(kind: Care, icon: string, label: string) {
