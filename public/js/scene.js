@@ -519,6 +519,38 @@ export function renderRoom(decor = {}, env = null) {
   return c;
 }
 
+// 세로 화면용: 방 위아래로 이어지는 벽지·바닥 (방 그림은 그대로 두고 화면만 채워요)
+export const EXT_H = 360;
+export function renderRoomExt(decor = {}, env = null) {
+  const src = document.createElement('canvas');
+  src.width = SCENE_W; src.height = SCENE_H;
+  const sctx = src.getContext('2d');
+  drawWall(sctx, decor.wallpaper);
+  drawFloor(sctx, decor.floor);
+  const top = document.createElement('canvas');
+  top.width = SCENE_W; top.height = EXT_H;
+  const tctx = top.getContext('2d');
+  const wallH = FLOOR_TOP - 8; // 위 몰딩·아래 걸레받이를 뺀 벽지 부분
+  for (let y = EXT_H; y > -wallH; y -= wallH) tctx.drawImage(src, 0, 3, SCENE_W, wallH, 0, y - wallH, SCENE_W, wallH);
+  rect(tctx, 0, 0, SCENE_W, 4, '#8a5429');
+  rect(tctx, 0, 4, SCENE_W, 1, '#a86b3a');
+  const bot = document.createElement('canvas');
+  bot.width = SCENE_W; bot.height = EXT_H;
+  const bctx = bot.getContext('2d');
+  const floorH = SCENE_H - FLOOR_TOP;
+  for (let y = 0; y < EXT_H; y += floorH) bctx.drawImage(src, 0, FLOOR_TOP, SCENE_W, floorH, 0, y, SCENE_W, floorH);
+  // 아래로 갈수록 살짝 어둡게 (방 가운데에 눈이 가도록)
+  const g = bctx.createLinearGradient(0, 0, 0, EXT_H);
+  g.addColorStop(0, 'rgba(74,51,48,0)'); g.addColorStop(1, 'rgba(74,51,48,0.28)');
+  bctx.fillStyle = g; bctx.fillRect(0, 0, SCENE_W, EXT_H);
+  if (env && env.light && env.light !== '#ffffff') {
+    for (const c of [tctx, bctx]) {
+      c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = env.light; c.fillRect(0, 0, SCENE_W, EXT_H); c.restore();
+    }
+  }
+  return { top, bot };
+}
+
 // ---------- 장면 ----------
 const TRICK_TIME = {
   sit: 1.8, paw: 1.8, spin: 1.4, jump: 1.4, bow: 1.6, roll: 1.6, dance: 2.4, bang: 2.4, sing: 2.4,
@@ -592,7 +624,20 @@ export class Scene {
     this.overlay.replaceChildren();
   }
 
-  setDecor(decor) { this.decor = decor ?? {}; this.bg = renderRoom(this.decor, this.env); }
+  setDecor(decor) { this.decor = decor ?? {}; this.bg = renderRoom(this.decor, this.env); this.drawExt(); }
+
+  // 세로 화면에서 방 위아래를 채우는 캔버스 2개를 연결해요
+  setExt(top, bot) { this.ext = top && bot ? { top, bot } : null; this.drawExt(); }
+
+  drawExt() {
+    if (!this.ext) return;
+    const r = renderRoomExt(this.decor, this.env);
+    for (const k of ['top', 'bot']) {
+      const c = this.ext[k];
+      c.width = r[k].width; c.height = r[k].height;
+      const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(r[k], 0, 0);
+    }
+  }
 
   // 30초마다 시간·날씨를 다시 보고 창밖을 새로 그려요
   refreshEnv(force = false) {
@@ -604,6 +649,7 @@ export class Scene {
     if (force || prev.weather !== this.env.weather || prev.sky[0] !== this.env.sky[0] || prev.season !== this.env.season) {
       this.bg = renderRoom(this.decor, this.env);
     }
+    if (prev.light !== this.env.light) this.drawExt();
   }
 
   // 내 강아지 수치 (0~100): 배고프면 🍖, 지저분하면 냄새, 심심하면 💗 말풍선

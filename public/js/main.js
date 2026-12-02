@@ -404,7 +404,7 @@ async function startTutorial(name = state.me?.dog?.name ?? '강아지') {
   for (let k = 0; k < 120 && $('#modal-root').children.length; k++) await new Promise((r) => setTimeout(r, 500));
   if (state.tab !== 'home') setTab('home');
   await new Promise((r) => setTimeout(r, 500));
-  const act = (k) => () => document.querySelector(`#panel [data-act="${k}"]`);
+  const act = (k) => () => document.querySelector(`#home-layer [data-act="${k}"]`);
   runTutorial([
     { text: `${name}(이)가 우리 집에 왔어요! 🐶 처음이라 조금 떨린대요. 같이 돌봐 줄까요?`, wait: 'next' },
     { text: '먼저 반갑게 💕 쓰다듬기를 눌러 봐요!', target: act('heart'), wait: 'click' },
@@ -750,6 +750,7 @@ function enterGame(me) {
         else state.socket?.emit('room:pet', { userId: e.id });
       },
     });
+    state.scene.setExt($('#stage-ext-top'), $('#stage-ext-bot'));
     connectSocket();
     setInterval(tick, 1000);
     setInterval(autoPlay, 15_000);
@@ -1483,9 +1484,17 @@ function renderPanel() {
     notebook: notebookPanel,
   }[state.tab];
   const out = render();
+  const home = state.tab === 'home';
+  const layer = $('#home-layer');
+  panel.hidden = home;
+  $('#screen-game').classList.toggle('sheet-open', !home);
+  const close = el('button', { type: 'button', class: 'sheet-close', 'aria-label': '닫기', onclick: () => { sfx.tap(); setTab('home'); } }, '✕');
+  const put = (node) => {
+    if (home) { layer.replaceChildren(node); panel.replaceChildren(); } else { layer.replaceChildren(); panel.replaceChildren(close, node); }
+  };
   if (out instanceof Promise) {
-    out.then((node) => { if (node) panel.replaceChildren(node); }).catch((err) => toast(err.message, 'bad'));
-  } else panel.replaceChildren(out);
+    out.then((node) => { if (node) put(node); }).catch((err) => toast(err.message, 'bad'));
+  } else put(out);
   tick();
 }
 
@@ -1559,28 +1568,39 @@ function homeShortcuts() {
   const { me } = state;
   const dog = me.dog;
   const away = !!dog.school;
-  const tiles = [];
+  const mine = [];
+  const social = [];
+  mine.push(shortcut('🐶', `Lv ${dog.level}`, openMyCard));
   const q = me.progress?.quest;
   if (q) {
     const n = q.list.filter((x) => x.done).length;
-    tiles.push(shortcut('📋', '오늘 약속', () => shortcutSheet('📋 오늘의 약속', el('div', {}, questCard(me.progress))), { badge: q.allDone ? '✔' : `${n}/3`, hot: !q.allDone }));
+    mine.push(shortcut('📋', '약속', () => shortcutSheet('📋 오늘의 약속', el('div', {}, questCard(me.progress))), { badge: q.allDone ? '✔' : `${n}/3`, hot: !q.allDone }));
   }
   const v = me.village ?? { places: [] };
   const next = nextPlace(v);
   const villageReady = (next && (me.asks?.heartsTotal ?? 0) >= next[1].hearts) || (me.cafe?.open && Date.now() >= me.cafe.open.endsAt);
-  tiles.push(shortcut('🗺️', '마을', () => shortcutSheet('🗺️ 멍뭉 마을', el('div', {}, villageCard(me, { onMap: openMap, onPlace: visitPlace }))), { badge: villageReady ? '!' : null, hot: villageReady }));
+  mine.push(shortcut('🗺️', '마을', () => shortcutSheet('🗺️ 멍뭉 마을', el('div', {}, villageCard(me, { onMap: openMap, onPlace: visitPlace }))), { badge: villageReady ? '!' : null, hot: villageReady }));
   if (me.journal && !me.journal.written) {
-    tiles.push(shortcut('📔', '오늘 일기', () => openJournalEditor({ post, dog: me.dog, onSaved: async (res) => { applyMe(res); await handleEvents(res.events); renderPanel(); } }), { badge: `+${JOURNAL.coins}`, hot: true }));
+    mine.push(shortcut('📔', '일기', () => openJournalEditor({ post, dog: me.dog, onSaved: async (res) => { applyMe(res); await handleEvents(res.events); renderPanel(); } }), { badge: '!', hot: true }));
   }
   const info = dog.birthdayInfo;
-  if (!info) tiles.push(shortcut('🎂', '생일 정하기', () => openBirthdayEdit(dog), { badge: '!', hot: true }));
-  else if (info.daysLeft === 0 && info.party) tiles.push(shortcut('🎉', '오늘 생일!', openMyCard, { hot: true }));
-  if (me.slots) tiles.push(shortcut('🐶', '강아지들', () => shortcutSheet('🐶 우리 강아지들', el('div', {}, dogsRow())), { badge: (me.dogs ?? []).length > 1 ? `${me.dogs.length}` : null }));
+  if (!info) mine.push(shortcut('🎂', '생일', () => openBirthdayEdit(dog), { badge: '!', hot: true }));
+  else if (info.daysLeft === 0 && info.party) mine.push(shortcut('🎉', '생일!', openMyCard, { hot: true }));
+  if (me.slots) social.push(shortcut('🏠', '강아지들', () => shortcutSheet('🐶 우리 강아지들', el('div', {}, dogsRow())), { badge: (me.dogs ?? []).length > 1 ? `${me.dogs.length}` : null }));
+  social.push(...socialShortcuts(away));
+  const news = newsItems(me.news);
+  if (news.length) social.push(shortcut('📰', '뉴스', () => openNews(me.news), { badge: me.news?.friends?.length ? `${me.news.friends.length}` : null }));
+  return [el('div', { class: 'hud-col left' }, mine), el('div', { class: 'hud-col right' }, social)];
+}
+
+// 같은 방 친구들: 친구 사이 · 간식 파티 (우리 집·친구 집 둘 다)
+function socialShortcuts(away) {
+  const out = [];
   const others = [...(state.scene?.entities.values() ?? [])].filter((e) => e.id !== myId() && e.dog && !e.dog.atSchool);
-  if (others.length) tiles.push(shortcut('💞', '친구 사이', () => shortcutSheet('💞 강아지 친구들', el('div', {}, bondList())), { badge: `${others.length}` }));
+  if (others.length) out.push(shortcut('💞', '친구 사이', () => shortcutSheet('💞 강아지 친구들', el('div', {}, bondList())), { badge: `${others.length}` }));
   const roomies = (state.room?.members ?? []).filter((m) => m.userId !== myId()).length;
   if (roomies) {
-    tiles.push(shortcut('🍪', state.party ? '파티 중!' : '간식 파티', () => modal({
+    out.push(shortcut('🍪', state.party ? '파티 중' : '간식 파티', () => modal({
       title: '🍪 간식 파티',
       body: el('p', { class: 'center' }, '30초 동안 떨어지는 간식을 누가 더 많이 먹을까? 간식을 톡 누르거나, 손가락으로 끌면 졸졸 따라 달려가요!'),
       buttons: [{ label: '다음에', kind: 'secondary' }, {
@@ -1589,31 +1609,27 @@ function homeShortcuts() {
       }],
     }), { hot: !state.party, disabled: !!state.party || away }));
   }
-  const news = newsItems(me.news);
-  if (news.length) tiles.push(shortcut('📰', '뉴스', () => openNews(me.news), { badge: me.news?.friends?.length ? `${me.news.friends.length}` : null }));
-  return el('div', { class: 'shortcuts' }, tiles);
+  return out;
 }
 
+// 우리집: 방 화면 위에 바로 올라가는 버튼들 (왼쪽·오른쪽 바로가기, 아래 돌봄 버튼)
 function homePanel() {
   const dog = state.me.dog;
-  const p = PERSONALITIES[dog.personality];
   const away = !!dog.school;
-  return el('div', { class: 'home-panel' },
-    el('div', { class: 'home-head' },
-      el('h3', {}, `${dog.name}`, el('span', { class: 'chip' }, `${breedOf(dog.breed)?.name ?? ''}`), el('span', { class: 'chip', title: p.name }, p.emoji)),
-      el('button', { type: 'button', class: 'home-level', onclick: openMyCard, 'aria-label': '강아지 카드 보기' },
-        levelBar(dog), el('span', { class: 'home-card-label' }, '🐶 카드'))),
-    away ? el('div', { class: 'school-board' }, `${dog.name}(은)는 학교에서 공부 중이에요`, el('div', { class: 'big', id: 'school-left' }, ''), '돌아오면 알림장을 받을 수 있어요!',
-      el('div', { class: 'row' },
-        el('button', { class: 'btn small', onclick: leaveSchool }, '조퇴하고 데려오기'),
-        el('button', { class: 'btn small primary', onclick: () => setTab('school') }, '빨리 오게 하기'))) : null,
-    el('div', { class: 'actions' },
-      actionBtn(`밥주기${state.me.food ? ` ${state.me.food.n}/${FOOD.kibbleMax}` : ''}`, 'food', openFoodBowl, away),
-      actionBtn('빗질하기', 'brush', () => doCare('brush'), away),
-      actionBtn('쓰다듬기', 'heart', () => doCare('pet'), away || !!state.party),
-      actionBtn('개인기', 'star', openTricks, away)),
-    el('div', { id: 'patience-meter', class: 'patience-meter' }),
-    homeShortcuts());
+  return el('div', { class: 'home-hud' },
+    ...homeShortcuts(),
+    el('div', { class: 'hud-bottom' },
+      el('div', { id: 'patience-meter', class: 'patience-meter' }),
+      away ? el('div', { class: 'school-board float' },
+        el('div', {}, `${dog.name}(은)는 학교에서 공부 중 · `, el('b', { id: 'school-left' }, '')),
+        el('div', { class: 'row' },
+          el('button', { class: 'btn small', onclick: leaveSchool }, '조퇴하기'),
+          el('button', { class: 'btn small primary', onclick: () => setTab('school') }, '빨리 오게 하기')))
+        : el('div', { class: 'actions care-bar' },
+          actionBtn(`밥주기${state.me.food ? ` ${state.me.food.n}/${FOOD.kibbleMax}` : ''}`, 'food', openFoodBowl, away),
+          actionBtn('빗질하기', 'brush', () => doCare('brush'), away),
+          actionBtn('쓰다듬기', 'heart', () => doCare('pet'), away || !!state.party),
+          actionBtn('개인기', 'star', openTricks, away))));
 }
 
 // ---------- 마이룸 미니게임: 네컷 포토부스 & 합동 줄넘기 ----------
@@ -1715,23 +1731,6 @@ function openAlbum() {
 }
 
 // ---------- 간식 파티 (친구와 실시간 대결) ----------
-function partyButton() {
-  const others = (state.room?.members ?? []).filter((m) => m.userId !== myId()).length;
-  if (!others) return null;
-  return el('div', { class: 'party-card' },
-    el('div', {},
-      el('div', { class: 'title' }, '간식 파티'),
-      el('div', { class: 'meta' }, '30초 동안 떨어지는 간식을 누가 더 많이 먹을까? 간식을 톡 누르거나, 손가락으로 끌면 졸졸 따라 달려가요!')),
-    el('button', {
-      class: 'btn primary', disabled: !!state.party || !!state.me.dog.school,
-      onclick: async () => {
-        unlock();
-        const res = await emitAck('party:start', {});
-        if (!res.ok) toast(res.reason, 'bad');
-      },
-    }, state.party ? '파티 중!' : '시작!'));
-}
-
 function startPartyView(party, quiet = false) {
   state.party = { endsAt: party.endsAt - state.offset, scores: party.scores };
   state.scene.partyMode = true;
@@ -1861,19 +1860,16 @@ function visitPanel() {
   if (!room) return homePanel();
   const dog = room.homeDog;
   const mine = state.me.dog;
-  return el('div', {},
-    el('h3', {}, `${room.owner.nickname}네 집`),
-    dog ? el('p', { class: 'sub' }, `${dog.name} · ${breedOf(dog.breed)?.name ?? ''} · ${PERSONALITIES[dog.personality].name} · ${STAGES[dog.stage].name}`) : null,
-    dog?.level ? el('div', { class: 'growth' },
-      el('span', { class: `lv-badge frame-${dog.frame ?? 0}` }, `Lv ${dog.level}`), titleChip(dog),
-      el('button', { class: 'btn small secondary card-btn', onclick: () => openDogCard(dog, { ownerName: room.owner.nickname, badges: showcaseIcons(dog.showcase) }) }, '강아지 카드')) : null,
-    el('div', { class: 'actions' },
-      actionBtn(dog ? `${dog.name} 쓰다듬기` : '쓰다듬기', 'heart', () => state.socket.emit('room:pet', { userId: room.owner.id }), !dog || dog.atSchool || !!state.party),
-      actionBtn('개인기', 'star', openTricks, !!mine.school),
-      actionBtn(`${mine.name} 쓰다듬기`, 'paw', () => doCare('pet'), !!mine.school || !!state.party),
-      actionBtn('집으로', 'paw', () => enterRoom(myId()), false)),
-    partyButton(),
-    bondList());
+  return el('div', { class: 'home-hud' },
+    el('div', { class: 'hud-col left' },
+      dog?.level ? shortcut('🐶', `Lv ${dog.level}`, () => openDogCard(dog, { ownerName: room.owner.nickname, badges: showcaseIcons(dog.showcase) })) : null),
+    el('div', { class: 'hud-col right' }, socialShortcuts(!!mine.school)),
+    el('div', { class: 'hud-bottom' },
+      el('div', { class: 'actions care-bar' },
+        actionBtn(dog ? `${dog.name} 쓰담` : '쓰다듬기', 'heart', () => state.socket.emit('room:pet', { userId: room.owner.id }), !dog || dog.atSchool || !!state.party),
+        actionBtn('개인기', 'star', openTricks, !!mine.school),
+        actionBtn(`${mine.name} 쓰담`, 'paw', () => doCare('pet'), !!mine.school || !!state.party),
+        actionBtn('집으로', 'paw', () => enterRoom(myId()), false))));
 }
 
 // ---------- 채팅 창: 장면 바로 아래에 붙어 있어서 말풍선을 보면서 쓸 수 있어요 ----------
