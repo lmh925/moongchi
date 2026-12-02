@@ -1,6 +1,6 @@
 // 멍뭉고치 게임 규칙 (순수 함수 — 서버가 최종 판정하고, 브라우저는 화면 표시용으로 사용)
 import {
-  FOREST,
+  FOREST, DEFENSE,
   RUNNER, SPECIAL_PERKS, TRAIN_COURSES, TRAIN_LEVEL,
   STAGES, PERSONALITIES, QUIZ, RULES, TRICKS, SCHOOL_COURSES, BREEDS, BOND_LEVELS,
   LEVEL, EMOTES, TALENTS, ITEMS, RARITY, GACHA, SPECIAL_CAPSULE, GACHA_SERIES, GACHA_SERIES_MONTHS, CONTEST, MINI_STAGES, DAILY_CHALLENGES, TALENT_STEPS, TITLES, TRAINING, TREASURE, BOOST_RULES, SPECIALS, POOP, ZODIAC, BIRTH_FLOWERS, SEASONS, FASHION,
@@ -494,4 +494,40 @@ export function forestStarts(best = 0) {
   const out = [1];
   for (let f = FOREST.checkpointEvery; f < FOREST.floors && f <= best; f += FOREST.checkpointEvery) out.push(f + 1);
   return out;
+}
+
+// ---------- 🛡️ 멍뭉 디펜스 ----------
+export const DEFENSE_STAGES = DEFENSE.areas.length * 10;
+// 스테이지(1~30) → 지역·맵·웨이브 (서버와 앱이 같은 결과를 내요)
+export function defenseStage(n) {
+  const gs = Math.max(1, Math.min(DEFENSE_STAGES, Math.floor(n)));
+  const ai = Math.floor((gs - 1) / 10);
+  const s = ((gs - 1) % 10) + 1;
+  const A = DEFENSE.areas[ai];
+  const map = A.maps[(s - 1) % A.maps.length];
+  const nWaves = 5 + Math.ceil(s / 2); // 6~10
+  const waves = [];
+  for (let w = 1; w <= nWaves; w++) {
+    const kinds = Math.min(A.monsters.length, 1 + Math.floor((w + s) / 3)); // 뒤로 갈수록 섞여요
+    const total = 4 + w + Math.floor(s / 2) + ai * 2;
+    const hp = A.power * (1 + 0.1 * (s - 1)) * (1 + 0.08 * (w - 1));
+    const groups = [];
+    for (let k = 0; k < kinds; k++) {
+      const share = k === 0 ? 0.45 : 0.55 / (kinds - 1);
+      groups.push({ id: A.monsters[(k + w) % A.monsters.length], n: Math.max(1, Math.round(total * (kinds === 1 ? 1 : share))) });
+    }
+    if (w === nWaves && s === 10) groups.push({ id: A.boss, n: 1 });
+    waves.push({ groups, hp });
+  }
+  return { stage: gs, area: ai, s, map, waves, boss: s === 10 };
+}
+// 웨이브 몇 개까지 나온 몬스터 수 (작은 젤리 포함 최대치)
+export function defenseMonsterCap(st, waves) {
+  let n = 0;
+  for (const w of st.waves.slice(0, waves)) for (const g of w.groups) n += g.n * (1 + (DEFENSE.monsters[g.id].split ?? 0));
+  return n;
+}
+export function defenseStars(lives) { return DEFENSE.stars.filter((t) => lives >= t).length; }
+export function defenseTowersFor(stage) {
+  return Object.entries(DEFENSE.towers).filter(([, t]) => stage >= t.unlock).map(([k]) => k);
 }

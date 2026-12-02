@@ -12,10 +12,11 @@ const PAIRS = {
   'POST /training/start': { game: () => 'training', end: 'POST /training/finish' },
   'POST /rope/start': { game: () => 'rope', end: 'POST /rope/finish' },
   'plaza:join': { game: () => 'plaza', end: 'plaza:leave' },
+  'POST /defense/start': { game: (b) => `defense:${b?.stage ?? ''}`, end: 'POST /defense/finish' },
   'POST /forest/start': { game: (b) => `forest:${b?.zone ?? ''}`, end: 'POST /forest/finish' },
   'POST /shops/cafe/serve/start': { game: () => 'barista', end: 'POST /shops/cafe/serve/finish' },
 };
-const ENDS = { 'POST /minigame/finish': 'minigame', 'POST /training/finish': 'training', 'POST /rope/finish': 'rope', 'plaza:leave': 'plaza', 'POST /forest/finish': 'forest', 'POST /shops/cafe/serve/finish': 'barista' };
+const ENDS = { 'POST /minigame/finish': 'minigame', 'POST /training/finish': 'training', 'POST /rope/finish': 'rope', 'plaza:leave': 'plaza', 'POST /forest/finish': 'forest', 'POST /defense/finish': 'defense', 'POST /shops/cafe/serve/finish': 'barista' };
 // 같은 경로라도 종류를 나눠서 세요 (밥·빗질·쓰다듬기, 어떤 장소, 어떤 협동 놀이 …)
 const DETAIL = {
   'POST /minigame/start': (b) => b?.type,

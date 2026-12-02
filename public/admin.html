@@ -97,6 +97,7 @@ async function loadStats() {
           <div class="num"><b>${s.total.dogs}</b>전체 강아지</div>
         </div>
         <p class="muted">놀이터: ${plaza}</p>
+        <p class="muted">견종 (최근 30일 / 전체): ${(s.breeds ?? []).map((b) => `${esc(b.breed)} ${b.active}/${b.n}`).join(' · ') || '없음'}</p>
         <div class="who">${s.list.map((u) => `<span class="pill" title="${u.tabs}개 창">${esc(u.nickname)} · ${esc(u.where)}</span>`).join('') || '<span class="muted">지금 접속한 친구가 없어요.</span>'}</div>
       </div>`;
   } catch { /* 신고 목록 쪽에서 로그인 오류를 알려 줘요 */ }

@@ -16,6 +16,7 @@ import { PlazaHub } from './plaza.js';
 import { TownHub } from './town.js';
 import { Shops } from './shops.js';
 import { Forest } from './forest.js';
+import { Defense } from './defense.js';
 import { CoopHub } from './coop/index.js';
 import { Progress } from './progress.js';
 import { Trades } from './trades.js';
@@ -75,6 +76,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   const town = new TownHub(io, { game, friends, safety, onFriend: plaza.onFriend });
   const shops = new Shops(db, { game });
   const forest = new Forest(db, { game });
+  const defense = new Defense(db, { game });
   // 여럿이 하는 놀이에서 레벨업·재능이 오르면 그 친구 화면에 바로 알려요
   game.onGrowth = (userId, events) => {
     hub.emitToUser(userId, 'growth', { events });
@@ -369,7 +371,14 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     const r = shops.serveFinish(req.userId, req.body?.serveId, req.body?.results);
     return { ...me(req.userId, { events: r.events }), result: r };
   }));
-  // 🌲 탐험 숲 (새 앱)
+  // 🛡️ 멍뭉 디펜스 (새 앱)
+  api.get('/defense', authed, wrap((req) => defense.view(req.userId)));
+  api.post('/defense/start', authed, limiter(40, 10 * 60_000), wrap((req) => defense.start(req.userId, req.body?.stage)));
+  api.post('/defense/finish', authed, wrap((req) => {
+    const r = defense.finish(req.userId, req.body?.runId, req.body?.report);
+    return { ...me(req.userId, { events: r.events }), result: r };
+  }));
+  // 🌲 탐험 숲 (새 앱, 보류)
   api.get('/forest', authed, wrap((req) => forest.view(req.userId)));
   api.post('/forest/start', authed, limiter(30, 10 * 60_000), wrap((req) => forest.start(req.userId, String(req.body?.zone ?? ''), req.body?.from)));
   api.post('/forest/finish', authed, wrap((req) => {
@@ -520,6 +529,9 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
       plaza: plazaCounts,
       today: { active: count('SELECT COUNT(*) AS n FROM users WHERE last_seen >= ?', dayStart), signups: count('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?', dayStart) },
       total: { users: count('SELECT COUNT(*) AS n FROM users'), dogs: count('SELECT COUNT(*) AS n FROM dogs') },
+      // 견종별 강아지 수 (그림 만드는 순서를 정하려고): 전체 · 최근 30일에 들어온 친구의 강아지
+      breeds: db.prepare(`SELECT d.breed AS breed, COUNT(*) AS n, SUM(CASE WHEN u.last_seen >= ? THEN 1 ELSE 0 END) AS active
+        FROM dogs d JOIN users u ON u.id = d.user_id GROUP BY d.breed ORDER BY active DESC, n DESC`).all(Date.now() - 30 * 86_400_000),
     };
   }));
   api.get('/admin/play-stats', limiter(120, 10 * 60_000), adminOnly, wrap((req) => stats.report(Math.min(60, Math.max(1, Number(req.query.days) || 7)))));
@@ -607,7 +619,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   app.use('/api', (req, res) => res.status(404).json({ error: '없는 주소예요.' }));
   app.get('/{*splat}', sendIndex);
 
-  return { build: BUILD, app, server, io, db, game, stats, town, shops, forest, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
+  return { build: BUILD, app, server, io, db, game, stats, town, shops, forest, defense, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
 }
 
 // public/, shared/ 파일들의 경로·크기·수정 시각으로 짧은 버전 값을 만들어요

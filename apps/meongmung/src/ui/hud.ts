@@ -5,6 +5,7 @@ import { getPet, care, tick, getQuests, artBreed, artFor, type Care, type Stat }
 import { api, getSocket } from '../net/api';
 import { installCafeUi } from './cafe';
 import { installForestUi } from './forest';
+import { installDefenseUi } from './defense';
 import { SHOP, CLOSET, GAMES, PLACES, DIARY } from './content';
 // @ts-ignore — 서버와 함께 쓰는 견종 목록
 import { BREEDS } from '@shared/data.js';
@@ -76,6 +77,7 @@ export function buildHud(root: HTMLElement) {
   bus.on('toast', (m) => toast(String(m)));
   installCafeUi({ toast, openPanel, closePanel: closeSheet });
   installForestUi({ toast, openPanel, closePanel: closeSheet });
+  installDefenseUi({ toast, openPanel, closePanel: closeSheet });
   bus.on('town:dog', (d) => void townDog(d as TownMember));
   bus.on('town:house', (d) => townHouse(d as { userId: number; nickname: string; mine: boolean }));
   bus.on('visiting', (v) => {

@@ -10,6 +10,7 @@ import { RoomScene } from './game/RoomScene';
 import { TownScene } from './game/TownScene';
 import { CafeScene } from './game/CafeScene';
 import { ForestScene } from './game/ForestScene';
+import { DefenseScene } from './game/DefenseScene';
 import { leaveCafe } from './ui/cafe';
 import { buildHud, homeTrack } from './ui/hud';
 import { bus } from './bus';
@@ -67,6 +68,7 @@ async function boot() {
   game.scene.add('town', TownScene, false);
   game.scene.add('cafe', CafeScene, false);
   game.scene.add('forest', ForestScene, false);
+  game.scene.add('defense', DefenseScene, false);
   // 🏘️ 장면 바꾸기: 우리집 ↔ 마을 ↔ 친구 집 구경
   let current = 'room';
   bus.on('goto', (d) => {
@@ -77,7 +79,7 @@ async function boot() {
     document.body.classList.toggle('in-town', scene === 'town');
     document.body.classList.toggle('visiting', !!visit);
     document.body.classList.toggle('in-cafe', scene === 'cafe');
-    document.body.classList.toggle('in-forest', scene === 'forest');
+    document.body.classList.toggle('in-forest', scene === 'forest' || scene === 'defense');
     if (scene !== 'cafe') leaveCafe();
     game.scene.start(scene, visit ? { visit } : data ?? {});
   });

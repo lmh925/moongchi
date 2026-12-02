@@ -1225,7 +1225,8 @@ export const TOWN = {
     { id: 'cafe', name: '카페', emoji: '☕', x: 645, y: 690 },
     { id: 'school', name: '학교', emoji: '🏫', x: 315, y: 690 },
     { id: 'shop', name: '가게', emoji: '🛍️', x: 480, y: 1000 },
-    // { id: 'forest', name: '탐험 숲', emoji: '🌲', x: 315, y: 1000 }, // 보류: 들판뿐이라 다시 기획 (지형·길이 있는 던전 또는 디펜스)
+    { id: 'defense', name: '간식 창고', emoji: '🛡️', x: 315, y: 1000 }, // 멍뭉 디펜스
+    // 탐험 숲은 보류: 들판뿐이라 다시 기획 (디펜스 타일로 지형 던전을 나중에)
   ],
 };
 
@@ -1590,4 +1591,61 @@ export const FOREST = {
     speed: { name: '가벼운 발', emoji: '👟', desc: '이동 속도 +15%' },
     double: { name: '메아리 멍!', emoji: '🔊', desc: '짖으면 한 번 더 울려요' },
   },
+};
+
+// ---------- 🛡️ 멍뭉 디펜스: 간식 창고를 지켜라! (새 앱) ----------
+// 장난꾸러기 몬스터가 구불구불한 길을 따라 간식 창고로 와요. 길가 자리에 강아지 친구를 세워 막고, 내 강아지(영웅)는 직접 달려가 "멍!".
+// 풀숲 안의 몬스터는 숨어서 안 보여요 (황구·영웅만 찾아내요). 몬스터를 이기면 "펑!" 착해져서 친구 도감에.
+// 판: 웨이브 6~10개, 남은 창고 간식으로 별 1~3. 3지역 × 10스테이지, 뒤로 갈수록 길이 복잡하고 몬스터가 섞여요 ↔ 보상도 커져요.
+export const DEFENSE = {
+  needLevel: 3,
+  dailyRewarded: 5, // 하루 보상 판 (별 처음 받기 보너스는 언제나)
+  cols: 9, rows: 14, // 맵 칸 (세로 화면)
+  lives: 20, startCoins: 110, waveBonus: 20, earlyBonus: 10,
+  minMsPerWave: 4000, // 기록 검사: 웨이브 하나에 최소 이만큼
+  stars: [1, 10, 18], // 남은 간식이 이만큼 이상이면 별 1·2·3
+  reward: { base: 8, perStage: 1.3, starFirst: 15, exp: 3, expPerStar: 2 },
+  talentGain: { smart: 2, strong: 1 },
+  // 맵: paths = 칸 좌표 꺾은선 (화면 밖 → 창고). bushes = 풀숲 칸, water = 개울 칸 (길이 지나면 다리)
+  maps: {
+    curve: { name: '꼬불 숲길', paths: [[[4, -1], [4, 2], [1, 2], [1, 6], [7, 6], [7, 10], [4, 10], [4, 14]]], bushes: [[1, 4], [7, 8]], water: [] },
+    zigzag: { name: '지그재그 언덕', paths: [[[1, -1], [1, 3], [7, 3], [7, 6], [1, 6], [1, 9], [7, 9], [7, 12], [4, 12], [4, 14]]], bushes: [[4, 3], [4, 9]], water: [] },
+    creek: { name: '개울 다리', paths: [[[7, -1], [7, 4], [2, 4], [2, 9], [6, 9], [6, 12], [4, 12], [4, 14]]], bushes: [[4, 4], [2, 7]], water: [[0, 6], [1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [7, 6], [8, 6]] },
+    fork: { name: '두 갈래 길', paths: [[[1, -1], [1, 5], [4, 5], [4, 14]], [[7, -1], [7, 8], [4, 8]]], bushes: [[1, 3], [7, 5], [4, 11]], water: [] },
+    snake: { name: '뱀 길', paths: [[[-1, 1], [7, 1], [7, 4], [1, 4], [1, 7], [7, 7], [7, 10], [1, 10], [1, 12], [4, 12], [4, 14]]], bushes: [[4, 1], [4, 7], [4, 10]], water: [] },
+    twin: { name: '양쪽 입구', paths: [[[-1, 2], [2, 2], [2, 9], [4, 9], [4, 14]], [[9, 5], [6, 5], [6, 9], [4, 9]]], bushes: [[2, 6], [6, 7]], water: [[0, 11], [1, 11], [2, 11], [3, 11], [4, 11], [5, 11], [6, 11], [7, 11], [8, 11]] },
+  },
+  areas: [
+    { id: 'woods', name: '나무 숲', emoji: '🌳', grass: 0xb9e09a, grass2: 0xa6d488, path: 0xe9d2a6, deco: '🌳', maps: ['curve', 'zigzag', 'creek', 'fork', 'snake'], monsters: ['dust', 'squirrel', 'slime', 'bat'], boss: 'raccoon', power: 1 },
+    { id: 'cave', name: '버섯 동굴', emoji: '🍄', grass: 0xd8c9ea, grass2: 0xc8b6e0, path: 0xe8dcc6, deco: '🍄', maps: ['zigzag', 'fork', 'twin', 'snake', 'creek'], monsters: ['dust', 'mushroom', 'bat', 'slime', 'shadowcat'], boss: 'kingshroom', power: 1.7 },
+    { id: 'crystal', name: '수정 동굴', emoji: '💎', grass: 0xc9e8f0, grass2: 0xb4dcea, path: 0xe6e6f0, deco: '💎', maps: ['twin', 'snake', 'fork', 'creek', 'zigzag'], monsters: ['bat', 'shadowcat', 'mushroom', 'golem', 'slime'], boss: 'dragon', power: 2.8 },
+  ],
+  // 몬스터 (그림·이름은 FOREST.monsters를 같이 써요): 체력·속도(칸/초)·창고 간식을 먹는 양·코인·특징
+  monsters: {
+    dust: { hp: 6, speed: 1.0, eat: 1, coins: 3 },
+    squirrel: { hp: 8, speed: 0.95, eat: 1, coins: 3 },
+    slime: { hp: 10, speed: 0.9, eat: 1, coins: 4, split: 2 }, // 터지면 작은 젤리 2개
+    bat: { hp: 5, speed: 1.6, eat: 1, coins: 4, fly: true }, // 풀숲에 안 숨어요
+    mushroom: { hp: 14, speed: 0.7, eat: 1, coins: 5, heal: 3 }, // 주변 몬스터를 조금씩 회복
+    shadowcat: { hp: 10, speed: 1.1, eat: 1, coins: 5, dash: true }, // 가끔 휙 앞으로
+    golem: { hp: 34, speed: 0.55, eat: 2, coins: 9, armor: 2 }, // 약한 공격은 덜 아파요
+    raccoon: { hp: 260, speed: 0.45, eat: 10, coins: 50, boss: true },
+    kingshroom: { hp: 300, speed: 0.4, eat: 10, coins: 60, boss: true, heal: 6 },
+    dragon: { hp: 340, speed: 0.5, eat: 10, coins: 70, boss: true, armor: 3 },
+  },
+  // 지키는 강아지 (그림이 있는 견종). unlock = 몇 번째 스테이지부터 쓸 수 있는지
+  // kind: bark(주변 전부+느리게) · ball(한 마리 멀리) · bite(가까이 세게) · bubble(맞은 곳 주변+느리게) · dig(길에 구멍 함정) · cheer(옆 강아지 빨라짐) · treat(코인) · howl(아주 멀리, 풀숲도 찾아요)
+  towers: {
+    pomeranian: { name: '왈왈 포메', kind: 'bark', cost: 50, unlock: 1, dmg: [1, 2, 3], range: [1.6, 1.8, 2.0], rate: [1.1, 1.0, 0.9], slow: [0.3, 0.35, 0.45], desc: '주변 몬스터를 모두 느리게' },
+    corgi: { name: '공 던지는 코기', kind: 'ball', cost: 60, unlock: 1, dmg: [3, 5, 8], range: [2.6, 2.9, 3.2], rate: [0.9, 0.8, 0.7], desc: '멀리 있는 한 마리에게 공!' },
+    jindo: { name: '용감한 진돗개', kind: 'bite', cost: 80, unlock: 2, dmg: [7, 12, 18], range: [1.3, 1.4, 1.5], rate: [1.0, 0.9, 0.8], desc: '가까이 오면 세게 앙!' },
+    bichon: { name: '비눗방울 비숑', kind: 'bubble', cost: 90, unlock: 4, dmg: [2, 3, 5], range: [2.2, 2.4, 2.6], rate: [1.5, 1.4, 1.2], splash: 0.9, slow: [0.4, 0.45, 0.55], desc: '맞은 곳 주변까지 퐁퐁' },
+    maltese: { name: '간식 말티즈', kind: 'treat', cost: 70, unlock: 6, coins: [8, 12, 18], rate: [9, 8, 7], desc: '간식 코인을 꾸준히 모아요' },
+    shiba: { name: '땅파기 시바', kind: 'dig', cost: 100, unlock: 8, dmg: [6, 10, 15], range: [1.8, 2.0, 2.2], rate: [3.5, 3.0, 2.5], stun: [1.2, 1.5, 1.8], desc: '길에 구멍! 빠지면 잠깐 멈춰요' },
+    poodle: { name: '응원단장 푸들', kind: 'cheer', cost: 90, unlock: 11, range: [1.5, 1.5, 1.6], boost: [0.2, 0.3, 0.4], desc: '옆 강아지들이 더 빨리 공격' },
+    jindo_hwang: { name: '멀리 짖는 황구', kind: 'howl', cost: 120, unlock: 14, dmg: [10, 16, 24], range: [4, 4.5, 5], rate: [2.2, 2.0, 1.8], desc: '아주 멀리! 풀숲에 숨은 몬스터도 찾아요' },
+  },
+  upgradeCost: [0.8, 1.3], // 강화 비용 = 처음 비용 × 이만큼
+  sellBack: 0.6,
+  hero: { dmg: [2, 3, 4], range: 1.4, rate: 0.8, speed: 2.6, skillCd: 18, skillDmg: 8, skillRange: 2.2 },
 };

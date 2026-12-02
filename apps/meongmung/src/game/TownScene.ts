@@ -156,7 +156,7 @@ export class TownScene extends Phaser.Scene {
       const box = this.add.container(p.x, p.y).setDepth(p.y);
       box.add(this.add.rectangle(0, 0, 112, 46, 0xfffaf0).setStrokeStyle(4, 0x7a5a50));
       box.add(this.add.text(0, 0, `${p.emoji} ${p.name}`, { fontFamily: 'Jua', fontSize: '20px', color: '#4a3330' }).setOrigin(0.5));
-      box.setSize(112, 46).setInteractive({ useHandCursor: true }).on('pointerdown', () => { sfx.tap(); if (p.id === 'cafe') bus.emit('goto', 'cafe'); else if (p.id === 'forest') bus.emit('forest:open'); else bus.emit('toast', `${p.emoji} ${p.name}은(는) 곧 열려요!`); });
+      box.setSize(112, 46).setInteractive({ useHandCursor: true }).on('pointerdown', () => { sfx.tap(); if (p.id === 'cafe') bus.emit('goto', 'cafe'); else if (p.id === 'forest') bus.emit('forest:open'); else if (p.id === 'defense') bus.emit('defense:open'); else bus.emit('toast', `${p.emoji} ${p.name}은(는) 곧 열려요!`); });
     }
     this.drawPaths(g);
     T.plots.forEach((_, i) => this.emptyPlot(i));
