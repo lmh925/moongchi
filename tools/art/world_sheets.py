@@ -65,10 +65,14 @@ SHEETS["run_finish"] = (RUN_COMMON + "Create the FINISH LINE set, transparent ba
                         "checkered banner and bunting flags (no text), 2) the same gate's checkered ground stripe, 3) a small checkered flag on a pole, "
                         "4) confetti pieces and party streamers (a few loose pieces).", "3:2")
 # 집 방 (세로 화면, 강아지가 놓일 가운데 바닥을 비움). 꾸미기를 위해 가구는 따로
-SHEETS["room_day"] = ("Create the HOME ROOM BACKGROUND for a cozy mobile puppy-raising game, vertical 9:16, empty room only: back wall with soft wallpaper "
-                      "pattern, a big window with curtains showing a sunny sky and garden, wooden floor in gentle perspective, baseboard, a little warm "
-                      "sunlight on the floor. NO furniture, NO rug, NO characters, NO UI — the room will be decorated with separate furniture sprites. "
-                      "Leave the floor open.", "9:16")
+SHEETS["room_day"] = ("Create the HOME ROOM BACKGROUND for a cozy mobile puppy-raising game, vertical 9:16, empty room only. CAMERA: straight-on FRONT view with "
+                      "simple ONE-POINT perspective, the viewer faces the back wall squarely. The back wall is a flat rectangle filling the upper ~45% with a "
+                      "soft wallpaper pattern and a baseboard running perfectly horizontal. ONE window sits IN THE MIDDLE of the back wall, facing the viewer as a "
+                      "flat rectangle (not angled, not on a side wall), with curtains on both sides, showing a sunny sky and garden. Wooden floor in the lower "
+                      "~55%: floorboards run from the viewer toward the back wall, converging gently to the center; no diagonal boards. No side walls, or only "
+                      "very thin symmetric side wall edges. A little warm sunlight patch on the floor below the window. NO furniture, NO rug, NO characters, NO UI "
+                      "— the room will be decorated with separate front-facing furniture sprites. Leave the floor open. Everything in the image must share this "
+                      "one front-facing viewpoint.", "9:16")
 SHEETS["room_night"] = ("EDIT the attached room background (edit target): keep everything identical (same layout, wall, window, floor) but make it a cozy "
                         "NIGHT scene: dark blue starry sky with a moon in the window, room lit by warm lamp-like light, softer shadows. No furniture, no characters.", "9:16")
 SHEETS["furniture_1"] = ("Create a FURNITURE SHEET for decorating the puppy's room, separate items in a grid with spacing, transparent background (real alpha), "
