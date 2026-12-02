@@ -1,0 +1,3 @@
+{"type":"thread.started","thread_id":"01a234df-c216-7550-8147-b7fa1a5deed5"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’ll use the imagegen skill in built-in mode. I’ll follow the explicit 16:9 aspect ratio and give the distant scenery the feel of a wide panorama."}}

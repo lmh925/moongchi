@@ -1,0 +1,3 @@
+{"type":"thread.started","thread_id":"01a234df-c086-73d2-ba53-6efb2c214d9b"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’ll use the imagegen skill and both references to generate the Sunny Beach object sheet with the built-in tool."}}

@@ -1,0 +1,3 @@
+{"type":"thread.started","thread_id":"01a234df-eb67-7932-bc88-bc5ee8838cda"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’m using the imagegen skill in built-in mode to create one transparent object sheet from your two references."}}
