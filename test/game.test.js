@@ -211,7 +211,7 @@ test('강아지 친밀도: 단계가 오르고 하루 최대치가 있어요', a
   assert.equal(bonds.get(a, b).points, 31);
 });
 
-test('캡슐 뽑기: 하루 1번 무료, 그다음은 코인, 중복은 환급', () => {
+test('캡슐 뽑기: 하루 1번 무료, 그다음은 코인, 이미 가진 건 안 나와요', () => {
   const { auth, game, db } = setup();
   const { userId } = auth.signup('뽑기', '1111');
   game.createDog(userId, { name: '콩', breed: 'bichon', personality: 'sweet' });
@@ -220,10 +220,11 @@ test('캡슐 뽑기: 하루 1번 무료, 그다음은 코인, 중복은 환급',
   assert.equal(r1.free, true);
   assert.equal(game.getUser(userId).coins, coins0);
   assert.ok(game.getUser(userId).owned.includes(r1.itemId));
-  const r2 = game.gacha(userId); // rng=0 → 항상 같은 아이템 → 중복
+  const r2 = game.gacha(userId); // rng=0이어도 가진 아이템은 빼고 뽑아요
   assert.equal(r2.free, false);
-  assert.equal(r2.duplicate, true);
-  assert.equal(game.getUser(userId).coins, coins0 - 30 + r2.refund);
+  assert.equal(r2.duplicate, false);
+  assert.notEqual(r2.itemId, r1.itemId);
+  assert.equal(game.getUser(userId).coins, coins0 - 30);
   db.prepare('UPDATE users SET coins = 0 WHERE id = ?').run(userId);
   assert.throws(() => game.gacha(userId), /부족/);
   assert.throws(() => game.buy(userId, 'halo'), /뽑기에서만/);
@@ -254,4 +255,34 @@ test('함께 등교 훈련: 배울 개인기를 3번 성공하면 바로 배워�
   assert.ok(game.loadDog(userId).tricks.includes('paw'));
   game.startSchool(userId, 'walk');
   assert.throws(() => game.startTraining(userId), /학교/);
+});
+
+test('캡슐 뽑기 천장과 확률표: 10번째엔 레어 이상, 30번째엔 전설, 다 모으면 기계가 쉬어요', async () => {
+  const { gachaOdds } = await import('../shared/rules.js');
+  const { ITEMS, GACHA } = await import('../shared/data.js');
+  const { auth, game, db } = setup(); // rng=0 → 확률표 맨 앞(일반)만 나오는 운 나쁜 아이
+  const { userId } = auth.signup('천장', '1111');
+  game.createDog(userId, { name: '콩', breed: 'bichon', personality: 'sweet' });
+  db.prepare('UPDATE users SET coins = 100000 WHERE id = ?').run(userId);
+  const got = [];
+  for (let i = 0; i < 30; i++) got.push(game.gacha(userId));
+  assert.equal(new Set(got.map((g) => g.itemId)).size, 30, '중복 없음');
+  assert.equal(got[9].guaranteed, 'rare', '10번째는 레어 이상 보장');
+  assert.notEqual(got[9].rarity, 'common');
+  assert.equal(got[29].guaranteed, 'epic', '30번째는 전설 보장');
+  assert.equal(got[29].rarity, 'epic');
+  // 확률표는 합이 1
+  const o = gachaOdds(game.getUser(userId).owned, game.getUser(userId).gachaSince);
+  assert.ok(Math.abs(o.items.reduce((a, it) => a + it.p, 0) - 1) < 1e-9);
+  assert.equal(o.untilEpic, GACHA.pity.epic);
+  // 다 모으면 코인을 쓰지 않게 막아요
+  const all = Object.keys(ITEMS).filter((id) => ITEMS[id].gacha !== false);
+  db.prepare('UPDATE users SET owned = ? WHERE id = ?').run(JSON.stringify(all), userId);
+  assert.equal(gachaOdds(all, {}).complete, true);
+  const coins = game.getUser(userId).coins;
+  assert.throws(() => game.gacha(userId), /모두 모았어요/);
+  assert.equal(game.getUser(userId).coins, coins);
+  const sp = game.gacha(userId, { special: true });
+  assert.equal(sp.complete, true);
+  assert.equal(game.getUser(userId).coins, coins + sp.refund);
 });

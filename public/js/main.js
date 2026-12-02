@@ -3,7 +3,7 @@ import {
   BREEDS, PERSONALITIES, QUIZ, STAGES, TRICKS, ITEMS, DOG_SLOTS, ROOM_SLOTS, SCHOOL_COURSES,
   STICKERS, PHRASES, EMOTES, FASHION, SHOW_WARDROBE, SEASONS, RUNNER, CERTS, TASTES, CAFE_GUESTS, RUN_BOOSTERS, RUN_REVIVE, BIRTHDAY, ASK_RULES, JOURNAL, FOOD, TREATS, POOP, BABY, SCHOOL_BOOSTS, BOOST_RULES, SPECIALS, SPECIAL_TRICKS, RENAME_PRICE, REPORT_SUBJECTS, RULES, BOND_LEVELS, RARITY, GACHA, TRAINING, PLAZA, PLAZA_SPOTS, COOP_GAMES, TAG, TREASURE, SOCCER,
 } from '../shared/data.js';
-import { applyDecay, quizResult, breedOf, runnerLevel, runnerMaps, runnerEnergy, kstDate, daysUntilBirthday, seasonActive } from '../shared/rules.js';
+import { applyDecay, quizResult, breedOf, runnerLevel, runnerMaps, runnerEnergy, kstDate, daysUntilBirthday, seasonActive, gachaOdds } from '../shared/rules.js';
 import { api, post, getToken, setToken } from './api.js';
 import { $, el, toast, modal, closeAllModals, pinPad, fmtDuration } from './ui.js';
 import { dogSprite, dogPortrait, iconURL, accessoryURL, DOG_W, DOG_H } from './sprites.js';
@@ -2163,9 +2163,13 @@ function closetPanel() {
       el('div', { class: 'segmented' },
         el('button', { class: dogTab ? 'on' : '', onclick: () => { state.closetTab = 'dog'; renderPanel(); } }, '🐶 강아지'),
         el('button', { class: !dogTab ? 'on' : '', onclick: () => { state.closetTab = 'room'; renderPanel(); } }, '🏠 방')),
-      el('button', { class: 'btn primary gacha-mini', onclick: doGacha },
-        el('span', {}, '🎁 뽑기'),
-        el('small', {}, free ? '오늘 무료!' : user.gachaTickets > 0 ? `뽑기권 ${user.gachaTickets}장` : `코인 ${GACHA.price}`))),
+      (() => {
+        const o = gachaOdds(user.owned, user.gachaSince);
+        return el('button', { class: 'btn primary gacha-mini', onclick: doGacha, disabled: o.complete },
+          el('span', {}, o.complete ? '🎉 다 모음' : '🎁 뽑기'),
+          el('small', {}, o.complete ? '새 아이템을 기다려요' : free ? '오늘 무료!' : user.gachaTickets > 0 ? `뽑기권 ${user.gachaTickets}장` : `코인 ${GACHA.price}`),
+          o.complete ? null : el('small', { class: 'pity' }, o.guaranteed ? `${o.guaranteed === 'epic' ? '전설' : '레어'} 보장!` : `전설까지 ${o.untilEpic}번`));
+      })()),
     el('div', { class: 'cat-chips', role: 'tablist' }, cats.map((c) => el('button', {
       type: 'button', role: 'tab', class: `chip-btn ${c === cat ? 'on' : ''}`, 'aria-selected': String(c === cat),
       onclick: () => { sfx.tab(); state[ck] = c.key; renderPanel(); },
@@ -2187,19 +2191,24 @@ function itemThumb(id) {
   return DOG_SLOTS.includes(slot) ? accessoryURL(id, 5) : roomThumb(id);
 }
 
+// 🎁 뽑기 확률표: 서버가 뽑는 확률과 똑같은 표를 그림으로 보여 줘요 (가진 아이템은 안 나와요)
 function showOdds() {
-  const total = Object.values(RARITY).reduce((a, r) => a + r.weight, 0);
+  const { user } = state.me;
+  const o = gachaOdds(user.owned, user.gachaSince);
+  const pct = (p) => (p >= 0.01 ? `${(p * 100).toFixed(1)}%` : `${(p * 100).toFixed(2)}%`);
+  const owned = Object.values(ITEMS).filter((i) => i.gacha !== false).length - o.items.length;
   modal({
-    title: '뽑기 확률',
-    body: el('div', {},
-      el('div', { class: 'cards' }, Object.entries(RARITY).map(([k, r]) => {
-        const list = Object.entries(ITEMS).filter(([, i]) => i.gacha !== false && i.rarity === k);
-        return el('div', { class: 'card' },
-          el('div', { class: 'title' }, el('span', { class: `rarity-tag ${k}` }, r.name), `${Math.round((r.weight / total) * 100)}%`),
-          el('div', { class: 'meta' }, list.map(([, i]) => i.name).join(', ')),
-          el('div', { class: 'meta' }, `이미 가진 아이템이 나오면 코인 ${r.refund}개로 바꿔 줘요.`));
-      })),
-      el('p', { class: 'hint' }, `같은 등급 안에서는 모두 같은 확률이에요. 하루 ${GACHA.freePerDay}번은 무료! 뽑기는 게임 코인으로만 할 수 있어요.`)),
+    title: '🎁 뽑기 확률',
+    className: 'odds-modal',
+    body: o.complete ? el('p', { class: 'center' }, '캡슐 아이템을 모두 모았어요! 새 아이템이 나오면 다시 열려요.') : el('div', {},
+      el('div', { class: 'odds-pity' },
+        el('span', {}, o.guaranteed ? `이번 뽑기는 ${o.guaranteed === 'epic' ? '전설' : '레어 이상'} 보장!` : `레어 이상 보장까지 ${o.untilRare}번`),
+        el('span', {}, `전설 보장까지 ${o.untilEpic}번`)),
+      Object.entries(o.rarity).reverse().map(([k, p]) => el('div', { class: 'odds-group' },
+        el('div', { class: 'odds-head' }, el('span', { class: `rarity-tag ${k}` }, RARITY[k].name), el('b', {}, pct(p)), el('small', {}, `남은 ${o.left[k]}개 · 하나마다 ${pct(p / o.left[k])}`)),
+        el('div', { class: 'odds-items' }, o.items.filter((it) => it.rarity === k).map((it) => el('div', { class: 'odds-item', title: ITEMS[it.id].name },
+          el('img', { class: 'pixel', src: itemThumb(it.id), alt: '' }), el('small', {}, ITEMS[it.id].name)))))),
+      el('p', { class: 'hint' }, `이미 가진 아이템 ${owned}개는 나오지 않아요. 하루 ${GACHA.freePerDay}번 무료, 뽑기는 게임 코인으로만 해요. 레어 이상이 ${GACHA.pity.rare}번 안에, 전설이 ${GACHA.pity.epic}번 안에 꼭 나와요.`)),
     buttons: [{ label: '알겠어요' }],
   });
 }

@@ -73,7 +73,7 @@ export function playGacha(result, thumb) {
     document.getElementById('modal-root').append(wrap);
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
-    const item = ITEMS[result.itemId];
+    const item = ITEMS[result.itemId] ?? { name: '뼈다귀 코인 주머니' };
     const rar = RARITY[result.rarity];
     const color = result.rarity === 'epic' ? '#ffd23f' : result.rarity === 'rare' ? '#c9a8ff' : CAPSULE_COLORS[Math.floor(Math.random() * 3)];
     let t = 0;
@@ -114,12 +114,14 @@ export function playGacha(result, thumb) {
       if (result.rarity === 'epic') sfx.levelUp(); else if (result.rarity === 'rare') sfx.star(); else sfx.love();
       reveal.append(
         el('div', { class: `gacha-item ${result.rarity}`, style: { '--glow': rar.color } },
-          el('img', { class: 'pixel', src: thumb(result.itemId), alt: '' })),
+          result.itemId ? el('img', { class: 'pixel', src: thumb(result.itemId), alt: '' }) : el('span', { class: 'gacha-coins' }, '🦴')),
         el('div', { class: 'rarity', style: { background: rar.color } }, rar.name),
         el('h3', {}, item.name),
-        result.duplicate
-          ? el('p', { class: 'help' }, `이미 가지고 있어서 뼈다귀 코인 ${result.refund}개로 바꿨어요!`)
-          : el('p', { class: 'help' }, '새 아이템을 얻었어요! 꾸미기에서 써 보세요.'),
+        result.complete
+          ? el('p', { class: 'help' }, `캡슐 아이템을 모두 모아서 뼈다귀 코인 ${result.refund}개를 받았어요!`)
+          : result.duplicate
+            ? el('p', { class: 'help' }, `이미 가지고 있어서 뼈다귀 코인 ${result.refund}개로 바꿨어요!`)
+            : el('p', { class: 'help' }, result.guaranteed ? `${result.guaranteed === 'epic' ? '전설' : '레어'} 보장 캡슐! 새 아이템을 얻었어요.` : '새 아이템을 얻었어요! 꾸미기에서 써 보세요.'),
         el('div', { class: 'modal-buttons' },
           el('button', { class: 'btn secondary', onclick: () => close(false) }, '닫기'),
           el('button', { class: 'btn primary', onclick: () => close(true) }, '한 번 더!')));

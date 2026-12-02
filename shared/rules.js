@@ -2,7 +2,7 @@
 import {
   RUNNER, SPECIAL_PERKS, TRAIN_COURSES, TRAIN_LEVEL,
   STAGES, PERSONALITIES, QUIZ, RULES, TRICKS, SCHOOL_COURSES, BREEDS, BOND_LEVELS,
-  LEVEL, EMOTES, TALENTS, TALENT_STEPS, TITLES, TRAINING, TREASURE, BOOST_RULES, SPECIALS, POOP, ZODIAC, BIRTH_FLOWERS, SEASONS, FASHION,
+  LEVEL, EMOTES, TALENTS, ITEMS, RARITY, GACHA, SPECIAL_CAPSULE, TALENT_STEPS, TITLES, TRAINING, TREASURE, BOOST_RULES, SPECIALS, POOP, ZODIAC, BIRTH_FLOWERS, SEASONS, FASHION,
 } from './data.js';
 
 export const MINUTE = 60_000;
@@ -357,4 +357,45 @@ export function daysUntilBirthday(mmdd, now) {
   let next = at(y);
   if (next < t0) next = at(y + 1);
   return Math.round((next - t0) / 86_400_000);
+}
+
+// ---------- 🎁 캡슐 뽑기 확률 ----------
+// 서버는 이 확률로 뽑고, 화면은 같은 표를 그대로 보여 줘요 (확률 공개).
+// - 이미 가진 아이템은 나오지 않아요. 한 등급을 다 모으면 남은 등급끼리 비율대로 나눠요.
+// - 천장: pity.rare번째 뽑기까지 레어 이상이 없으면 레어 이상만, pity.epic번째까지 전설이 없으면 전설만 나와요.
+// owned: 가진 아이템 id 목록, since: { rare, epic } 마지막 레어 이상·전설 뒤로 뽑은 횟수, special: 도장판 특별 캡슐
+export function gachaOdds(owned = [], since = {}, { special = false } = {}) {
+  const have = new Set(owned);
+  const left = {};
+  for (const [id, it] of Object.entries(ITEMS)) {
+    if (it.gacha === false || have.has(id)) continue;
+    (left[it.rarity] ??= []).push(id);
+  }
+  const base = special ? SPECIAL_CAPSULE : Object.fromEntries(Object.entries(RARITY).map(([k, r]) => [k, r.weight]));
+  const sr = since.rare ?? 0; const se = since.epic ?? 0;
+  let guaranteed = null;
+  let weights = Object.fromEntries(Object.entries(base).filter(([k]) => left[k]?.length));
+  if (!special && se >= GACHA.pity.epic - 1 && left.epic?.length) { weights = { epic: 1 }; guaranteed = 'epic'; }
+  else if (!special && sr >= GACHA.pity.rare - 1) {
+    const up = Object.fromEntries(Object.entries(weights).filter(([k]) => k !== 'common'));
+    if (Object.keys(up).length) { weights = up; guaranteed = 'rare'; }
+  }
+  const total = Object.values(weights).reduce((a, w) => a + w, 0);
+  const rarity = {};
+  const items = [];
+  for (const [k, w] of Object.entries(weights)) {
+    rarity[k] = w / total;
+    for (const id of left[k]) items.push({ id, rarity: k, p: w / total / left[k].length });
+  }
+  return {
+    complete: total === 0, rarity, items, guaranteed, left: Object.fromEntries(Object.entries(left).map(([k, v]) => [k, v.length])),
+    untilRare: Math.max(1, GACHA.pity.rare - sr), untilEpic: Math.max(1, GACHA.pity.epic - se),
+  };
+}
+
+// rng() 하나로 확률표에서 아이템 하나 고르기
+export function rollGacha(odds, rng = Math.random) {
+  let r = rng();
+  for (const it of odds.items) { if (r < it.p) return it; r -= it.p; }
+  return odds.items[odds.items.length - 1] ?? null;
 }

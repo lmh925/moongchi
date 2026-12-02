@@ -1900,3 +1900,16 @@ body:has(#modal-root .modal-wrap) .toast.show { transform: translate(-50%, 0); }
 .hud-bottom .chat-dock { width: 100%; max-width: 420px; border-width: 3px; background: rgba(255, 252, 245, .96); }
 .panel.sheet .chat-dock { border-width: 2px; box-shadow: none; margin: 0 46px 8px 0; padding: 4px; }
 #screen-game .panel.sheet.plaza { max-height: calc(100% - 118px - min(75vw, 390px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+/* 🎁 뽑기 확률표 (그림) */
+.gacha-mini .pity { font-size: 10px; opacity: .85; }
+.odds-modal { max-width: 460px; }
+.odds-pity { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: #fff3c4; border: 2px solid var(--ink); border-radius: 10px; padding: 6px 10px; font-weight: 700; font-size: 13px; }
+.odds-group { margin-top: 10px; }
+.odds-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.odds-head b { font-size: 17px; }
+.odds-head small { color: var(--ink-soft); margin-left: auto; font-size: 11px; }
+.odds-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.odds-item { display: grid; justify-items: center; gap: 2px; background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 4px 2px; text-align: center; }
+.odds-item img { width: 40px; height: 40px; object-fit: contain; }
+.odds-item small { font-size: 10px; line-height: 1.1; word-break: keep-all; }
+.gacha-coins { font-size: 44px; }

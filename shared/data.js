@@ -539,7 +539,13 @@ export const RARITY = {
 };
 
 // 캡슐 뽑기 (현금 결제 없이 게임 코인으로만)
-export const GACHA = { price: 30, freePerDay: 1 };
+export const GACHA = {
+  price: 30,
+  freePerDay: 1,
+  // 천장: 이만큼 뽑는 동안 안 나오면 꼭 나와요 (10번째에 레어 이상, 30번째에 전설)
+  pity: { rare: 10, epic: 30 },
+  // 이미 가진 아이템은 나오지 않아요 (모두 모으면 뽑기 기계가 쉬어요)
+};
 
 export const DOG_SLOTS = ['head', 'neck', 'face', 'body'];
 export const ROOM_SLOTS = ['wallpaper', 'floor', 'deco', 'rug', 'bed', 'furni', 'toy'];

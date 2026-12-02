@@ -9,6 +9,7 @@ import {
   applyDecay, computeStage, applyAction, learnableTricks, schoolDurationMs, kstDate, growthProgress, mood,
   specialForName, seasonActive, levelInfo, levelFromExp, levelRewards, talentStage, talentStages, talentEffects, unlockedTitles, unlockedEmotes, frameTier, runnerLevel, runnerMaps, runnerEnergy, useRunnerEnergy, expFor, trainLevel, recommendedCourse, examFor,
   zodiacOf, birthFlower, daysUntilBirthday,
+  gachaOdds, rollGacha,
 } from '../shared/rules.js';
 import { tx } from './db.js';
 import { tasteOf } from './village.js';
@@ -74,6 +75,7 @@ function rowToUser(row) {
     gachaDate: row.gacha_date,
     trainProgress: JSON.parse(row.train_progress ?? '{}'),
     gachaTickets: row.gacha_tickets ?? 0,
+    gachaSince: JSON.parse(row.gacha_since ?? '{}'),
     boosts: JSON.parse(row.boosts ?? '{}'),
     boostDay: JSON.parse(row.boost_day ?? '{}'),
     kibble: row.kibble ?? FOOD.kibbleMax,
@@ -916,29 +918,33 @@ export class Game {
     const run = () => {
       const user = this.getUser(userId);
       const today = kstDate(this.now());
+      const odds = gachaOdds(user.owned, user.gachaSince, { special });
+      // 모두 모았어요: 코인을 헛되이 쓰지 않게 기계가 쉬어요 (도장판 특별 캡슐은 코인으로 바꿔 줘요)
+      if (odds.complete) {
+        if (!special) throw new GameError('캡슐 속 아이템을 모두 모았어요! 새 아이템이 나오면 다시 열려요.');
+        const refund = RARITY.epic.refund;
+        this.db.prepare('UPDATE users SET coins = coins + ? WHERE id = ?').run(refund, userId);
+        return { itemId: null, rarity: 'epic', duplicate: true, refund, free: false, ticket: false, special, complete: true, events: [] };
+      }
       const free = !special && user.gachaDate !== today;
       const ticket = !special && !free && user.gachaTickets > 0;
       if (!special && !free && !ticket && user.coins < GACHA.price) throw new GameError('뼈다귀 코인이 부족해요.');
-      const weights = special ? SPECIAL_CAPSULE : Object.fromEntries(Object.entries(RARITY).map(([k, r]) => [k, r.weight]));
-      const total = Object.values(weights).reduce((a, w) => a + w, 0);
-      let roll = this.rng() * total;
-      let rarity = Object.keys(weights)[0];
-      for (const [k, w] of Object.entries(weights)) {
-        if (roll < w) { rarity = k; break; }
-        roll -= w;
+      const got = rollGacha(odds, this.rng);
+      const { id: itemId, rarity } = got;
+      user.owned.push(itemId);
+      // 천장 세기 (특별 캡슐은 세지 않아요)
+      const since = { rare: user.gachaSince.rare ?? 0, epic: user.gachaSince.epic ?? 0 };
+      if (!special) {
+        since.rare = rarity === 'common' ? since.rare + 1 : 0;
+        since.epic = rarity === 'epic' ? 0 : since.epic + 1;
       }
-      const pool = Object.keys(ITEMS).filter((id) => ITEMS[id].gacha !== false && ITEMS[id].rarity === rarity);
-      const itemId = pick(pool, this.rng);
-      const duplicate = user.owned.includes(itemId);
-      const refund = duplicate ? RARITY[rarity].refund : 0;
-      if (!duplicate) user.owned.push(itemId);
-      this.db.prepare('UPDATE users SET coins = coins - ? + ?, owned = ?, gacha_date = ?, gacha_tickets = gacha_tickets - ? WHERE id = ?')
-        .run(free || ticket || special ? 0 : GACHA.price, refund, JSON.stringify(user.owned), special ? user.gachaDate : today, ticket ? 1 : 0, userId);
+      this.db.prepare('UPDATE users SET coins = coins - ?, owned = ?, gacha_date = ?, gacha_tickets = gacha_tickets - ?, gacha_since = ? WHERE id = ?')
+        .run(free || ticket || special ? 0 : GACHA.price, JSON.stringify(user.owned), special ? user.gachaDate : today, ticket ? 1 : 0, JSON.stringify(since), userId);
       let events = [];
       const dog = this.loadDog(userId);
       if (dog) { events = this.addTalents(dog, TALENT_GAINS.gacha); this.saveDog(dog); }
       events.push(...this.track(userId, 'gacha'));
-      return { itemId, rarity, duplicate, refund, free, ticket, special, events };
+      return { itemId, rarity, duplicate: false, refund: 0, free, ticket, special, guaranteed: odds.guaranteed, events };
     };
     return special ? run() : tx(this.db, run);
   }
