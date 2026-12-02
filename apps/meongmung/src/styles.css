@@ -376,7 +376,7 @@ body.in-forest .top, body.in-forest .right, body.in-forest .tabs, body.in-forest
 .def-wave.pulse { background: #e0567a; animation: bg-hop .8s infinite; font-size: 17px; }
 .def-pop { position: absolute; width: 220px; display: grid; gap: 4px; background: #fffaf2; color: #4a3330; border-radius: 16px; padding: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.25); font-family: Jua, sans-serif; z-index: 3; }
 .def-pop small { color: #8a6a5a; } .def-pop .row { display: flex; gap: 6px; flex-wrap: wrap; }
-.def-tip { bottom: calc(110px + env(safe-area-inset-bottom)); right: 16px; text-align: center; }
+.def-tip { top: 42%; bottom: auto; left: 24px; right: 24px; text-align: center; }
 .def-entry { display: grid; gap: 10px; }
 .def-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .def-tab { border: 0; border-radius: 99px; padding: 6px 12px; background: #fff; box-shadow: 0 2px 0 #ead7c3; font-family: Jua, sans-serif; color: #4a3330; }

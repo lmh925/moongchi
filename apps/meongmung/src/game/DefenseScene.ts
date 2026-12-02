@@ -58,6 +58,10 @@ export class DefenseScene extends Phaser.Scene {
   rangeG!: Phaser.GameObjects.Graphics;
   layer!: Phaser.GameObjects.Container;
   nextId = 1; hudT = 0;
+  gates: { box: Phaser.GameObjects.Container; warn: Phaser.GameObjects.Text; x: number; y: number }[] = [];
+  pile: Phaser.GameObjects.Text[] = [];
+  storeBox!: Phaser.GameObjects.Container;
+  store = { x: 0, y: 0 };
   off: (() => void)[] = [];
 
   constructor() { super('defense'); }
@@ -101,7 +105,7 @@ export class DefenseScene extends Phaser.Scene {
     this.fx = this.add.graphics().setDepth(1e5);
     // 내 강아지 (영웅): 창고 앞에서 시작
     const end = this.paths[0].pts.at(-1)!;
-    this.hx = this.htx = end.x + this.T * 1.2; this.hy = this.hty = end.y - this.T * 1.2;
+    this.hx = this.htx = end.x + this.T * 2.2; this.hy = this.hty = end.y - this.T * 0.6;
     this.hero = new Dog(this, this.hx, this.hy, artBreed(), this.T * 1.15);
     const lv = getPet().level;
     this.heroDmg = DEFENSE.hero.dmg[Math.min(2, Math.floor(lv / 10))];
@@ -129,6 +133,10 @@ export class DefenseScene extends Phaser.Scene {
     // 길: 칸 목록 + 픽셀 꺾은선
     this.paths = M.paths.map((pl) => {
       const pts = pl.map(([c, r]) => ({ x: this.cellX(c), y: this.cellY(r) }));
+      // 몬스터는 맵 가장자리의 굴에서 나와서, 창고 문(맵 안쪽 끝)으로 들어가요
+      const inside = (q: { x: number; y: number }) => ({ x: Phaser.Math.Clamp(q.x, this.ox + T * 0.35, this.ox + C * T - T * 0.35), y: Phaser.Math.Clamp(q.y, this.oy + T * 0.35, this.oy + R * T - T * 0.75) });
+      pts[0] = inside(pts[0]);
+      pts[pts.length - 1] = inside(pts[pts.length - 1]);
       for (let i = 1; i < pl.length; i++) {
         const [a, b] = [pl[i - 1], pl[i]];
         const dc = Math.sign(b[0] - a[0]); const dr = Math.sign(b[1] - a[1]);
@@ -146,6 +154,12 @@ export class DefenseScene extends Phaser.Scene {
         if (nc < 0 || nc >= C || nr < 0 || nr >= R || this.pathCells.has(nk) || this.waterCells.has(nk)) continue;
         this.slots.add(nk);
       }
+    }
+    // 창고(길 끝)·굴(길 시작) 자리에는 강아지를 못 세워요
+    {
+      const e0 = this.paths[0].pts.at(-1)!; const sy0 = e0.y + T * 0.35;
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (Math.abs(this.cellX(c) - e0.x) < T * 1.6 && this.cellY(r) > sy0 - T * 1.9) this.slots.delete(key(c, r));
+      for (const p of this.paths) { const cc = this.cellOf(p.pts[0].x, p.pts[0].y); for (const [dc, dr] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) this.slots.delete(key(cc.c + dc, cc.r + dr)); }
     }
     const g = this.add.graphics().setDepth(-10);
     // 풀밭 체크 무늬
@@ -184,6 +198,7 @@ export class DefenseScene extends Phaser.Scene {
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
       const k = key(c, r);
       if (this.pathCells.has(k) || this.slots.has(k) || this.waterCells.has(k)) continue;
+      if (this.paths.some((p) => Math.hypot(p.pts[0].x - this.cellX(c), p.pts[0].y - this.cellY(r)) < T * 1.6)) continue; // 굴 옆은 비워요
       if ((c * 7 + r * 3 + this.st.stage) % 3 === 0) { this.layer.add(this.txt(this.cellX(c), this.cellY(r) - T * 0.15, i++ % 3 ? A.deco : '🌼', T * (i % 3 ? 0.7 : 0.4)).setDepth(this.cellY(r))); }
     }
     // 풀숲 (몬스터 위에 덮여요)
@@ -196,16 +211,46 @@ export class DefenseScene extends Phaser.Scene {
       b.fillStyle(0x6cbf52, 1);
       for (const [dx, dy, rr] of [[-0.2, 0, 0.16], [0.18, -0.06, 0.14], [0.02, 0.18, 0.12]]) b.fillCircle(x + dx * T, y + dy * T, rr * T);
     }
-    // 입구 · 간식 창고
+    // 몬스터 굴 (입구): 바위 더미 + 까만 굴 + 보라 빛, 표지판
+    this.gates = [];
     for (const p of this.paths) {
       const a = p.pts[0]; const b = p.pts[1];
-      const ex = a.x + (b.x - a.x) * 0.15; const ey = a.y + (b.y - a.y) * 0.15;
-      this.layer.add(this.txt(Phaser.Math.Clamp(ex, this.ox + T / 2, this.ox + C * T - T / 2), Phaser.Math.Clamp(ey, this.oy + T / 2, this.oy + R * T), '🕳️', T * 0.7).setDepth(1));
+      const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const ux = (b.x - a.x) / d; const uy = (b.y - a.y) / d;
+      const gx = a.x - ux * T * 0.15; const gy = a.y - uy * T * 0.15;
+      const gg = this.add.graphics();
+      const glow = this.add.graphics();
+      glow.fillStyle(0xb07cff, 0.35).fillCircle(0, 0, T * 0.75);
+      gg.fillStyle(0x000000, 0.18).fillEllipse(0, T * 0.35, T * 1.6, T * 0.4);
+      gg.fillStyle(0x8c8378).fillCircle(-T * 0.45, T * 0.05, T * 0.38).fillCircle(T * 0.45, T * 0.05, T * 0.38).fillCircle(0, -T * 0.22, T * 0.48);
+      gg.fillStyle(0xa79e92).fillCircle(-T * 0.3, -T * 0.2, T * 0.2).fillCircle(T * 0.25, -T * 0.35, T * 0.16);
+      gg.fillStyle(0x2b1f2e).fillEllipse(0, T * 0.12, T * 0.72, T * 0.62).fillRect(-T * 0.36, T * 0.12, T * 0.72, T * 0.24);
+      const eyes = this.txt(0, T * 0.08, '👀', T * 0.3).setAlpha(0.85);
+      const sign = this.txt(0, -T * 0.78, '몬스터 굴', Math.round(T * 0.26), { color: '#ffffff', backgroundColor: '#6b4a3a', padding: { x: 4, y: 1 } });
+      const box = this.add.container(gx, gy, [glow, gg, eyes, sign]).setDepth(5);
+      this.tweens.add({ targets: glow, alpha: 0.35, scale: 1.15, duration: 900, yoyo: true, repeat: -1 });
+      this.tweens.add({ targets: eyes, alpha: 0.2, duration: 1600, yoyo: true, repeat: -1, hold: 1200 });
+      const side = gx < this.ox + (C * T) / 2 ? 1 : -1; // 굴 옆 빈 쪽에 알림
+      const warn = this.txt(gx + side * T * 1.15, gy + T * 0.1, '', Math.round(T * 0.3), { color: '#ffffff', backgroundColor: '#e0567a', padding: { x: 5, y: 2 } }).setOrigin(side > 0 ? 0 : 1, 0.5).setDepth(2.4e5).setVisible(false);
+      this.tweens.add({ targets: warn, y: warn.y - 4, duration: 500, yoyo: true, repeat: -1 });
+      this.gates.push({ box, warn, x: gx, y: gy });
     }
+    // 간식 창고: 길 끝(문)에 크게, 남은 간식만큼 간식 더미
     const e = this.paths[0].pts.at(-1)!;
-    const hy = Math.min(e.y, this.oy + DEFENSE.rows * T) - T * 0.55; // 창고는 맵 안쪽 끝에
-    this.layer.add(this.txt(e.x, hy, '🏠', T * 1.1).setDepth(hy + T));
-    this.layer.add(this.txt(e.x + T * 0.5, hy + T * 0.3, '🍖', T * 0.45).setDepth(hy + T + 1));
+    const sx = e.x; const sy = e.y + T * 0.35; // 문 아래 끝
+    const sg = this.add.graphics();
+    sg.fillStyle(0x000000, 0.18).fillEllipse(sx, sy + 2, T * 2.9, T * 0.5);
+    sg.fillStyle(0xfff1d6).fillRoundedRect(sx - T * 1.25, sy - T * 1.15, T * 2.5, T * 1.15, 6);
+    sg.lineStyle(3, 0x6b4a3a).strokeRoundedRect(sx - T * 1.25, sy - T * 1.15, T * 2.5, T * 1.15, 6);
+    sg.fillStyle(0xe0675a).fillTriangle(sx - T * 1.5, sy - T * 1.05, sx + T * 1.5, sy - T * 1.05, sx, sy - T * 1.9);
+    sg.lineStyle(3, 0x8a3a30).strokeTriangle(sx - T * 1.5, sy - T * 1.05, sx + T * 1.5, sy - T * 1.05, sx, sy - T * 1.9);
+    sg.fillStyle(0x8a5a3a).fillRoundedRect(sx - T * 0.38, sy - T * 0.8, T * 0.76, T * 0.8, { tl: 14, tr: 14, bl: 0, br: 0 });
+    sg.fillStyle(0xffd34d).fillCircle(sx + T * 0.22, sy - T * 0.38, 2.5);
+    sg.fillStyle(0xbfe3ff).fillRect(sx - T * 1.05, sy - T * 0.85, T * 0.45, T * 0.38).fillRect(sx + T * 0.6, sy - T * 0.85, T * 0.45, T * 0.38);
+    const ssign = this.txt(sx, sy - T * 1.38, '간식 창고', Math.round(T * 0.28), { color: '#ffffff', backgroundColor: '#6b4a3a', padding: { x: 4, y: 1 } });
+    this.pile = [0, 1, 2, 3, 4].map((i) => this.txt(sx - T * 1.45 + (i % 3) * T * 0.3 - (i > 2 ? -T * 0.15 : 0), sy - T * 0.12 - (i > 2 ? T * 0.25 : 0), i % 2 ? '🦴' : '🍖', Math.round(T * 0.34)));
+    this.storeBox = this.add.container(0, 0, [sg, ssign, ...this.pile]).setDepth(sy);
+    this.store = { x: sx, y: sy };
     this.layer.addAt(g, 0); // 땅은 맨 아래 (꾸밈·자리·창고가 그 위에)
   }
 
@@ -414,7 +459,9 @@ export class DefenseScene extends Phaser.Scene {
       if (m.d >= p.total) {
         m.dead = true;
         this.lives = Math.max(0, this.lives - m.def.eat);
-        this.float(m.x, m.y - T, `냠! 🍖-${m.def.eat}`, '#ff8aa0', 16);
+        this.float(this.store.x, this.store.y - T * 2.1, `냠! 🍖-${m.def.eat}`, '#ff8aa0', 18);
+        this.tweens.add({ targets: this.storeBox, x: 3, duration: 50, yoyo: true, repeat: 3, onComplete: () => this.storeBox.setX(0) });
+        this.updatePile();
         sfx.error?.(); device.haptic('light'); this.cameras.main.shake(120, 0.003);
         m.o.destroy();
         this.emitHud(true);
@@ -602,9 +649,28 @@ export class DefenseScene extends Phaser.Scene {
     this.time.delayedCall(reason === 'quit' ? 50 : 1800, () => bus.emit('def:end', report));
   }
 
+  updatePile() {
+    const n = Math.ceil((this.lives / DEFENSE.lives) * this.pile.length);
+    this.pile.forEach((t, i) => t.setVisible(i < n));
+  }
+
+  // 굴 위 알림: 기다리는 동안엔 다음 웨이브 몬스터, 나오는 중엔 ⚠️
+  updateGates() {
+    const next = this.st.waves[this.wave];
+    for (const [i, g] of this.gates.entries()) {
+      if (this.state === 'wave' && this.queue.some((q) => q.path === i)) { g.warn.setText('⚠️ 나와요!').setVisible(true); continue; }
+      if ((this.state === 'ready' || this.state === 'break') && next && i === 0) {
+        g.warn.setText(`다음: ${next.groups.map((x) => `${LOOK[x.id]?.emoji ?? '👾'}${x.n}`).join(' ')}`).setVisible(true);
+        continue;
+      }
+      g.warn.setVisible(false);
+    }
+  }
+
   emitHud(now = false) {
     if (!now && this.hudT > 0) return;
     this.hudT = 0.15;
+    this.updateGates();
     bus.emit('def:hud', {
       lives: this.lives, coins: this.coins, wave: this.wave, waves: this.st.waves.length, state: this.state,
       breakT: Math.ceil(this.breakT), speed: this.speedMul, skill: this.skillCd / DEFENSE.hero.skillCd,
