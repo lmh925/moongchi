@@ -60,7 +60,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .right { display: flex; gap: 6px; align-items: center; }
 .pill { white-space: nowrap; display: flex; align-items: center; gap: 4px; padding: 4px 10px 4px 6px; border-radius: 999px; font-size: 16px; min-height: 36px; }
 .pill .ic { font-size: 18px; }
-.round { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; padding: 0; position: relative; }
+.round { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; padding: 0; position: relative; }
 .badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11px; display: grid; place-items: center; border: 2px solid #fff; }
 
 /* ---------- 왼쪽 빠른 아이콘 ---------- */
@@ -166,7 +166,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* 좁은 폰 (360px 이하) */
 @media (max-width: 370px) {
   .pill { padding: 4px 8px 4px 5px; font-size: 15px; }
-  .round { width: 36px; height: 36px; font-size: 17px; }
+  .round { width: 44px; height: 44px; font-size: 17px; }
   .profile { padding-right: 8px; }
   .care button { width: 62px; height: 62px; font-size: 25px; }
 }

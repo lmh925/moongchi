@@ -35,7 +35,7 @@ export function playMinigame(dog) {
       title: '간식 받아먹기!',
       className: 'game-card',
       body: el('div', {}, el('div', { class: 'game-hud' }, scoreEl, timeEl), canvas, el('p', { class: 'hint' }, '화면을 누르거나 끌어서 강아지를 움직여요. 별은 3개로 쳐 줘요!')),
-      buttons: [],
+      buttons: [{ label: '그만하기', kind: 'ghost', onClick: () => { if (!done) { done = true; playBgm('home'); resolve(score); } } }],
       dismissable: false,
     });
     const ctx = canvas.getContext('2d');

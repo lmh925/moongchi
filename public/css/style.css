@@ -40,7 +40,8 @@
 * { box-sizing: border-box; }
 html, /* 한글은 낱말 중간에서 줄이 바뀌지 않게 (띄어쓰기에서만 줄바꿈). 아주 긴 낱말만 어쩔 수 없이 나눠요 */
 html { word-break: keep-all; overflow-wrap: break-word; }
-body { margin: 0; height: 100%; }
+html { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+body { margin: 0; height: 100%; overflow: hidden; }
 body {
   font-family: 'Galmuri11', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   color: var(--ink);
@@ -56,9 +57,11 @@ button, input { font: inherit; color: inherit; }
 .pixel, canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 [hidden] { display: none !important; }
 
-#app { max-width: 520px; margin: 0 auto; min-height: 100%; position: relative; }
-.screen { display: none; min-height: 100dvh; padding: 16px; }
-.screen.active { display: flex; flex-direction: column; justify-content: center; }
+/* 모바일 게임처럼: 문서 전체는 스크롤되지 않고, 화면마다 자기 안에서만 스크롤해요 */
+#app { max-width: 520px; margin: 0 auto; height: 100%; position: relative; }
+.screen { display: none; height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
+.screen.active { display: flex; flex-direction: column; justify-content: center; justify-content: safe center; }
 
 /* ---------- 공통 카드/버튼 ---------- */
 .paper, .title-card {
@@ -144,7 +147,11 @@ h2 { font-size: 20px; margin: 4px 0 12px; line-height: 1.4; }
 @keyframes hop { 50% { transform: translateY(-6px); } }
 
 /* ---------- 게임 화면 ---------- */
-#screen-game.active { justify-content: flex-start; padding: 8px 8px 84px; gap: 8px; }
+#screen-game.active { justify-content: flex-start; overflow: hidden; gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) 8px calc(84px + env(safe-area-inset-bottom)); }
+#screen-game .topbar { flex: none; }
+/* 작은 화면에서는 장면을 조금 줄여서 아래 패널이 보일 자리를 남겨요 */
+.stage-wrap { flex: none; width: min(100%, calc(36dvh * 4 / 3 + 16px)); align-self: center; }
 .topbar {
   display: flex; justify-content: space-between; align-items: center; background: var(--wood);
   border: 3px solid var(--ink); border-radius: 12px; padding: 6px 10px; color: #fff; text-shadow: 1px 1px 0 var(--wood-d);
@@ -184,8 +191,9 @@ h2 { font-size: 20px; margin: 4px 0 12px; line-height: 1.4; }
 @keyframes pop { from { transform: scale(.3); opacity: 0; } }
 
 .panel {
-  background: var(--paper); border: 4px solid var(--ink); border-radius: 12px; padding: 12px; flex: 1;
+  background: var(--paper); border: 4px solid var(--ink); border-radius: 12px; padding: 12px; flex: 1 1 auto;
   box-shadow: 0 5px 0 var(--wood-d);
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
 }
 .panel h3 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: center; gap: 6px; }
 .panel .sub { color: var(--ink-soft); font-size: 13px; margin: -6px 0 10px; }
@@ -206,13 +214,13 @@ h2 { font-size: 20px; margin: 4px 0 12px; line-height: 1.4; }
 
 .chatbar { margin-top: 12px; border-top: 3px dashed var(--line); padding-top: 10px; }
 .chat-row { display: flex; gap: 6px; }
-.chat-row .chat-input { font-size: 15px; padding: 8px 10px; }
+.chat-row .chat-input { font-size: 16px; padding: 8px 10px; }
 .stickers { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 8px; }
 .sticker { border: 2px solid var(--ink); border-radius: 8px; background: #fff; padding: 4px; cursor: pointer; line-height: 0; min-height: 40px; }
 .sticker img { width: 100%; max-width: 30px; }
 .sticker:active { transform: scale(.92); }
 .phrases { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.phrase { border: 2px solid var(--ink); border-radius: 999px; background: var(--pink-l); padding: 5px 10px; font-size: 13px; cursor: pointer; }
+.phrase { border: 2px solid var(--ink); border-radius: 999px; background: var(--pink-l); padding: 5px 10px; font-size: 13px; cursor: pointer; min-height: 40px; }
 .hint { font-size: 12px; color: var(--ink-soft); margin: 6px 0 0; }
 
 .cards { display: grid; gap: 10px; }
@@ -554,9 +562,14 @@ h2 { font-size: 20px; margin: 4px 0 12px; line-height: 1.4; }
 .hp-bar { display: inline-block; width: min(28vw, 160px); height: 14px; }
 .hp-bar > i { background: var(--grass-l); }
 .run-quit {
+  position: absolute; top: calc(8px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); z-index: 5;
   pointer-events: auto; border: 3px solid var(--ink); border-radius: 999px; background: var(--cream); font-weight: 700;
-  padding: 4px 12px; cursor: pointer; font-size: 13px;
+  min-height: 40px; padding: 4px 14px; cursor: pointer; font-size: 14px;
 }
+/* 그만하기 버튼 자리를 비워 두고, 세로 화면에서는 줄을 바꿔요 */
+.run-hud { padding-right: 104px; flex-wrap: wrap; row-gap: 4px; }
+.runner-screen.portrait .run-hud .best, .runner-screen.portrait .run-hud .hp.fever { font-size: 10px; }
+.runner-screen.portrait .hp-bar { width: min(20vw, 110px); }
 .run-btn {
   position: absolute; bottom: calc(14px + env(safe-area-inset-bottom)); width: clamp(64px, 20vmin, 112px); aspect-ratio: 1;
   border-radius: 50%; border: 4px solid var(--ink); font-weight: 700; font-size: clamp(12px, 3.4vmin, 18px); color: #fff; white-space: nowrap;
@@ -606,12 +619,12 @@ h2 { font-size: 20px; margin: 4px 0 12px; line-height: 1.4; }
 /* ---------- 모달 ---------- */
 .modal-wrap {
   position: fixed; inset: 0; background: rgba(45, 30, 28, .55); display: flex; align-items: center; justify-content: center;
-  padding: 16px; z-index: 50; animation: fade .15s;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); z-index: 50; animation: fade .15s;
 }
 @keyframes fade { from { opacity: 0; } }
 .modal-card {
   background: var(--paper); border: 4px solid var(--ink); border-radius: 14px; width: 100%; max-width: 420px; max-height: 90dvh;
-  overflow: auto; padding: 16px; box-shadow: 0 6px 0 var(--wood-d); animation: pop .18s ease-out;
+  overflow: auto; overscroll-behavior: contain; padding: 16px; box-shadow: 0 6px 0 var(--wood-d); animation: pop .18s ease-out;
 }
 .modal-card.closing { transform: scale(.95); opacity: 0; transition: .15s; }
 .modal-title { text-align: center; margin-top: 0; }
@@ -647,7 +660,7 @@ h2 { font-size: 20px; margin: 4px 0 12px; line-height: 1.4; }
 .game-hud { display: flex; justify-content: space-between; font-weight: 700; margin: 4px 2px 8px; }
 
 .toast {
-  position: fixed; left: 50%; bottom: 96px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
   background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; transition: .2s; z-index: 60;
   max-width: calc(100% - 32px); text-align: center;
 }
@@ -1242,7 +1255,7 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
   .topbar { padding: 6px 8px; }
   .top-right { gap: 4px; }
   .hearts, .coins { padding: 1px 6px; font-size: 13px; }
-  .top-right .icon-btn { width: 30px; height: 28px; }
+  .top-right .icon-btn { width: 36px; height: 36px; }
 }
 
 /* 🗺️ 멍뭉 마을 */
@@ -1299,7 +1312,7 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .staff-list { display: grid; gap: 6px; }
 .staff-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 14px; }
 .staff-row small { font-size: 11px; color: var(--ink-soft); }
-.staff-row select { font: inherit; border: 2px solid var(--ink); border-radius: 8px; padding: 2px 6px; background: #fff; }
+.staff-row select { font: inherit; font-size: 16px; border: 2px solid var(--ink); border-radius: 8px; padding: 2px 6px; background: #fff; }
 .cafe-open { width: 100%; margin-top: 10px; font-size: 18px; }
 .cafe-room { position: relative; height: 130px; border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; background: linear-gradient(#ffe8cc 62%, #c98a4b 62%); }
 .cafe-sign { position: absolute; left: 10px; top: 8px; padding: 1px 8px; background: #3fb58a; color: #fff; font-weight: 800; border: 2px solid var(--ink); border-radius: 6px; }
@@ -1523,7 +1536,7 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .cal-entry .row:first-child { margin-top: 0; }
 .cal-entry .emo { font-size: 18px; }
 .cal-entry b { flex: 1; font-size: 13px; }
-.cal-entry .chat-input.small { flex: 1; min-width: 0; font-size: 13px; padding: 6px 8px; }
+.cal-entry .chat-input.small { flex: 1; min-width: 0; font-size: 16px; padding: 6px 8px; }
 .cal-emojis { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
 .cal-emojis .emo { font-size: 18px; width: 34px; height: 34px; border: 2px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
 .cal-emojis .emo.on { border-color: var(--pink-d); background: var(--pink-l); }
@@ -1563,7 +1576,7 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .journal-pick .emo { font-size: 18px; width: 34px; height: 34px; border: 2px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; padding: 0; }
 .journal-pick .emo.on { border-color: var(--pink-d); background: var(--pink-l); }
 .journal-vis { margin: 6px 0 0; }
-.journal-text { width: 100%; box-sizing: border-box; margin-top: 6px; font: inherit; font-size: 15px; line-height: 1.6; padding: 8px; border: 3px solid var(--ink); border-radius: 10px; resize: vertical; background: repeating-linear-gradient(#fff 0 23px, #f1e6d6 23px 24px); }
+.journal-text { width: 100%; box-sizing: border-box; margin-top: 6px; font: inherit; font-size: 16px; line-height: 1.6; padding: 8px; border: 3px solid var(--ink); border-radius: 10px; resize: vertical; background: repeating-linear-gradient(#fff 0 23px, #f1e6d6 23px 24px); }
 .journal-count { display: block; text-align: right; font-size: 11px; color: var(--ink-soft); }
 
 /* 🎃 계절 한정 옷장 칸 */

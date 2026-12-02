@@ -2203,8 +2203,10 @@ async function friendsPanel() {
   const link = `${location.origin}/?code=${code}`;
   const codeInput = el('input', { class: 'chat-input', maxlength: 6, placeholder: '친구 코드 6글자', style: { textTransform: 'uppercase' }, 'aria-label': '친구 코드' });
   const request = async () => {
+    const want = codeInput.value.trim().toUpperCase();
+    if (want.length !== 6) { toast('친구 코드 6글자를 적어 주세요', 'bad'); codeInput.focus(); return; }
     try {
-      const res = await post('/friends/request', { code: codeInput.value.trim().toUpperCase() });
+      const res = await post('/friends/request', { code: want });
       toast(res.status === 'friends' ? `${res.nickname}(이)랑 친구가 되었어요!` : `${res.nickname}에게 친구 신청을 보냈어요!`, 'good');
       renderPanel();
     } catch (err) { toast(err.message, 'bad'); }

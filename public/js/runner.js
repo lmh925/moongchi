@@ -485,9 +485,8 @@ export function playRunner(dog, { map = 'meadow', best = 0, bestDist = 0, booste
         el('span', { class: 'hp' }, '체력', el('span', { class: 'bar hp-bar' }, hud.hp)),
         el('span', { class: 'hp fever' }, '피버', el('span', { class: 'bar fever-bar' }, hud.fever)),
         el('span', { class: 'score' }, '간식 ', hud.score, ' · ', hud.dist),
-        hud.best, hud.shield,
-        quitBtn),
-      jumpBtn, slideBtn, rotateHint);
+        hud.best, hud.shield),
+      quitBtn, jumpBtn, slideBtn, rotateHint);
     document.body.append(root);
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;

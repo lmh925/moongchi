@@ -74,6 +74,7 @@ export function hapticSupported() { return typeof navigator !== 'undefined' && t
 const HAPTICS = { tap: 8, light: 12, good: [14, 40, 14], big: [20, 50, 20, 50, 40] };
 export function haptic(kind = 'light') {
   if (!hapticOn || !hapticSupported()) return;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // 아직 한 번도 안 눌렀으면 브라우저가 막아요
   try { navigator.vibrate(HAPTICS[kind] ?? HAPTICS.light); } catch { /* 무시 */ }
 }
 
