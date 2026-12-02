@@ -4,7 +4,7 @@ import { envAt, sfx, device, type Env } from '@platform';
 import { bus } from '../bus';
 import { Dog, preloadDog } from './Dog';
 import { layout, drawRoom, drawSky, drawBowl, type RoomLayout } from './room';
-import { artBreed, type Care, type CareResult } from '../state';
+import { artBreed, artFor, type Care, type CareResult } from '../state';
 
 export const UI = { top: 64, bottom: 236 }; // 화면 위아래를 HTML 메뉴가 덮는 높이 (CSS px)
 
@@ -26,9 +26,15 @@ export class RoomScene extends Phaser.Scene {
 
   constructor() { super('room'); }
 
+  visit: { owner: { id: number; nickname: string }; dog: { name: string; breed: string } } | null = null;
+
+  init(data: { visit?: RoomScene['visit'] }) { this.visit = data?.visit ?? null; }
+
   preload() {
     // A안 강아지 그림 (견종마다 같은 이름). 주소 ?breed=bichon 으로 다른 견종을 볼 수 있어요
-    this.breed = new URLSearchParams(location.search).get('breed') ?? artBreed();
+    // 친구 집 구경이면 그 집 강아지를 보여 줘요
+    const vb = this.visit?.dog?.breed;
+    this.breed = vb ? artFor(vb) : (new URLSearchParams(location.search).get('breed') ?? artBreed());
     preloadDog(this, this.breed);
   }
 
@@ -76,6 +82,7 @@ export class RoomScene extends Phaser.Scene {
     this.off.push(bus.on('care', (d) => this.doCare(d as { kind: Care; result: CareResult })));
     this.off.push(bus.on('needs', (n) => this.dog.setNeeds(n as never)));
     this.events.once('shutdown', () => this.off.forEach((f) => f()));
+    if (this.visit) bus.emit('visiting', this.visit);
     bus.emit('scene:ready');
   }
 

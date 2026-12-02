@@ -48,10 +48,13 @@ export async function loadMe() {
   return me;
 }
 
-export function artBreed(): string {
-  const b = me?.dog?.breed ?? 'corgi';
+// 스페셜 친구는 바탕 견종 그림을 써요 (미니비숑 → 비숑, 요크셔 친구들 → 요크셔 …)
+const SPECIAL_BASE: Record<string, string> = { mini_bichon: 'bichon', big_maltese: 'maltese', yorkie_kiriku: 'yorkie', yorkie_gun: 'yorkie', yorkie_pichu: 'yorkie', bipoo_kiki: 'bipoo' };
+export function artFor(breed?: string | null): string {
+  const b = SPECIAL_BASE[breed ?? ''] ?? breed ?? 'corgi';
   return ART_BREEDS.includes(b) ? b : 'corgi';
 }
+export function artBreed(): string { return artFor(me?.dog?.breed); }
 
 export function getPet(): Pet {
   const dog = me?.dog;

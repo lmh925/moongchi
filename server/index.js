@@ -13,6 +13,7 @@ import { RoomHub } from './rooms.js';
 import { Bonds } from './bonds.js';
 import { Safety } from './safety.js';
 import { PlazaHub } from './plaza.js';
+import { TownHub } from './town.js';
 import { CoopHub } from './coop/index.js';
 import { Progress } from './progress.js';
 import { Trades } from './trades.js';
@@ -69,15 +70,16 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     if (status === 'friends') hub.emitToUser(fromId, 'friends:changed', {});
     else hub.emitToUser(toId, 'friends:request', { from: game.getUser(fromId)?.nickname ?? '친구' });
   };
+  const town = new TownHub(io, { game, friends, safety, onFriend: plaza.onFriend });
   // 여럿이 하는 놀이에서 레벨업·재능이 오르면 그 친구 화면에 바로 알려요
   game.onGrowth = (userId, events) => {
     hub.emitToUser(userId, 'growth', { events });
-    if (events.some((e) => e.type === 'grew' || e.type === 'levelUp')) { hub.dogChanged(userId); plaza.dogChanged(userId); }
+    if (events.some((e) => e.type === 'grew' || e.type === 'levelUp')) { hub.dogChanged(userId); plaza.dogChanged(userId); town.dogChanged(userId); }
   };
   const stats = new Stats(db, { now: now ?? (() => Date.now()) });
   server.on('close', () => { try { stats.stop(); } catch { /* DB가 먼저 닫혔으면 그만 */ } });
   io.on('connection', (socket) => {
-    plaza.bind(socket); coop.bind(socket);
+    plaza.bind(socket); coop.bind(socket); town.bind(socket);
     // 📊 놀이 통계: 어떤 신호를 몇 번 썼는지만 세요 (내용은 남기지 않아요)
     socket.onAny((event, payload) => { try { stats.hit(socket.data.userId, event, payload); } catch { /* 통계는 놀이를 막지 않아요 */ } });
     socket.on('disconnect', () => { try { stats.disconnect(socket.data.userId); } catch { /* 괜찮아요 */ } });
@@ -342,6 +344,17 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     return me(req.userId);
   }));
 
+  // 🏠 집 구경: 문 설정·차단을 확인하고 그 집 강아지를 보여 줘요 (새 앱 마을에서)
+  api.get('/house/:id', authed, wrap((req) => {
+    const ownerId = Number(req.params.id);
+    const owner = game.getUser(ownerId);
+    if (!owner) throw new GameError('그런 집은 없어요.', 404);
+    const areFriends = friends.areFriends(req.userId, ownerId);
+    const door = safety.isBlocked(req.userId, ownerId) ? { ok: false, reason: '들어갈 수 없는 집이에요.' } : game.canEnterHouse(req.userId, ownerId, { areFriends });
+    if (!door.ok) return { ok: false, reason: door.reason, owner: { id: ownerId, nickname: owner.nickname }, door: owner.door };
+    const { dog } = game.refreshDog(ownerId);
+    return { ok: true, owner: { id: ownerId, nickname: owner.nickname }, door: owner.door, friend: areFriends, dog: game.plazaDog(dog), room: owner.room };
+  }));
   api.post('/house/door', authed, wrap((req) => ({ door: game.setDoor(req.userId, String(req.body?.door ?? '')) })));
   api.post('/dog/title', authed, wrap((req) => {
     const id = req.body?.title ?? null;
@@ -573,7 +586,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   app.use('/api', (req, res) => res.status(404).json({ error: '없는 주소예요.' }));
   app.get('/{*splat}', sendIndex);
 
-  return { build: BUILD, app, server, io, db, game, stats, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
+  return { build: BUILD, app, server, io, db, game, stats, town, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
 }
 
 // public/, shared/ 파일들의 경로·크기·수정 시각으로 짧은 버전 값을 만들어요

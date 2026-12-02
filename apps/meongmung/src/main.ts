@@ -7,6 +7,7 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { registerBgm, playBgm, unlockAudio, installDevice } from '@platform';
 import bgm from './bgm.json';
 import { RoomScene } from './game/RoomScene';
+import { TownScene } from './game/TownScene';
 import { buildHud, homeTrack } from './ui/hud';
 import { bus } from './bus';
 import { getToken, setToken, connectSocket, type ApiError } from './net/api';
@@ -60,6 +61,18 @@ async function boot() {
     callbacks: { preBoot: (g) => g.registry.set('dpr', dpr) },
   });
   game.scene.add('room', RoomScene, true);
+  game.scene.add('town', TownScene, false);
+  // 🏘️ 장면 바꾸기: 우리집 ↔ 마을 ↔ 친구 집 구경
+  let current = 'room';
+  bus.on('goto', (d) => {
+    const { scene, visit } = (typeof d === 'string' ? { scene: d } : d) as { scene: string; visit?: unknown };
+    if (scene === current && !visit) return;
+    game.scene.stop(current);
+    current = scene;
+    document.body.classList.toggle('in-town', scene === 'town');
+    document.body.classList.toggle('visiting', !!visit);
+    game.scene.start(scene, visit ? { visit } : {});
+  });
 
   // 화면 크기가 바뀌면 (회전 등) 방을 다시 그려요
   let timer = 0;
@@ -69,7 +82,7 @@ async function boot() {
       const n = size();
       game.scale.resize(n.w, n.h);
       game.scale.setZoom(1 / dpr);
-      game.scene.getScene('room')?.scene.restart();
+      game.scene.getScene(current)?.scene.restart();
     }, 150);
   });
 

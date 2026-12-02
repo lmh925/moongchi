@@ -188,3 +188,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .breed.on { background: #ffe39a; box-shadow: 0 0 0 3px #ff8fab; }
 .breed img { width: 100%; max-width: 64px; aspect-ratio: 1; object-fit: contain; }
 .breed small { font-size: 11px; color: #4a3330; word-break: keep-all; }
+
+/* 🏘️ 마을에서는 돌봄 버튼·게이지 대신 지도를 넓게 */
+body.in-town .dock .gauges, body.in-town .dock .care { display: none; }
+body.in-town .quick { display: none; }
+/* 친구 집 구경: 돌봄 버튼 대신 "마을로 돌아가기" */
+.go-home { display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 30; min-height: 52px; padding: 0 22px; border: 0; border-radius: 999px; background: #ff8fab; color: #fff; font-family: Jua, sans-serif; font-size: 19px; }
+body.visiting .go-home { display: block; }
+body.visiting .dock .care, body.visiting .dock .gauges, body.visiting .quick { display: none; }
+.town-who { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.town-who img { width: 80px; height: 80px; object-fit: contain; }
+.town-who b { display: block; font-family: Jua, sans-serif; font-size: 22px; }
+.town-who small { display: block; color: #7a5a50; }

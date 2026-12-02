@@ -5,7 +5,7 @@
 const kstDay = (t) => new Date(t + 9 * 3600_000).toISOString().slice(0, 10);
 
 // 너무 자주 오는 신호(이동·입력)는 세지 않아요
-const SKIP_EVENTS = new Set(['room:move', 'plaza:pos', 'coop:input', 'party:grab', 'soccer:kick', 'friends:online', 'disconnect']);
+const SKIP_EVENTS = new Set(['room:move', 'plaza:pos', 'town:pos', 'coop:input', 'party:grab', 'soccer:kick', 'friends:online', 'disconnect']);
 // 시작 → 끝 짝 (같은 아이의 같은 놀이)
 const PAIRS = {
   'POST /minigame/start': { game: (b) => `minigame:${b?.type ?? 'catch'}`, end: 'POST /minigame/finish' },
