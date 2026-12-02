@@ -1228,6 +1228,30 @@ export const TOWN = {
   ],
 };
 
+// ---------- ☕ 가게 거리 타이쿤: 애견 카페 (새 앱) ----------
+// 키우는 맛: 코인으로 테이블·주방·꾸미기를 올리면 손님이 늘고 매출이 커져요.
+// 꺼 둔 동안에도 주민 손님이 와요 (최대 8시간분). 직접 영업(바리스타)은 주문대로 만들면 별·팁·직업 레벨.
+export const SHOPS = {
+  cafe: {
+    name: '애견 카페', emoji: '☕', needLevel: 2,
+    upgrades: {
+      tables: { name: '테이블', emoji: '🪑', max: 5, cost: [0, 60, 150, 300, 500], desc: '손님이 더 와요' },
+      kitchen: { name: '주방', emoji: '🍳', max: 5, cost: [0, 80, 180, 350, 600], desc: '손님마다 매출이 늘어요' },
+      decor: { name: '꾸미기', emoji: '🌷', max: 5, cost: [0, 50, 120, 250, 450], desc: '손님이 기분 좋아서 팁 +10%씩' },
+    },
+    idle: { baseGuests: 3, guestsPerTable: 2, baseCoins: 2, coinsPerKitchen: 1, decorBonus: 0.1, maxHours: 8 },
+    // 직접 영업 (바리스타): 한 판 60초, 손님 주문대로 메뉴를 골라요
+    serve: {
+      seconds: 60, minMsPerServe: 1200, dailyRewarded: 5,
+      stars: [6, 12, 20], tipPerServe: 1, starCoins: [0, 5, 10, 20],
+      menuByTables: [3, 4, 5, 6, 6], // 테이블 단계마다 메뉴 가짓수 (많을수록 어려워요)
+    },
+  },
+};
+export const JOBS = {
+  barista: { name: '바리스타', emoji: '☕', levels: [0, 20, 60, 120, 200, 320, 480, 700], perks: ['', '앞치마', '라떼 아트 도구', '바리스타 모자', '은빛 주전자', '금빛 컵', '명인 배지', '카페 명예 점장'] },
+};
+
 // ---------- 🏆 멍뭉 대회 등급 (순위 대신) ----------
 // 놀이마다 목표 점수를 넘으면 누구나 다음 등급! 등급은 내려가지 않아요. (점수는 놀이 통계를 보고 고쳐요)
 export const CONTEST = {

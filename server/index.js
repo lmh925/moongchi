@@ -14,6 +14,7 @@ import { Bonds } from './bonds.js';
 import { Safety } from './safety.js';
 import { PlazaHub } from './plaza.js';
 import { TownHub } from './town.js';
+import { Shops } from './shops.js';
 import { CoopHub } from './coop/index.js';
 import { Progress } from './progress.js';
 import { Trades } from './trades.js';
@@ -71,6 +72,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     else hub.emitToUser(toId, 'friends:request', { from: game.getUser(fromId)?.nickname ?? '친구' });
   };
   const town = new TownHub(io, { game, friends, safety, onFriend: plaza.onFriend });
+  const shops = new Shops(db, { game });
   // 여럿이 하는 놀이에서 레벨업·재능이 오르면 그 친구 화면에 바로 알려요
   game.onGrowth = (userId, events) => {
     hub.emitToUser(userId, 'growth', { events });
@@ -355,6 +357,16 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     const { dog } = game.refreshDog(ownerId);
     return { ok: true, owner: { id: ownerId, nickname: owner.nickname }, door: owner.door, friend: areFriends, dog: game.plazaDog(dog), room: owner.room };
   }));
+  // ☕ 가게 거리 타이쿤 (새 앱)
+  api.get('/shops', authed, wrap((req) => shops.view(req.userId)));
+  api.post('/shops/cafe/open', authed, wrap((req) => shops.open(req.userId)));
+  api.post('/shops/cafe/collect', authed, wrap((req) => ({ ...me(req.userId), result: shops.collect(req.userId) })));
+  api.post('/shops/cafe/upgrade', authed, wrap((req) => ({ ...me(req.userId), result: shops.upgrade(req.userId, String(req.body?.key ?? '')) })));
+  api.post('/shops/cafe/serve/start', authed, limiter(60, 10 * 60_000), wrap((req) => shops.serveStart(req.userId)));
+  api.post('/shops/cafe/serve/finish', authed, wrap((req) => {
+    const r = shops.serveFinish(req.userId, req.body?.serveId, req.body?.served, req.body?.wrong);
+    return { ...me(req.userId, { events: r.events }), result: r };
+  }));
   api.post('/house/door', authed, wrap((req) => ({ door: game.setDoor(req.userId, String(req.body?.door ?? '')) })));
   api.post('/dog/title', authed, wrap((req) => {
     const id = req.body?.title ?? null;
@@ -586,7 +598,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   app.use('/api', (req, res) => res.status(404).json({ error: '없는 주소예요.' }));
   app.get('/{*splat}', sendIndex);
 
-  return { build: BUILD, app, server, io, db, game, stats, town, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
+  return { build: BUILD, app, server, io, db, game, stats, town, shops, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
 }
 
 // public/, shared/ 파일들의 경로·크기·수정 시각으로 짧은 버전 값을 만들어요
