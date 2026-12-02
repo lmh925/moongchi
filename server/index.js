@@ -17,6 +17,7 @@ import { TownHub } from './town.js';
 import { Shops } from './shops.js';
 import { Forest } from './forest.js';
 import { Defense } from './defense.js';
+import { installDevApi } from './devapi.js';
 import { CoopHub } from './coop/index.js';
 import { Progress } from './progress.js';
 import { Trades } from './trades.js';
@@ -534,6 +535,8 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
         FROM dogs d JOIN users u ON u.id = d.user_id GROUP BY d.breed ORDER BY active DESC, n DESC`).all(Date.now() - 30 * 86_400_000),
     };
   }));
+  // 🔧 개발용 읽기 전용 조회 (DEV_READ_TOKEN이 있을 때만)
+  installDevApi(api, { dbFile, db, stats, limiter, wrap });
   api.get('/admin/play-stats', limiter(120, 10 * 60_000), adminOnly, wrap((req) => stats.report(Math.min(60, Math.max(1, Number(req.query.days) || 7)))));
   api.get('/admin/reports', limiter(60, 10 * 60_000), adminOnly, wrap((req) => ({ targets: safety.adminReports({ includeResolved: req.query.all === '1' }) })));
   api.post('/admin/ban', limiter(60, 10 * 60_000), adminOnly, wrap((req) => {
