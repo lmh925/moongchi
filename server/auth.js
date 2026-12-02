@@ -91,6 +91,14 @@ export class Auth {
     this.db.prepare('DELETE FROM users WHERE id = ?').run(userId);
   }
 
+  // 운영자가 PIN을 새로 정해 줄 때: 잠금을 풀고, 로그인된 기기는 모두 로그아웃
+  setPin(userId, pin) {
+    checkPin(pin);
+    const salt = crypto.randomBytes(16).toString('hex');
+    this.db.prepare('UPDATE users SET pin_hash = ?, pin_salt = ?, fail_count = 0, locked_until = 0 WHERE id = ?').run(hashPin(pin, salt), salt, userId);
+    this.db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+  }
+
   userIdForToken(token) {
     if (!token || typeof token !== 'string') return null;
     return this.db.prepare('SELECT user_id FROM sessions WHERE token_hash = ?').get(sha256(token))?.user_id ?? null;

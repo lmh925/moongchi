@@ -25,6 +25,7 @@ export class RoomHub {
     io.use((socket, next) => {
       const userId = auth.userIdForToken(socket.handshake.auth?.token);
       if (!userId) return next(new Error('unauthorized'));
+      if (this.isSuspended?.(userId)) return next(new Error('suspended'));
       socket.data.userId = userId;
       socket.data.lastChat = 0;
       socket.data.lastInvite = 0;
@@ -51,6 +52,8 @@ export class RoomHub {
   }
 
   // 계정을 지울 때: 열려 있는 창을 모두 닫아요 (방·놀이터에서도 나가요)
+  isOnline(userId) { return (this.sockets.get(userId)?.size ?? 0) > 0; }
+
   disconnectUser(userId) {
     for (const s of [...(this.sockets.get(userId) ?? [])]) s.disconnect(true);
   }

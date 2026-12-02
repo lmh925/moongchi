@@ -19,6 +19,7 @@ import { Forest } from './forest.js';
 import { Defense } from './defense.js';
 import { installDevApi } from './devapi.js';
 import { loadSettings } from './settings.js';
+import { Admin } from './admin.js';
 import { CoopHub } from './coop/index.js';
 import { Progress } from './progress.js';
 import { Trades } from './trades.js';
@@ -85,6 +86,14 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     if (events.some((e) => e.type === 'grew' || e.type === 'levelUp')) { hub.dogChanged(userId); plaza.dogChanged(userId); town.dogChanged(userId); }
   };
   const stats = new Stats(db, { now: now ?? (() => Date.now()) });
+  // 🛠️ 운영자 도구 (사용자 관리 · 이용 정지 · 운영 기록)
+  const admin = new Admin(db, { game, auth, stats, friends, hub, safety, now: now ?? (() => Date.now()) });
+  hub.isSuspended = (id) => !!admin.suspension(id);
+  const suspendText = (sus) => {
+    const d = new Date(sus.until + 9 * 3600_000);
+    const when = `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${d.getUTCHours()}시`;
+    return `운영자 확인 결과 ${when}까지 쉬어야 해요.${sus.reason ? ` (이유: ${sus.reason})` : ''}`;
+  };
   server.on('close', () => { try { stats.stop(); } catch { /* DB가 먼저 닫혔으면 그만 */ } });
   io.on('connection', (socket) => {
     plaza.bind(socket); coop.bind(socket); town.bind(socket);
@@ -156,6 +165,8 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     const token = (req.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
     const userId = auth.userIdForToken(token);
     if (!userId) return res.status(401).json({ error: '다시 로그인해 주세요.' });
+    const sus = admin.suspension(userId);
+    if (sus) return res.status(403).json({ error: suspendText(sus), suspended: sus });
     req.userId = userId;
     req.token = token;
     next();
@@ -190,7 +201,12 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     if (req.body?.consent !== true) throw new GameError('보호자와 함께 개인정보처리방침을 읽고 체크해 주세요.');
     return auth.signup(req.body?.nickname, req.body?.pin);
   }));
-  api.post('/login', limiter(20, 10 * 60_000), wrap((req) => auth.login(req.body?.nickname, req.body?.pin)));
+  api.post('/login', limiter(20, 10 * 60_000), wrap((req) => {
+    const r = auth.login(req.body?.nickname, req.body?.pin);
+    const sus = admin.suspension(r.userId);
+    if (sus) { auth.logout(r.token); throw new GameError(suspendText(sus), 403); }
+    return r;
+  }));
   api.post('/logout', authed, wrap((req) => { auth.logout(req.token); }));
   api.post('/account/delete', authed, limiter(10, 10 * 60_000), wrap((req) => {
     auth.verifyPin(req.userId, req.body?.pin);
@@ -545,10 +561,25 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     if (!game.getUser(userId)) throw new GameError('없는 계정이에요.', 404);
     const until = safety.ban(userId, req.body?.hours);
     plaza.kick(userId, '운영자 확인 결과 잠시 놀이터에 들어올 수 없어요.');
+    admin.log('plazaBan', game.getUser(userId), { hours: Number(req.body?.hours) || 24, until }, req.ip);
     return { until };
   }));
-  api.post('/admin/unban', limiter(60, 10 * 60_000), adminOnly, wrap((req) => { safety.unban(Number(req.body?.userId)); }));
+  api.post('/admin/unban', limiter(60, 10 * 60_000), adminOnly, wrap((req) => { safety.unban(Number(req.body?.userId)); admin.log('plazaUnban', game.getUser(Number(req.body?.userId)), {}, req.ip); }));
   api.post('/admin/resolve', limiter(60, 10 * 60_000), adminOnly, wrap((req) => ({ resolved: safety.resolve(Number(req.body?.userId)) })));
+
+  // 🛠️ 사용자 관리 · 접속 기록 · 운영 기록
+  const adminIp = (req) => req.ip;
+  api.get('/admin/users', limiter(300, 10 * 60_000), adminOnly, wrap((req) => admin.listUsers({ q: req.query.q, sort: req.query.sort, limit: req.query.limit, offset: req.query.offset })));
+  api.get('/admin/users/:id', limiter(300, 10 * 60_000), adminOnly, wrap((req) => admin.detail(req.params.id)));
+  api.post('/admin/users/:id/pin', limiter(60, 10 * 60_000), adminOnly, wrap((req) => admin.resetPin(req.params.id, { reason: req.body?.reason, ip: adminIp(req) })));
+  api.post('/admin/users/:id/coins', limiter(60, 10 * 60_000), adminOnly, wrap((req) => admin.coins(req.params.id, req.body?.amount, { reason: req.body?.reason, ip: adminIp(req) })));
+  api.post('/admin/users/:id/rename', limiter(60, 10 * 60_000), adminOnly, wrap((req) => admin.rename(req.params.id, req.body?.nickname, { reason: req.body?.reason, ip: adminIp(req) })));
+  api.post('/admin/users/:id/suspend', limiter(60, 10 * 60_000), adminOnly, wrap((req) => admin.suspend(req.params.id, req.body?.hours, { reason: req.body?.reason, ip: adminIp(req) })));
+  api.post('/admin/users/:id/unsuspend', limiter(60, 10 * 60_000), adminOnly, wrap((req) => { admin.unsuspend(req.params.id, { ip: adminIp(req) }); }));
+  api.post('/admin/users/:id/unlock', limiter(60, 10 * 60_000), adminOnly, wrap((req) => { admin.unlock(req.params.id, { ip: adminIp(req) }); }));
+  api.post('/admin/users/:id/delete', limiter(20, 10 * 60_000), adminOnly, wrap((req) => { admin.remove(req.params.id, req.body?.confirm, { reason: req.body?.reason, ip: adminIp(req) }); }));
+  api.get('/admin/log', limiter(120, 10 * 60_000), adminOnly, wrap((req) => ({ log: admin.history({ limit: req.query.limit }) })));
+  api.get('/admin/access', limiter(120, 10 * 60_000), adminOnly, wrap((req) => admin.access(Math.min(90, Math.max(7, Number(req.query.days) || 30)))));
 
   // ---------- 아기 강아지 선물 ----------
   api.get('/baby/check/:friendId', authed, wrap((req) => ({ reason: babies.check(req.userId, Number(req.params.friendId)) })));
@@ -623,7 +654,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   app.use('/api', (req, res) => res.status(404).json({ error: '없는 주소예요.' }));
   app.get('/{*splat}', sendIndex);
 
-  return { build: BUILD, app, server, io, db, game, stats, town, shops, forest, defense, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
+  return { build: BUILD, app, server, io, db, game, stats, admin, town, shops, forest, defense, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
 }
 
 // public/, shared/ 파일들의 경로·크기·수정 시각으로 짧은 버전 값을 만들어요

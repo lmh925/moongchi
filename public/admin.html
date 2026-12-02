@@ -35,13 +35,30 @@
     .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 4px; animation: blink 1.4s infinite; }
     @keyframes blink { 50% { opacity: .3; } }
     #login input { width: 100%; padding: 8px; border: 2px solid var(--ink); border-radius: 8px; margin: 8px 0; }
+    nav.tabs { display: flex; gap: 6px; max-width: 900px; margin: 12px auto 0; padding: 0 16px; flex-wrap: wrap; }
+    nav.tabs button { border-radius: 999px; }
+    nav.tabs button.on { background: var(--ink); color: #fff; }
+    [data-pane][hidden] { display: none; }
+    .bars { display: flex; align-items: flex-end; gap: 3px; height: 110px; margin-top: 10px; }
+    .bars .b { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: 10px; color: var(--soft); min-width: 0; }
+    .bars .b i { display: block; width: 100%; background: #ffb3c4; border-radius: 4px 4px 0 0; }
+    .bars .b i.s { background: #9fd8c0; }
+    tr.click { cursor: pointer; } tr.click:hover { background: #fff1d6; }
+    .detail { position: fixed; inset: 0; background: rgba(40,25,20,.45); display: flex; justify-content: center; align-items: flex-start; padding: 24px 12px; overflow: auto; z-index: 10; }
+    .detail[hidden] { display: none; }
+    .detail .card { width: min(760px, 100%); }
+    .acts { display: grid; gap: 8px; margin-top: 8px; }
+    .acts .row input, .acts .row select { border: 2px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+    .cal { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; }
+    .cal span { width: 14px; height: 14px; border-radius: 3px; background: #efe4d4; }
+    .cal span.on { background: var(--green); }
+    .pin { font-size: 32px; letter-spacing: 6px; font-weight: 800; color: var(--red); }
     @media (max-width: 600px) { td:nth-child(4), th:nth-child(4) { display: none; } header h1 { flex-basis: 100%; } }
   </style>
 </head>
 <body>
   <header>
     <h1>🐶 멍뭉고치 운영자</h1>
-    <label class="row" style="color:#fff"><input type="checkbox" id="all"> 확인한 신고도 보기</label>
     <button id="reload">새로고침</button>
     <button id="logout">나가기</button>
   </header>
@@ -52,14 +69,41 @@
     <button class="primary" id="enter">들어가기</button>
     <p id="err" class="muted" style="color:var(--red)"></p>
   </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="home" class="on">📊 현황</button>
+    <button data-tab="users">👧 사용자</button>
+    <button data-tab="reports">🚨 신고</button>
+    <button data-tab="log">📝 운영 기록</button>
+  </nav>
   <main>
-    <section id="stats"></section>
-    <div class="row"><h2 class="sec grow">놀이 통계</h2><select id="days"><option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="14">최근 14일</option><option value="30">최근 30일</option></select></div>
-    <section id="play"></section>
-    <h2 class="sec">신고 확인</h2>
-    <div id="list"></div>
+    <div data-pane="home">
+      <section id="stats"></section>
+      <section id="access"></section>
+      <div class="row"><h2 class="sec grow">놀이 통계</h2><select id="days"><option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="14">최근 14일</option><option value="30">최근 30일</option></select></div>
+      <section id="play"></section>
+    </div>
+    <div data-pane="users" hidden>
+      <div class="card">
+        <div class="row">
+          <input id="q" class="grow" placeholder="닉네임 · 친구 코드 · #번호로 찾기" style="padding:6px 10px;border:2px solid var(--ink);border-radius:8px">
+          <select id="sort"><option value="recent">최근 접속 순</option><option value="new">최근 가입 순</option><option value="coins">코인 많은 순</option><option value="name">이름 순</option></select>
+          <button id="find" class="primary">찾기</button>
+        </div>
+        <div id="users"></div>
+      </div>
+    </div>
+    <div data-pane="reports" hidden>
+      <div class="row"><h2 class="sec grow">신고 확인</h2><label class="row"><input type="checkbox" id="all"> 확인한 신고도 보기</label></div>
+      <div id="list"></div>
+    </div>
+    <div data-pane="log" hidden>
+      <h2 class="sec">운영 기록 <span class="muted">(운영자가 한 조치는 모두 남아요)</span></h2>
+      <div id="log" class="card"></div>
+    </div>
   </main>
-<script>
+  <div id="detail" class="detail" hidden></div>
+<script type="module">
+import { BREEDS } from '/shared/data.js';
 const $ = (s) => document.querySelector(s);
 let code = sessionStorage.getItem('mm.admin') || '';
 const fmt = (t) => new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -117,9 +161,13 @@ const LABEL = {
   'plaza:join': '놀이터 들어가기', 'plaza:emote': '놀이터 몸짓', 'plaza:sticker': '놀이터 스티커', 'plaza:phrase': '놀이터 말',
   'tag:join': '술래잡기', 'soccer:join': '축구', 'show:join': '패션쇼', 'treasure:dig': '보물 파기', 'party:start': '간식 파티',
   'room:join': '친구 집 가기', 'room:pet': '친구 강아지 쓰다듬기', 'room:play': '친구 강아지와 놀기', 'room:chat': '방 채팅', 'invite': '초대하기',
+  'town:join': '마을 들어가기', 'town:leave': '마을 나가기', 'town:friend': '마을에서 친구 추가', 'town:pos': '마을 걷기', 'GET /house/:id': '마을 집 구경',
+  'POST /shops/cafe/open': '카페 열기(앱)', 'POST /shops/cafe/collect': '카페 정산(앱)', 'POST /shops/cafe/upgrade': '카페 키우기(앱)', 'POST /shops/cafe/serve/start': '바리스타 시작', 'POST /shops/cafe/serve/finish': '바리스타 끝',
+  'POST /defense/start': '디펜스 시작', 'POST /defense/finish': '디펜스 끝', 'POST /forest/start': '탐험 숲 시작', 'POST /forest/finish': '탐험 숲 끝',
+  barista: '바리스타', defense: '멍뭉 디펜스', forest: '탐험 숲', 'POST /level/gift': '레벨업 선물 고르기', 'POST /house/door': '집 문 설정', 'POST /mail/:id/open': '우편 열기', 'GET /reports': '알림 보기',
   'minigame:run': '멍뭉런', 'minigame:catch': '간식 받기', training: '훈련 수업', rope: '합동 줄넘기', plaza: '놀이터에 있던 시간', photobooth: '네컷 사진',
 };
-const label = (k) => LABEL[k] ?? (k.startsWith('coop:queue:') ? `협동: ${k.slice(11)}` : k.startsWith('POST /training/start:') ? `훈련: ${k.slice(21)}` : k.startsWith('POST /place/open:') ? `장소 열기: ${k.slice(17)}` : k);
+const label = (k) => LABEL[k] ?? (k.startsWith('time:') ? `${LABEL[k.slice(5)] ?? k.slice(5)} (시간)` : k.startsWith('defense:') ? `디펜스 ${k.slice(8)}단계` : k.startsWith('POST /defense/start:') ? '디펜스 시작' : k.startsWith('coop:queue:') ? `협동: ${k.slice(11)}` : k.startsWith('POST /training/start:') ? `훈련: ${k.slice(21)}` : k.startsWith('POST /place/open:') ? `장소 열기: ${k.slice(17)}` : k);
 async function loadPlay() {
   if (!code) return;
   try {
@@ -193,12 +241,136 @@ async function load() {
   }
 }
 
-$('#enter').addEventListener('click', () => { code = $('#code').value.trim(); sessionStorage.setItem('mm.admin', code); load(); });
+$('#enter').addEventListener('click', () => { code = $('#code').value.trim(); sessionStorage.setItem('mm.admin', code); load(); loadAccess(); });
 $('#code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#enter').click(); });
-$('#reload').addEventListener('click', load);
+$('#reload').addEventListener('click', () => { load(); loadAccess(); if (tab === 'users') loadUsers(); if (tab === 'log') loadLog(); });
 $('#all').addEventListener('change', load);
 $('#logout').addEventListener('click', () => { sessionStorage.removeItem('mm.admin'); code = ''; showLogin(); });
-load();
+
+// ---------- 탭 ----------
+let tab = sessionStorage.getItem('mm.admin.tab') || 'home';
+function showTab(t) {
+  tab = t; sessionStorage.setItem('mm.admin.tab', t);
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+  document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== t; });
+  if (t === 'users') loadUsers();
+  if (t === 'log') loadLog();
+}
+document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+const breed = (k) => BREEDS[k]?.name ?? k;
+const ago = (t) => {
+  if (!t) return '-';
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 2) return '방금'; if (m < 60) return `${m}분 전`;
+  const h = Math.round(m / 60); if (h < 24) return `${h}시간 전`;
+  const d = Math.round(h / 24); return d < 60 ? `${d}일 전` : fmt(t);
+};
+const ACT = { resetPin: 'PIN 초기화', coins: '코인', rename: '닉네임 변경', suspend: '이용 정지', unsuspend: '정지 해제', unlock: '잠금 풀기', delete: '계정 삭제', plazaBan: '놀이터 제한', plazaUnban: '놀이터 제한 해제' };
+const actText = (l) => {
+  const d = l.detail || {};
+  if (l.action === 'coins') return `${d.amount > 0 ? '+' : ''}${d.amount} (${d.before} → ${d.after})`;
+  if (l.action === 'rename') return `${esc(d.from)} → ${esc(d.to)}`;
+  if (l.action === 'suspend') return `${d.hours}시간 (~${fmt(d.until)})`;
+  if (l.action === 'plazaBan') return `${d.hours}시간`;
+  return '';
+};
+
+// ---------- 날짜별 접속 ----------
+async function loadAccess() {
+  try {
+    const r = await call('/access?days=30');
+    const max = Math.max(1, ...r.days.map((d) => d.active + d.signups));
+    $('#access').innerHTML = `<div class="card"><b>날짜별 접속 (최근 30일)</b> <span class="muted">분홍 = 들어온 친구 · 초록 = 새 가입${r.recordsFrom ? ` · 접속 기록은 ${esc(r.recordsFrom)}부터` : ''}</span>
+      <div class="bars">${r.days.map((d) => `<div class="b" title="${d.day} 접속 ${d.active} · 가입 ${d.signups}"><span>${d.active || ''}</span><i style="height:${(d.active / max) * 90}px"></i><i class="s" style="height:${(d.signups / max) * 90}px"></i><span>${d.day.slice(8)}</span></div>`).join('')}</div></div>`;
+  } catch { /* 로그인 오류는 신고 쪽에서 */ }
+}
+
+// ---------- 사용자 ----------
+async function loadUsers() {
+  try {
+    const r = await call(`/users?q=${encodeURIComponent($('#q').value)}&sort=${$('#sort').value}&limit=100`);
+    $('#users').innerHTML = `<p class="muted">${r.total}명${r.total > r.users.length ? ` 중 ${r.users.length}명` : ''}</p>
+      <table><tr><th>닉네임</th><th>강아지</th><th>코인</th><th>마지막 접속</th><th>상태</th></tr>
+      ${r.users.map((u) => `<tr class="click" data-id="${u.id}"><td><b>${esc(u.nickname)}</b> <span class="muted">#${u.id}</span><br><span class="muted">가입 ${fmt(u.created_at)}</span></td>
+        <td>${u.dogs.map((d) => `${esc(d.name)} <span class="muted">${esc(breed(d.breed))} Lv${d.level}</span>`).join('<br>') || '-'}</td>
+        <td>${u.coins.toLocaleString()}</td><td>${ago(u.last_seen)}</td>
+        <td>${u.suspended ? '<span class="pill red">정지</span> ' : ''}${u.reported ? `<span class="pill">신고 ${u.reported}</span> ` : ''}${u.friends ? `<span class="pill">친구 ${u.friends}</span>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">찾는 친구가 없어요.</td></tr>'}</table>`;
+    $('#users').querySelectorAll('tr.click').forEach((tr) => tr.addEventListener('click', () => openUser(Number(tr.dataset.id))));
+  } catch (err) { alert(err.message); }
+}
+$('#find').addEventListener('click', loadUsers);
+$('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadUsers(); });
+$('#sort').addEventListener('change', loadUsers);
+
+async function openUser(id) {
+  let d;
+  try { d = await call(`/users/${id}`); } catch (err) { alert(err.message); return; }
+  const u = d.user;
+  // 최근 60일 접속 달력
+  const on = new Set(d.access.days);
+  const cal = Array.from({ length: 60 }, (_, i) => { const t = new Date(Date.now() + 9 * 3600000 - (59 - i) * 86400000).toISOString().slice(0, 10); return `<span class="${on.has(t) ? 'on' : ''}" title="${t}"></span>`; }).join('');
+  const dayRows = Object.entries(d.access.byDay).slice(0, 10).map(([day, keys]) => `<tr><td>${day}</td><td class="muted">${keys.map((k) => esc(label(k))).slice(0, 12).join(' · ')}${keys.length > 12 ? ` 외 ${keys.length - 12}` : ''}</td></tr>`).join('');
+  const box = $('#detail');
+  box.innerHTML = `<div class="card">
+    <div class="row"><h2 class="grow" style="margin:0">${esc(u.nickname)} <span class="muted">#${u.id} · 친구 코드 ${esc(u.friend_code)}</span></h2><button data-x>닫기</button></div>
+    <p class="muted">가입 ${fmt(u.created_at)} · 마지막 접속 ${ago(u.last_seen)} ${d.online ? '<span class="pill green">지금 접속 중</span>' : ''} · 로그인된 기기 ${u.sessions}개 · 코인 ${u.coins.toLocaleString()}
+      ${u.suspended ? `<span class="pill red">정지 ~${fmt(u.suspended_until)} (${esc(u.suspend_reason)})</span>` : ''} ${u.locked ? '<span class="pill red">PIN 잠김</span>' : ''} ${d.reports.plazaBanUntil ? `<span class="pill red">놀이터 제한 ~${fmt(d.reports.plazaBanUntil)}</span>` : ''}</p>
+    <b>🐶 강아지</b>
+    <table><tr><th>이름</th><th>견종</th><th>레벨</th><th>태어난 날</th></tr>${d.dogs.map((g) => `<tr><td>${esc(g.name)}</td><td>${esc(breed(g.breed))}</td><td>Lv ${g.level}</td><td>${fmt(g.born_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">강아지가 없어요.</td></tr>'}</table>
+    <p><b>👫 친구 ${d.friends.length}명</b> <span class="muted">${d.friends.map((f) => esc(f.nickname)).join(' · ')}</span></p>
+    <b>📅 접속 기록</b> <span class="muted">최근 60일, 초록 = 들어온 날 (${d.access.days.length}일)</span>
+    <div class="cal">${cal}</div>
+    <table><tr><th>날짜</th><th>그날 쓴 기능</th></tr>${dayRows || '<tr><td colspan="2" class="muted">기록이 없어요 (기록은 통계를 넣은 날부터 쌓여요).</td></tr>'}</table>
+    <p><b>🚨 받은 신고 ${d.reports.against.length}건</b> <span class="muted">· 이 친구가 한 신고 ${d.reports.made}건</span></p>
+    ${d.reports.against.length ? `<table><tr><th>신고한 친구</th><th>이유</th><th>시각</th></tr>${d.reports.against.map((r) => `<tr><td>${esc(r.reporter)}</td><td>${esc(r.reason)}</td><td>${fmt(r.created_at)}</td></tr>`).join('')}</table>` : ''}
+    <b>🛠️ 조치</b>
+    <div class="acts">
+      <div class="row"><button data-a="pin">🔑 PIN 초기화</button>${u.locked ? '<button data-a="unlock">🔓 잠금 풀기</button>' : ''}<span class="muted">새 4자리 PIN을 만들어 보여 줘요. 다른 기기 로그인은 끊겨요.</span></div>
+      <div class="row"><input id="c-amt" type="number" placeholder="코인 (빼려면 -)" style="width:150px"><input id="c-why" class="grow" placeholder="이유 (예: 오류 보상)"><button data-a="coins">🦴 코인</button></div>
+      <div class="row"><input id="n-new" placeholder="새 닉네임" style="width:150px"><input id="n-why" class="grow" placeholder="이유"><button data-a="rename">✏️ 닉네임 바꾸기</button></div>
+      <div class="row"><select id="s-h"><option value="24">1일</option><option value="72">3일</option><option value="168">7일</option><option value="720">30일</option><option value="8760">1년</option></select><input id="s-why" class="grow" placeholder="정지 이유 (아이에게 보여요)"><button class="primary" data-a="suspend">⛔ 이용 정지</button>${u.suspended ? '<button data-a="unsuspend">정지 풀기</button>' : ''}</div>
+      <div class="row"><input id="d-why" class="grow" placeholder="계정 삭제 이유"><button class="primary" data-a="delete">🗑️ 계정 삭제</button></div>
+    </div>
+    ${d.log.length ? `<p><b>📝 이 친구에게 한 조치</b></p><table>${d.log.map((l) => `<tr><td>${fmt(l.at)}</td><td>${ACT[l.action] ?? l.action}</td><td>${actText(l)}</td><td class="muted">${esc(l.detail.reason ?? '')}</td></tr>`).join('')}</table>` : ''}
+  </div>`;
+  box.hidden = false;
+  box.querySelector('[data-x]').addEventListener('click', () => { box.hidden = true; });
+  box.addEventListener('click', (e) => { if (e.target === box) box.hidden = true; }, { once: true });
+  const v = (s) => box.querySelector(s).value;
+  box.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', async () => {
+    try {
+      const a = b.dataset.a;
+      if (a === 'pin') {
+        const why = prompt(`${u.nickname}의 PIN을 새로 만들까요? 이유를 적어 주세요 (예: 부모님 요청)`); if (why === null) return;
+        const r = await call(`/users/${id}/pin`, { reason: why });
+        alert(`새 PIN: ${r.pin}\n\n아이(부모님)에게 알려 주고, 로그인한 뒤 설정에서 바꾸라고 해 주세요.`);
+      }
+      if (a === 'unlock') await call(`/users/${id}/unlock`, {});
+      if (a === 'coins') { const r = await call(`/users/${id}/coins`, { amount: Number(v('#c-amt')), reason: v('#c-why') }); alert(`코인 ${r.before} → ${r.after}`); }
+      if (a === 'rename') await call(`/users/${id}/rename`, { nickname: v('#n-new'), reason: v('#n-why') });
+      if (a === 'suspend') { if (!confirm(`${u.nickname}을(를) 정지할까요? 접속이 바로 끊겨요.`)) return; await call(`/users/${id}/suspend`, { hours: Number(v('#s-h')), reason: v('#s-why') }); }
+      if (a === 'unsuspend') await call(`/users/${id}/unsuspend`, {});
+      if (a === 'delete') {
+        const name = prompt(`정말 지울까요? 되돌릴 수 없어요.\n확인을 위해 닉네임 "${u.nickname}"을 그대로 적어 주세요.`); if (name === null) return;
+        await call(`/users/${id}/delete`, { confirm: name, reason: v('#d-why') });
+        box.hidden = true; loadUsers(); return;
+      }
+      openUser(id); loadUsers();
+    } catch (err) { alert(err.message); }
+  }));
+}
+
+// ---------- 운영 기록 ----------
+async function loadLog() {
+  try {
+    const { log } = await call('/log?limit=200');
+    $('#log').innerHTML = log.length ? `<table><tr><th>시각</th><th>조치</th><th>대상</th><th>내용</th><th>이유</th></tr>${log.map((l) => `<tr><td>${fmt(l.at)}</td><td>${ACT[l.action] ?? esc(l.action)}</td><td>${esc(l.nickname ?? '')} <span class="muted">#${l.user_id ?? ''}</span></td><td>${actText(l)}</td><td class="muted">${esc(l.detail.reason ?? '')}</td></tr>`).join('')}</table>` : '<p class="muted">아직 운영 기록이 없어요.</p>';
+  } catch (err) { alert(err.message); }
+}
+
+showTab(tab);
+load().then(() => { if (code) loadAccess(); });
 </script>
 </body>
 </html>
