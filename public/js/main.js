@@ -2943,37 +2943,28 @@ function playPanel() {
   const today = new Date(serverNow() + 9 * 3600_000).toISOString().slice(0, 10);
   const used = user.minigameDate === today ? user.minigamePlays : 0;
   const left = RULES.minigame.dailyPlays - used;
-  const card = (type, title, desc) => el('div', { class: 'card' },
-    el('div', { class: 'title' }, title, el('button', {
-      class: 'btn small green', disabled: left <= 0 || !!dog.school,
-      onclick: () => startGame(type),
-    }, '놀기!')),
-    el('div', { class: 'meta' }, desc));
-  return el('div', {},
-    el('div', { class: 'together-card plaza-card' },
-      el('div', { class: 'title' }, '멍뭉 놀이터', el('span', { class: 'chip' }, '다 같이!')),
-      el('p', {}, '여러 친구 강아지들이 모이는 큰 공원! 조이스틱으로 뛰어다니고, 술래잡기와 대왕 리본 풀기를 같이 해요.'),
-      el('button', { class: 'btn primary', disabled: !!dog.school, onclick: () => enterPlaza() }, '놀이터 가기!')),
-    el('button', { class: 'lb-open', onclick: () => { unlock(); sfx.tap(); openLeaderboard({ api, now: serverNow }); } },
-      el('span', { class: 'lb-cup' }, '🏆'),
-      el('span', {}, el('b', {}, '이번 주 랭킹'), el('small', {}, '멍뭉런 · 간식 받기 · 합동 줄넘기 — 친구랑 겨뤄요!')),
-      el('span', { class: 'lb-go' }, '보기 ›')),
-    el('h3', {}, '둘이 놀기'),
-    el('p', { class: 'sub' }, `${partner().name}(이)랑 함께해요. 친구가 우리 집에 놀러 와 있으면 그 친구와 놀아요!`),
-    el('div', { class: 'cards' },
-      el('div', { class: 'card' },
-        el('div', { class: 'title' }, '네컷 포토부스', el('span', { class: 'btns' },
-          el('button', { class: 'btn small', onclick: openAlbum }, '앨범'),
-          el('button', { class: 'btn small green', disabled: !!dog.school, onclick: startPhotobooth }, '찍기!'))),
-        el('div', { class: 'meta' }, '친구를 최대 3마리 불러서 포즈·자리·소품을 바꿔 가며 네 컷! 프레임과 펜으로 꾸며요.')),
-      el('div', { class: 'card' },
-        el('div', { class: 'title' }, '합동 줄넘기', el('button', { class: 'btn small green', disabled: !!dog.school, onclick: startJumpRope }, '놀기!')),
-        el('div', { class: 'meta' }, '밧줄이 발밑 선에 닿을 때 톡! 둘이 같이 깡총 뛰어요. 몇 콤보까지 갈 수 있을까?'))),
-    el('h3', {}, '혼자 놀기'),
-    el('p', { class: 'sub' }, dog.school ? '강아지가 학교에서 돌아오면 놀 수 있어요.' : `오늘 남은 횟수: ${left}번 · 한 판에 코인 최대 ${RULES.minigame.maxCoins}개 · 애정도 UP`),
-    el('div', { class: 'cards' },
-      runnerCard(dog, left),
-      card('catch', '간식 받아먹기', `하늘에서 떨어지는 간식을 ${dog.name}(이)가 받아먹어요! 화면을 누르거나 끌어서 움직여요.`)));
+  const away = dog.school ? `${dog.name}(이)가 학교에서 돌아오면 놀 수 있어요.` : null;
+  const info = runnerInfo();
+  const energy = runnerEnergy(user.runner, Date.now());
+  const restMin = energy.nextAt ? Math.max(1, Math.ceil((energy.nextAt - Date.now()) / 60_000)) : 0;
+  // 놀이 한 칸: 누르면 바로 시작해요. 못 하는 이유가 있으면 알려 줘요
+  const tile = (icon, title, status, go, { why = null, hot = false, cls = '' } = {}) => el('button', {
+    type: 'button', class: `game-tile ${hot ? 'hot' : ''} ${why ? 'off' : ''} ${cls}`,
+    onclick: () => { unlock(); if (why) { toast(why); return; } sfx.tap(); go(); },
+  }, el('span', { class: 'gt-icon', 'aria-hidden': 'true' }, icon), el('b', {}, title), el('small', {}, status));
+  const soloWhy = away ?? (left <= 0 ? '오늘은 혼자 놀기를 다 했어요. 내일 또 놀아요!' : null);
+  return el('div', { class: 'play-panel' },
+    el('div', { class: 'play-head' },
+      el('span', {}, dog.school ? '🏫 학교에 가 있어요' : `혼자 놀기 오늘 ${left}번 남음 · 판마다 코인 최대 ${RULES.minigame.maxCoins}`),
+      el('button', { class: 'btn small', onclick: openAlbum }, '📷 앨범')),
+    el('div', { class: 'game-tiles' },
+      tile('🏃', '멍뭉 런', energy.n > 0 ? `⚡${energy.n}/${energy.max} · 런 Lv ${info.level}` : `💤 ${restMin}분 쉬는 중`, openRunnerReady,
+        { why: soloWhy ?? (energy.n <= 0 ? `${dog.name}(이)가 지쳐서 쉬는 중이에요. ${restMin}분 뒤에 1판 더 달릴 수 있어요 💤` : null), hot: true }),
+      tile('🍖', '간식 받기', `최고 기록 도전!`, () => startGame('catch'), { why: soloWhy }),
+      tile('📸', '네컷 사진', `${partner().dog.name}(이)랑 찰칵`, startPhotobooth, { why: away }),
+      tile('🪢', '합동 줄넘기', `${partner().dog.name}(이)랑 깡총`, startJumpRope, { why: away }),
+      tile('🌳', '멍뭉 놀이터', '친구들이 다 같이!', () => enterPlaza(), { why: away, cls: 'plaza' }),
+      tile('🏆', '이번 주 랭킹', '친구랑 겨뤄요', () => openLeaderboard({ api, now: serverNow }), { cls: 'rank' })));
 }
 
 // ---------- 멍뭉런 레벨 · 맵 ----------
@@ -2994,22 +2985,6 @@ function runnerEnergyLine(dog) {
   return { e, line: el('div', { class: `meta run-energy ${e.n ? '' : 'tired'}` }, text) };
 }
 
-function runnerCard(dog, left) {
-  const info = runnerInfo();
-  const next = Object.entries(RUNNER.maps).find(([id]) => !info.maps.includes(id));
-  const energy = runnerEnergyLine(dog);
-  return el('div', { class: 'card runner-card' },
-    el('div', { class: 'title' }, '멍뭉 런', el('span', { class: 'chip' }, `런 Lv ${info.level}`), el('button', {
-      class: 'btn small green', disabled: left <= 0 || !!dog.school || energy.e.n <= 0,
-      onclick: openRunnerReady,
-    }, energy.e.n > 0 ? '놀기!' : '쉬는 중')),
-    energy.line,
-    el('div', { class: 'meta' }, `${dog.name}(이)가 신나게 달려요! 점프(두 번까지)와 슬라이드로 장애물을 피하고 간식을 모아요.`),
-    el('div', { class: 'run-xp' }, el('i', { style: { width: `${Math.round((info.into / info.need) * 100)}%` } })),
-    el('div', { class: 'meta' }, `최고 기록 ${info.best}개 · ${info.bestDist ?? 0}m · 맵 ${info.maps.length}/${Object.keys(RUNNER.maps).length}`,
-      next ? ` · 다음 맵 "${next[1].name}": ${mapNeed(next[1])}` : ' · 모든 맵을 열었어요! 🎉'));
-}
-
 // 출발 준비: 맵 고르기 · 출발 아이템 사기 · 최고 기록 (쿠키런처럼)
 function openRunnerReady() {
   const info = runnerInfo();
@@ -3024,6 +2999,9 @@ function openRunnerReady() {
     body.replaceChildren(...[
       el('div', { class: 'run-best' },
         el('span', {}, '🏆 최고 기록'), el('b', {}, `${info.best}개`), el('b', {}, `${info.bestDist}m`), el('span', { class: 'chip' }, `런 Lv ${info.level}`)),
+      runnerEnergyLine(state.me.dog).line,
+      el('div', { class: 'run-xp' }, el('i', { style: { width: `${Math.round((info.into / info.need) * 100)}%` } })),
+      (() => { const nx = Object.entries(RUNNER.maps).find(([id]) => !info.maps.includes(id)); return el('p', { class: 'hint' }, nx ? `다음 맵 "${nx[1].name}": ${mapNeed(nx[1])}` : '모든 맵을 열었어요! 🎉'); })(),
       info.maps.length >= 2 ? el('div', {},
         el('div', { class: 'section-title' }, '맵 고르기'),
         el('div', { class: 'map-grid' }, Object.entries(RUNNER.maps).map(([id, m]) => {

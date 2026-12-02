@@ -18,38 +18,53 @@ const certIcons = (cert) => el('span', { class: 'cert-icons' },
   el('span', { class: cert ? 'on' : '', title: CERTS.basic.name }, CERTS.basic.emoji),
   el('span', { class: cert === 'master' ? 'on' : '', title: CERTS.master.name }, CERTS.master.emoji));
 
-// 학교 탭 카드 목록
+// 학교 탭: 과목 타일 (누르면 자세히 보기 창에서 수업을 시작해요)
 export function trainingSection(dog, { now, left, onStart, onBook }) {
   const train = dog.train ?? { xp: {}, certs: {}, perfect: {} };
   const rec = recommendedCourse(kstToday(now));
   const learnable = Object.entries(TRICKS).filter(([id, t]) => t.stage <= dog.stage && !(dog.tricks ?? []).includes(id));
-  return el('div', { class: 'train-box' },
-    el('div', { class: 'train-head' },
-      el('span', { class: 'sub' }, `${dog.name}(이)랑 바로 수업해요. 과목마다 자라는 재능이 달라요!`),
-      el('button', { class: 'btn small', onclick: onBook }, '📒 훈련 수첩')),
-    el('div', { class: 'course-grid' }, Object.entries(TRAIN_COURSES)
-      // 추천 과목과 시험 볼 수 있는 과목이 먼저 보여요
-      .sort(([a], [b]) => ((b === rec) * 2 + !!examFor(train, b)) - ((a === rec) * 2 + !!examFor(train, a)))
-      .map(([id, C]) => {
-      const T = TALENTS[C.talent];
-      const exam = examFor(train, id);
-      const off = left <= 0 || !!dog.school;
-      return el('div', { class: `course-card ${id === rec ? 'rec' : ''}` },
-        id === rec ? el('span', { class: 'rec-ribbon' }, `⭐ 오늘의 추천 ×${TRAIN_LEVEL.recommendBoost}`) : null,
+  const off = left <= 0 || !!dog.school;
+  const openCourse = (id) => {
+    const C = TRAIN_COURSES[id];
+    const T = TALENTS[C.talent];
+    const exam = examFor(train, id);
+    const start = (isExam) => { m.close(); onStart(id, isExam); };
+    const m = modal({
+      title: `${C.emoji} ${C.name}`,
+      body: el('div', { class: 'course-detail' },
         el('div', { class: 'course-top' },
           el('img', { class: 'pixel', src: dogPortrait(C.teacher.breed, 2, { equip: C.teacher.equip, eyes: 'happy' }), alt: '' }),
           el('div', {},
-            el('b', {}, `${C.emoji} ${C.name}`),
-            el('div', { class: 'meta' }, el('span', { class: 'talent-dot', style: { background: T.color } }), `${T.name} 재능 · ${C.teacher.name}`)),
+            el('div', { class: 'meta' }, el('span', { class: 'talent-dot', style: { background: T.color } }), `${T.name} 재능이 자라요 · ${C.teacher.name}`),
+            id === rec ? el('span', { class: 'rec-ribbon inline' }, `⭐ 오늘의 추천 ×${TRAIN_LEVEL.recommendBoost}`) : null),
           certIcons(train.certs?.[id])),
-        el('div', { class: 'meta course-desc' }, C.desc),
-        id === 'command' && learnable[0] ? el('div', { class: 'meta' }, '배우는 중: ', el('b', {}, learnable[0][1].name)) : null,
+        el('p', { class: 'course-desc' }, C.desc),
+        id === 'command' && learnable[0] ? el('p', { class: 'meta' }, '배우는 중: ', el('b', {}, learnable[0][1].name)) : null,
         levelBar(train.xp?.[id] ?? 0),
-        el('div', { class: 'course-btns' },
-          el('button', { class: 'btn small green', disabled: off, onclick: () => onStart(id, false) }, '수업 시작'),
-          exam ? el('button', { class: 'btn small primary exam-btn', disabled: off, onclick: () => onStart(id, true) }, `${CERTS[exam].emoji} ${CERTS[exam].name} 시험!`) : null));
-    })),
-    left <= 0 ? el('p', { class: 'hint' }, '오늘 훈련은 다 했어요! 내일 또 만나요.') : null);
+        off ? el('p', { class: 'hint' }, dog.school ? '학교에서 돌아오면 수업할 수 있어요.' : '오늘 훈련은 다 했어요! 내일 또 만나요.') : null),
+      buttons: [
+        { label: '닫기', kind: 'secondary' },
+        ...(exam && !off ? [{ label: `${CERTS[exam].emoji} ${CERTS[exam].name} 시험!`, kind: 'primary', onClick: () => { start(true); return false; } }] : []),
+        ...(off ? [] : [{ label: '수업 시작', kind: 'green', onClick: () => { start(false); return false; } }]),
+      ],
+    });
+  };
+  return el('div', { class: 'train-box' },
+    el('div', { class: 'train-head' },
+      el('span', { class: 'sub' }, left > 0 ? `과목마다 자라는 재능이 달라요 · 오늘 ${left}번` : '오늘 훈련은 다 했어요!'),
+      el('button', { class: 'btn small', onclick: onBook }, '📒 수첩')),
+    el('div', { class: 'course-tiles' }, Object.entries(TRAIN_COURSES)
+      // 추천 과목과 시험 볼 수 있는 과목이 먼저 보여요
+      .sort(([a], [b]) => ((b === rec) * 2 + !!examFor(train, b)) - ((a === rec) * 2 + !!examFor(train, a)))
+      .map(([id, C]) => {
+        const T = TALENTS[C.talent];
+        const exam = examFor(train, id);
+        return el('button', { type: 'button', class: `course-tile ${id === rec ? 'rec' : ''} ${off ? 'off' : ''}`, onclick: () => openCourse(id) },
+          id === rec ? el('span', { class: 'ct-badge' }, '⭐추천') : exam ? el('span', { class: 'ct-badge exam' }, '🎓시험') : null,
+          el('img', { class: 'pixel', src: dogPortrait(C.teacher.breed, 2, { equip: C.teacher.equip, eyes: 'happy' }), alt: '' }),
+          el('b', {}, `${C.emoji} ${C.name}`),
+          el('small', {}, el('span', { class: 'talent-dot', style: { background: T.color } }), `${T.name} · Lv ${trainLevel(train.xp?.[id] ?? 0).level}`));
+      })));
 }
 
 // 📒 훈련 수첩: 모은 자격증·만점 도장·마스터 선물
