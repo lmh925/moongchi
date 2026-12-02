@@ -1965,3 +1965,5 @@ body:has(#modal-root .modal-wrap) .toast.show { transform: translate(-50%, 0); }
 .stars-big { font-size: 40px; color: #ffb000; letter-spacing: 4px; }
 .challenge-done { font-weight: 700; color: #2f8f4a; }
 .village-chip { margin-left: 6px; font-size: 11px; background: #e3f6d8; }
+.door-settings { margin: 6px 0 10px; }
+.door-settings .segmented { margin-bottom: 4px; }

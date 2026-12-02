@@ -78,6 +78,7 @@ function rowToUser(row) {
     gachaSince: JSON.parse(row.gacha_since ?? '{}'),
     levelGifts: JSON.parse(row.level_gifts ?? '[]'),
     stageStars: JSON.parse(row.stage_stars ?? '{}'),
+    door: row.door ?? 'friends',
     challengeDay: row.challenge_day ?? null,
     boosts: JSON.parse(row.boosts ?? '{}'),
     boostDay: JSON.parse(row.boost_day ?? '{}'),
@@ -915,6 +916,22 @@ export class Game {
         progress: target ? (this.getUser(userId).trainProgress[target] ?? (learned ? need : 0)) : 0, need, events,
       };
     });
+  }
+
+  // 🚪 우리 집 문 설정
+  setDoor(userId, door) {
+    if (!['friends', 'all', 'locked'].includes(door)) throw new GameError('그런 설정은 없어요.');
+    this.db.prepare('UPDATE users SET door = ? WHERE id = ?').run(door, userId);
+    return door;
+  }
+
+  // 이 집에 들어갈 수 있는지 (주인은 언제나)
+  canEnterHouse(userId, ownerId, { areFriends }) {
+    if (userId === ownerId) return { ok: true };
+    const door = this.getUser(ownerId)?.door ?? 'friends';
+    if (door === 'locked') return { ok: false, reason: '지금은 문이 잠겨 있어요. 🔒' };
+    if (door === 'friends' && !areFriends) return { ok: false, reason: '친구만 들어올 수 있는 집이에요.' };
+    return { ok: true };
   }
 
   // 🎁 레벨업 선물 고르기: pick = 'coins' | 'ticket' | 'hearts'

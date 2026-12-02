@@ -121,6 +121,7 @@ export function openDb(file) {
   )`);
   ensure('minigames', 'stage', 'INTEGER NOT NULL DEFAULT 1');
   // 친구 두 단계: 'code' = 친구 코드를 주고받은 진짜 친구(글자 채팅 가능), 'village' = 마을에서 만나 터치로 맺은 친구
+  ensure('users', 'door', "TEXT NOT NULL DEFAULT 'friends'"); // 우리 집 문: friends(친구만, 기본) | all(모두) | locked(잠금)
   ensure('friendships', 'kind', "TEXT NOT NULL DEFAULT 'code'");
   ensure('friend_requests', 'kind', "TEXT NOT NULL DEFAULT 'code'");
   ensure('users', 'stage_stars', "TEXT NOT NULL DEFAULT '{}'"); // 놀이마다 단계별 별 { run: [3,1,…], catch: […] }

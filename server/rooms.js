@@ -8,8 +8,9 @@ const CHAT_GAP_MS = 1200;
 const INVITE_GAP_MS = 5000;
 
 export class RoomHub {
-  constructor(io, { auth, game, friends, bonds }) {
+  constructor(io, { auth, game, friends, bonds, safety = null }) {
     this.io = io;
+    this.safety = safety;
     this.auth = auth;
     this.game = game;
     this.friends = friends;
@@ -316,7 +317,9 @@ export class RoomHub {
     const reply = typeof ack === 'function' ? ack : () => {};
     const { userId } = socket.data;
     if (!this.game.getUser(ownerId)) return reply({ ok: false, reason: '그런 집은 없어요.' });
-    if (!this.friends.areFriends(userId, ownerId)) return reply({ ok: false, reason: '친구의 집에만 놀러 갈 수 있어요.' });
+    const door = this.game.canEnterHouse(userId, ownerId, { areFriends: this.friends.areFriends(userId, ownerId) });
+    if (!door.ok) return reply({ ok: false, reason: door.reason });
+    if (this.safety?.isBlocked?.(userId, ownerId)) return reply({ ok: false, reason: '들어갈 수 없는 집이에요.' });
     this.leave(socket);
     // 같은 계정의 다른 창이 방에 있다면 내보내요.
     for (const [rid, room] of this.rooms) {

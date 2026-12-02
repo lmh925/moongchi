@@ -45,8 +45,8 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   const app = express();
   const server = http.createServer(app);
   const io = new Server(server);
-  const hub = new RoomHub(io, { auth, game, friends, bonds });
   const safety = new Safety(db, { now });
+  const hub = new RoomHub(io, { auth, game, friends, bonds, safety });
   const trades = new Trades(db, { game, friends, safety, progress });
   const babies = new Babies(db, { game, friends, safety, bonds, progress });
   const leaderboard = new Leaderboard(db, { game, friends, safety, progress });
@@ -332,6 +332,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     return me(req.userId);
   }));
 
+  api.post('/house/door', authed, wrap((req) => ({ door: game.setDoor(req.userId, String(req.body?.door ?? '')) })));
   api.post('/dog/title', authed, wrap((req) => {
     const id = req.body?.title ?? null;
     game.setTitle(req.userId, id === null ? null : String(id));

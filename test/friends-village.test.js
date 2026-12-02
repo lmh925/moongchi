@@ -48,3 +48,18 @@ test('마을 친구 신청: 서로 누르면 바로 친구, 하루 10번까지',
   advance(24 * 3600_000);
   assert.equal(friends.requestVillage(a, others[10]).status, 'sent', '다음 날엔 다시 돼요');
 });
+
+test('우리 집 문: 친구만(기본) · 모두 · 잠금', async () => {
+  const { game, friends, user } = setup();
+  const owner = user('집주인'); const pal = user('놀러온'); const stranger = user('처음본');
+  friends.requestVillage(pal, owner);
+  friends.requestVillage(owner, pal);
+  const can = (u) => game.canEnterHouse(u, owner, { areFriends: friends.areFriends(u, owner) }).ok;
+  assert.equal(game.getUser(owner).door, 'friends');
+  assert.deepEqual([can(owner), can(pal), can(stranger)], [true, true, false]);
+  game.setDoor(owner, 'all');
+  assert.equal(can(stranger), true);
+  game.setDoor(owner, 'locked');
+  assert.deepEqual([can(owner), can(pal)], [true, false]);
+  assert.throws(() => game.setDoor(owner, 'open-sesame'));
+});

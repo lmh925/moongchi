@@ -3007,6 +3007,7 @@ function openPlazaDog(e) {
       el('p', {}, `${e.dog.name} · ${breedOf(e.dog.breed)?.name ?? ''} · ${STAGES[e.dog.stage].name}`),
       e.friend ? el('p', { class: 'chip' }, '내 친구예요') : el('p', { class: 'hint' }, '친구 추가를 누르면 상대가 수락할 때 마을 친구가 돼요. 마을 친구는 같이 놀기·집 구경·스티커만 할 수 있어요.')),
     buttons: [
+      ...(e.friend ? [{ label: '🏠 집 구경 가기', onClick: () => { leavePlaza(); setTab('home'); enterRoom(e.userId); } }] : []),
       ...(e.friend ? [] : [{
         label: '친구 추가',
         onClick: async () => {
@@ -3325,12 +3326,30 @@ function soundSettings() {
       el('input', { type: 'checkbox', checked: isHapticOn(), onchange: (e) => { setHaptic(e.target.checked); haptic('good'); } })) : null);
 }
 
+// 🚪 우리 집 문: 친구만(기본) / 모두 / 잠금
+function doorSettings() {
+  const opts = [['friends', '🐾 친구만'], ['all', '🏘️ 모두'], ['locked', '🔒 잠금']];
+  const box = el('div', { class: 'door-settings' });
+  const render = () => box.replaceChildren(
+    el('div', { class: 'section-title' }, '🚪 우리 집 문'),
+    el('div', { class: 'segmented small' }, opts.map(([k, label]) => el('button', {
+      type: 'button', class: (state.me.user.door ?? 'friends') === k ? 'on' : '',
+      onclick: async () => {
+        try { await post('/house/door', { door: k }); state.me.user.door = k; sfx.tap(); render(); toast(k === 'locked' ? '문을 잠갔어요. 아무도 들어올 수 없어요.' : k === 'all' ? '이제 누구나 우리 집에 놀러 올 수 있어요.' : '친구만 우리 집에 들어올 수 있어요.', 'good'); } catch (err) { toast(err.message, 'bad'); }
+      },
+    }, label))),
+    el('p', { class: 'hint' }, '처음에는 "친구만"이에요. 마을 친구와 진짜 친구 모두 들어올 수 있어요.'));
+  render();
+  return box;
+}
+
 function openSettings() {
   const { user } = state.me;
   modal({
     title: '내 정보 · 설정',
     body: el('div', { class: 'center' },
       soundSettings(),
+      doorSettings(),
       el('button', { class: 'btn small secondary', type: 'button', onclick: () => { closeAllModals(); startTutorial(); } }, '👉 따라하기 다시 보기'),
       el('p', {}, `닉네임: ${user.nickname}`),
       el('p', {}, `친구 코드: ${user.friendCode}`),
