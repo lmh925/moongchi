@@ -1045,7 +1045,8 @@ function dogTag(nick, dog) { return dog?.name ? `${nick}네 ${dog.name}` : nick;
 function addExtras(extras = []) {
   const scene = state.scene;
   for (const id of [...scene.entities.keys()]) if (String(id).startsWith('dog:')) scene.remove(id);
-  for (const x of extras) scene.upsert(`dog:${x.id}`, { dog: x.dog, nickname: x.dog.name, auto: true });
+  extras.forEach((x, i) => scene.upsert(`dog:${x.id}`, { dog: x.dog, nickname: x.dog.name, auto: true, bedIndex: i + 1 }));
+  scene.setBeds(1 + extras.length); // 🛏️ 우리 집 강아지 수만큼 침대
   startBirthdayGuests();
 }
 
@@ -1652,7 +1653,7 @@ function homeShortcuts() {
 // 같은 방 친구들: 친구 사이 · 간식 파티 (우리 집·친구 집 둘 다)
 function socialShortcuts(away) {
   const out = [];
-  const others = [...(state.scene?.entities.values() ?? [])].filter((e) => e.id !== myId() && e.dog && !e.dog.atSchool);
+  const others = [...(state.scene?.entities.values() ?? [])].filter((e) => e.id !== myId() && !String(e.id).startsWith('dog:') && e.dog && !e.dog.atSchool);
   if (others.length) out.push(shortcut('💞', '친구 사이', () => shortcutSheet('💞 강아지 친구들', el('div', {}, bondList())), { badge: `${others.length}` }));
   const roomies = (state.room?.members ?? []).filter((m) => m.userId !== myId()).length;
   if (roomies) {
@@ -1850,7 +1851,7 @@ async function endPartyView(results) {
 
 // 같은 방에 있는 강아지들과의 친밀도
 function bondList() {
-  const others = [...state.scene.entities.values()].filter((e) => e.id !== myId() && e.dog && !e.dog.atSchool);
+  const others = [...state.scene.entities.values()].filter((e) => e.id !== myId() && !String(e.id).startsWith('dog:') && e.dog && !e.dog.atSchool);
   if (!others.length) return null;
   const mine = state.me.dog;
   return el('div', { class: 'bonds' },

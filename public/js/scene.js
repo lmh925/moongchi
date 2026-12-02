@@ -373,8 +373,8 @@ function drawRug(ctx, id) {
   }
 }
 
-function drawBed(ctx, id) {
-  const { x, y } = BED;
+function drawBed(ctx, id, pos = BED) {
+  const { x, y } = pos;
   if (id === 'bed_cloud') {
     ellipse(ctx, x, y, 25, 11, OUT);
     ellipse(ctx, x, y, 24, 10, '#ffffff');
@@ -503,7 +503,7 @@ function drawBowl(ctx, full) {
 }
 
 // env: 지금 시간·날씨 (없으면 맑은 낮)
-export function renderRoom(decor = {}, env = null, { topTrim = true } = {}) {
+export function renderRoom(decor = {}, env = null, { topTrim = true, beds = [BED] } = {}) {
   const c = document.createElement('canvas');
   c.width = SCENE_W; c.height = SCENE_H;
   const ctx = c.getContext('2d');
@@ -514,7 +514,7 @@ export function renderRoom(decor = {}, env = null, { topTrim = true } = {}) {
   drawFloor(ctx, decor.floor);
   drawFurni(ctx, decor.furni);
   drawRug(ctx, decor.rug);
-  drawBed(ctx, decor.bed);
+  for (const b of beds) drawBed(ctx, decor.bed, b); // 강아지마다 침대 하나씩
   drawToy(ctx, decor.toy);
   return c;
 }
@@ -622,12 +622,26 @@ export class Scene {
     requestAnimationFrame(loop);
   }
 
+  // 🛏️ 침대 자리: 강아지 수만큼. 세로로 늘린 방에서는 왼쪽 메뉴를 피해 뒷벽 앞에 나란히
+  bedSpots() {
+    const n = Math.max(1, Math.min(3, this.bedCount ?? 1));
+    if (this.extra) return [{ x: 72, y: 100 }, { x: 120, y: 100 }, { x: 166, y: 100 }].slice(0, n);
+    return [BED, { x: 86, y: 100 }, { x: 136, y: 100 }].slice(0, n);
+  }
+
+  setBeds(n) {
+    n = Math.max(1, Math.min(3, n | 0));
+    if (n === this.bedCount) return;
+    this.bedCount = n;
+    this.bg = this.makeBg();
+  }
+
   toL(nx, ny) { const a = this.area; return { x: a.x0 + nx * (a.x1 - a.x0), y: a.y0 + ny * (a.y1 - a.y0) }; }
   toN(x, y) { const a = this.area; return { x: (x - a.x0) / (a.x1 - a.x0), y: (y - a.y0) / (a.y1 - a.y0) }; }
 
   // 방 그림(+ 늘린 바닥)을 다시 만들어요
   makeBg() {
-    const room = renderRoom(this.decor, this.env, { topTrim: !this.ext });
+    const room = renderRoom(this.decor, this.env, { topTrim: !this.ext, beds: this.bedSpots() });
     if (!this.extra) return room;
     const c = document.createElement('canvas');
     c.width = SCENE_W; c.height = this.h;
@@ -716,7 +730,7 @@ export class Scene {
       this.overlay.append(e.tag);
       this.entities.set(id, e);
     }
-    Object.assign(e, { dog: info.dog, nickname: info.nickname, mine: !!info.mine, home: !!info.home, auto: !!info.auto });
+    Object.assign(e, { dog: info.dog, nickname: info.nickname, mine: !!info.mine, home: !!info.home, auto: !!info.auto, bedIndex: info.bedIndex ?? 0 });
     e.tag.textContent = info.nickname ?? '';
     if (info.dog?.special) e.tag.prepend(el('small', { class: 'tag-special' }, info.dog.original ? '👑 ' : '✨ '));
     e.tag.classList.toggle('special', !!info.dog?.special);
@@ -835,7 +849,9 @@ export class Scene {
   sleep(id, seconds = 6) {
     const e = this.entities.get(id);
     if (!e) return;
-    e.state = 'toBed'; e.tx = BED.x + 4; e.ty = BED.y + 4; e.sleepFor = seconds;
+    const spots = this.bedSpots();
+    const bed = spots[Math.min(spots.length - 1, e.bedIndex ?? 0)];
+    e.state = 'toBed'; e.tx = bed.x + 4; e.ty = bed.y + 4; e.sleepFor = seconds;
   }
 
   bubble(id, kind, value) {
