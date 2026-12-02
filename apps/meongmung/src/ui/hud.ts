@@ -1,8 +1,11 @@
 // 🧭 화면 위 메뉴 (HTML): 상단 프로필·재화, 왼쪽 빠른 아이콘, 게이지, 돌봄 버튼, 하단 메뉴, 올라오는 창
 import { sfx, device, playBgm, getVolume, setVolume, unlockAudio, envAt } from '@platform';
 import { bus } from '../bus';
-import { getPet, care, tick, expForNext, QUESTS, type Care, type Stat } from '../state';
+import { getPet, care, tick, getQuests, artBreed, type Care, type Stat } from '../state';
 import { SHOP, CLOSET, GAMES, PLACES, DIARY } from './content';
+// @ts-ignore — 서버와 함께 쓰는 견종 목록
+import { BREEDS } from '@shared/data.js';
+const BREED_NAME: Record<string, string> = Object.fromEntries(Object.entries(BREEDS as Record<string, { name: string }>).map(([k, v]) => [k, v.name]));
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, unknown> = {}, ...kids: (Node | string | null | false)[]) => {
   const n = document.createElement(tag);
@@ -35,7 +38,7 @@ export function buildHud(root: HTMLElement) {
   const ring = `<svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="#f3e3cf" stroke-width="5"/><circle id="lv-ring" cx="22" cy="22" r="19" fill="none" stroke="#f2a65a" stroke-width="5" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg>`;
   const avatar = h('span', { class: 'avatar' });
   avatar.innerHTML = ring;
-  avatar.append(h('img', { src: 'assets/art/corgi_adult_placeholder.png', alt: '' }));
+  avatar.append(h('img', { src: `assets/dogs/${artBreed()}/pose_front.webp`, alt: '' }));
   root.append(
     h('header', { class: 'top' },
       h('button', { class: 'profile puff', 'aria-label': '강아지 카드', onclick: () => openSheet('dog') }, avatar,
@@ -72,12 +75,17 @@ export function buildHud(root: HTMLElement) {
 function careBtn(kind: Care, icon: string, label: string) {
   return h('button', {
     class: `puff ${kind}`, 'aria-label': label,
-    onclick: () => {
+    onclick: async (ev: Event) => {
       unlockAudio();
-      const result = care(kind);
+      const btn = ev.currentTarget as HTMLButtonElement;
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const result = await care(kind);
+      btn.disabled = false;
+      if (!result.ok) { toast(result.reason ?? '지금은 못 해요.'); return; }
       bus.emit('care', { kind, result });
       if (result.levelUp) setTimeout(() => { sfx.cheer(); device.haptic('big'); toast(`🎉 레벨 업! Lv ${getPet().level}`); }, 900);
-      else if (result.quest) setTimeout(() => { sfx.cheer(); toast(`📋 할 일 완료! 코인 +5`); }, 900);
+      else if (result.quest) setTimeout(() => { sfx.cheer(); toast(`📋 약속 완료! "${result.quest}"`); }, 900);
       refresh();
     },
   }, icon, h('small', {}, label));
@@ -97,7 +105,7 @@ export function refresh() {
   $('#coins').textContent = String(p.coins);
   $('#hearts').textContent = String(p.hearts);
   const ring = document.getElementById('lv-ring');
-  ring?.setAttribute('stroke-dashoffset', String(119.4 * (1 - p.exp / expForNext(p.level))));
+  ring?.setAttribute('stroke-dashoffset', String(119.4 * (1 - p.exp / Math.max(1, p.expNeed))));
   for (const [k] of STATS) {
     const v = Math.round(p[k]);
     const bar = document.getElementById(`bar-${k}`)!;
@@ -107,7 +115,7 @@ export function refresh() {
     if (prev[k] !== undefined && v - prev[k] >= 3) { g.classList.remove('up'); void (g as HTMLElement).offsetWidth; g.classList.add('up'); }
     prev[k] = v;
   }
-  const left = QUESTS.filter((q) => !p.quests[q.id]).length;
+  const left = getQuests().filter((q) => !q.done).length;
   const qb = $('#quest-badge');
   qb.textContent = String(left);
   qb.hidden = left === 0;
@@ -171,10 +179,9 @@ const SHEETS: Record<string, () => { title: string; body: HTMLElement } | null> 
     body: h('div', {}, h('p', { class: 'note' }, '알림장 · 일기 · 달력 · 배지 · 도감 · 앨범을 한 곳에 모았어요.'), ...DIARY.map((d) => card(d.em, d.name, d.desc))),
   }),
   quests: () => {
-    const p = getPet();
     return {
       title: '📋 오늘의 할 일',
-      body: h('div', {}, ...QUESTS.map((q) => h('div', { class: `check puff ${p.quests[q.id] ? 'done' : ''}` }, h('span', { class: 'box' }, p.quests[q.id] ? '✓' : ''), `${q.emoji} ${q.text}`, h('small', {}, '코인 +5'))),
+      body: h('div', {}, ...getQuests().map((q) => h('div', { class: `check puff ${q.done ? 'done' : ''}` }, h('span', { class: 'box' }, q.done ? '✓' : ''), q.text)),
         h('p', { class: 'note' }, '셋 다 하면 도장 1개! 하루 빠져도 도장은 그대로예요. 7개 모으면 특별 선물 상자.')),
     };
   },
@@ -196,7 +203,7 @@ const SHEETS: Record<string, () => { title: string; body: HTMLElement } | null> 
     const p = getPet();
     return {
       title: `🐶 ${p.name}`,
-      body: h('div', {}, h('p', { class: 'note' }, `웰시코기 · 늠름한 강아지 · Lv ${p.level} (다음 레벨까지 ${expForNext(p.level) - p.exp})`),
+      body: h('div', {}, h('p', { class: 'note' }, `${BREED_NAME[p.breed] ?? p.breed} · ${['아기', '꼬마', '늠름한 강아지'][p.stage] ?? ''} · Lv ${p.level} (다음 레벨까지 ${Math.max(0, p.expNeed - p.exp)})`),
         ...STATS.map(([k, ic, label]) => h('div', { class: 'row' }, `${ic} ${label}`, h('b', {}, String(Math.round(p[k])))))),
     };
   },

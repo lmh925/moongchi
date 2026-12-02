@@ -4,7 +4,7 @@ import { envAt, sfx, device, type Env } from '@platform';
 import { bus } from '../bus';
 import { Dog, preloadDog } from './Dog';
 import { layout, drawRoom, drawSky, drawBowl, type RoomLayout } from './room';
-import type { Care, CareResult } from '../state';
+import { artBreed, type Care, type CareResult } from '../state';
 
 export const UI = { top: 64, bottom: 236 }; // 화면 위아래를 HTML 메뉴가 덮는 높이 (CSS px)
 
@@ -28,7 +28,7 @@ export class RoomScene extends Phaser.Scene {
 
   preload() {
     // A안 강아지 그림 (견종마다 같은 이름). 주소 ?breed=bichon 으로 다른 견종을 볼 수 있어요
-    this.breed = new URLSearchParams(location.search).get('breed') ?? 'corgi';
+    this.breed = new URLSearchParams(location.search).get('breed') ?? artBreed();
     preloadDog(this, this.breed);
   }
 

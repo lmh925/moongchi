@@ -10,7 +10,9 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "types": ["vite/client"],
-    "paths": { "@platform": ["../../packages/platform/src/index.ts"] }
+    "allowJs": true,
+    "checkJs": false,
+    "paths": { "@platform": ["../../packages/platform/src/index.ts"], "@shared/*": ["../../shared/*"] }
   },
   "include": ["src", "../../packages/platform/src", "vite.config.ts", "capacitor.config.ts"]
 }

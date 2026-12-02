@@ -1,5 +1,9 @@
-// 🐶 강아지 상태 (목업: 기기에 저장. 다음 단계에서 기존 서버와 연결해요)
-import { store } from '@platform';
+// 🐶 강아지 상태: 기존 서버(웹 게임과 같은 계정)에서 받아와요.
+// 화면은 getPet()으로 지금 모습을 읽고, 돌봄은 care()로 서버에 보내요.
+// 수치가 시간에 따라 줄어드는 계산은 웹 게임과 같은 규칙(shared/rules.js)을 써요.
+// @ts-ignore — 서버와 함께 쓰는 순수 JS 규칙
+import { applyDecay } from '@shared/rules.js';
+import { api, post } from './net/api';
 
 export type Stat = 'fullness' | 'cleanliness' | 'affection';
 export type Care = 'feed' | 'brush' | 'pet';
@@ -9,71 +13,87 @@ export interface Pet {
   breed: string;
   stage: 0 | 1 | 2; // 아기 · 꼬마 · 어른
   level: number;
-  exp: number;
+  exp: number; // 이번 레벨에서 모은 경험치
+  expNeed: number; // 다음 레벨까지 필요한 경험치
   coins: number;
   hearts: number;
   fullness: number;
   cleanliness: number;
   affection: number;
-  at: number; // 마지막으로 수치를 계산한 시각
+  at: number;
   quests: Record<string, boolean>;
 }
 
-const KEY = 'meongmung.pet';
-const FLOOR = 20; // 아무리 오래 놀아 주지 않아도 이 아래로는 안 떨어져요 (아프거나 떠나지 않아요)
-const DECAY: Record<Stat, number> = { fullness: 5, cleanliness: 3, affection: 4 }; // 시간당
-const CARE: Record<Care, { stat: Stat; gain: number; exp: number; coins: number; quest: string }> = {
-  feed: { stat: 'fullness', gain: 30, exp: 10, coins: 2, quest: 'feed' },
-  brush: { stat: 'cleanliness', gain: 25, exp: 8, coins: 2, quest: 'brush' },
-  pet: { stat: 'affection', gain: 10, exp: 3, coins: 1, quest: 'pet' },
-};
-export const QUESTS = [
-  { id: 'feed', text: '밥 한 번 주기', emoji: '🍖' },
-  { id: 'brush', text: '털 빗겨 주기', emoji: '🫧' },
-  { id: 'pet', text: '쓰다듬어 주기', emoji: '💕' },
-];
-export const expForNext = (lv: number) => 30 + Math.round(2.5 * lv);
+export interface Quest { id: string; text: string; emoji: string; done: boolean }
 
-const fresh = (): Pet => ({
-  name: '초코', breed: 'corgi', stage: 2, level: 3, exp: 12, coins: 120, hearts: 5,
-  fullness: 42, cleanliness: 70, affection: 58, at: Date.now(), quests: {},
-});
+// 앱에 그림이 있는 견종 (없으면 코기 그림을 잠깐 써요)
+export const ART_BREEDS = ['corgi', 'bichon', 'pomeranian', 'poodle', 'maltese', 'shiba', 'jindo', 'jindo_hwang'];
 
-let pet: Pet = new URLSearchParams(location.search).has('fresh') ? fresh() : store.get<Pet>(KEY, fresh());
+let me: any = null; // 서버 /me 응답 그대로
+let speed = 1;
+let offset = 0; // 서버 시각 - 기기 시각
 
-export function getPet(): Pet { return tick(); }
+export const serverNow = () => Date.now() + offset;
+export const getMe = () => me;
 
-// 지난 시간만큼 수치를 줄여요
-export function tick(now = Date.now()): Pet {
-  const hours = Math.max(0, (now - pet.at) / 3600_000);
-  if (hours > 0.0005) {
-    for (const k of Object.keys(DECAY) as Stat[]) pet[k] = Math.max(FLOOR, pet[k] - DECAY[k] * hours);
-    pet.at = now;
-    store.set(KEY, pet);
+export function applyMe(res: any) {
+  if (!res?.user) return;
+  me = res;
+  if (res.speed) speed = res.speed;
+  if (res.serverNow) offset = res.serverNow - Date.now();
+}
+
+export async function loadMe() {
+  applyMe(await api('/me'));
+  return me;
+}
+
+export function artBreed(): string {
+  const b = me?.dog?.breed ?? 'corgi';
+  return ART_BREEDS.includes(b) ? b : 'corgi';
+}
+
+export function getPet(): Pet {
+  const dog = me?.dog;
+  if (!dog) return { name: '', breed: 'corgi', stage: 0, level: 1, exp: 0, expNeed: 1, coins: 0, hearts: 0, fullness: 50, cleanliness: 50, affection: 50, at: Date.now(), quests: {} };
+  const shown = applyDecay(dog, serverNow(), speed);
+  const quests = Object.fromEntries(getQuests().map((q) => [q.id, q.done]));
+  return {
+    name: dog.name, breed: dog.breed, stage: dog.stage, level: dog.level, exp: dog.levelInto ?? 0, expNeed: dog.levelNeed ?? 1,
+    coins: me.user.coins, hearts: me.asks?.hearts ?? 0,
+    fullness: shown.fullness, cleanliness: shown.cleanliness, affection: shown.affection, at: Date.now(), quests,
+  };
+}
+export const tick = getPet;
+export const expForNext = () => getPet().expNeed;
+
+// 📋 오늘의 약속 (서버가 정해 줘요)
+export function getQuests(): Quest[] {
+  const q = me?.progress?.quest;
+  if (!q) return [];
+  return q.list.map((x: any, i: number) => ({ id: `${i}`, text: x.text, emoji: x.done ? '✅' : '📋', done: !!x.done }));
+}
+export const QUESTS = { get length() { return getQuests().length; } };
+
+export interface CareResult { ok: boolean; reason?: string; gain: number; coins: number; exp: number; levelUp: boolean; quest?: string; events?: any[] }
+
+const ACTION: Record<Care, string> = { feed: 'feed', brush: 'brush', pet: 'pet' };
+const STAT: Record<Care, Stat> = { feed: 'fullness', brush: 'cleanliness', pet: 'affection' };
+
+export async function care(kind: Care): Promise<CareResult> {
+  const before = getPet()[STAT[kind]];
+  try {
+    const res = await post('/dog/action', { action: ACTION[kind] });
+    applyMe(res);
+    const r = res.result ?? {};
+    if (r.refusal) return { ok: false, reason: r.refusal, gain: 0, coins: 0, exp: 0, levelUp: false };
+    const events = res.events ?? [];
+    const quest = events.find((e: any) => e.type === 'questDone');
+    return {
+      ok: true, gain: Math.round(getPet()[STAT[kind]] - before), coins: r.coins ?? 0, exp: r.exp ?? 0,
+      levelUp: events.some((e: any) => e.type === 'levelUp'), quest: quest?.text, events,
+    };
+  } catch (err) {
+    return { ok: false, reason: (err as Error).message, gain: 0, coins: 0, exp: 0, levelUp: false };
   }
-  return pet;
 }
-
-export interface CareResult { ok: boolean; reason?: string; gain: number; coins: number; exp: number; levelUp: boolean; quest?: string }
-
-export function care(kind: Care): CareResult {
-  tick();
-  const c = CARE[kind];
-  const before = pet[c.stat];
-  if (before >= 95) return { ok: false, reason: kind === 'feed' ? '배불러요~' : kind === 'brush' ? '이미 보송보송해요!' : '헤헤, 충분해요!', gain: 0, coins: 0, exp: 0, levelUp: false };
-  pet[c.stat] = Math.min(100, before + c.gain);
-  // 필요할 때 돌봐 주면 보상 (연타로 코인 모으기 방지)
-  const needed = before < 80;
-  const coins = needed ? c.coins : 0;
-  const exp = needed ? c.exp : 0;
-  pet.coins += coins;
-  pet.exp += exp;
-  let levelUp = false;
-  while (pet.exp >= expForNext(pet.level)) { pet.exp -= expForNext(pet.level); pet.level++; levelUp = true; pet.coins += 10 + pet.level; }
-  let quest: string | undefined;
-  if (!pet.quests[c.quest]) { pet.quests[c.quest] = true; pet.coins += 5; quest = c.quest; }
-  store.set(KEY, pet);
-  return { ok: true, gain: Math.round(pet[c.stat] - before), coins, exp, levelUp, quest };
-}
-
-export function rename(name: string): void { pet.name = name; store.set(KEY, pet); }

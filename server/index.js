@@ -44,7 +44,9 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
 
   const app = express();
   const server = http.createServer(app);
-  const io = new Server(server);
+  // 📱 새 앱(Capacitor)은 다른 주소(https://localhost 등)에서 오므로 그 주소만 허락해요
+  const appOrigins = new Set(['https://localhost', 'http://localhost', 'capacitor://localhost', ...(process.env.CORS_ORIGINS ?? '').split(',').map((x) => x.trim()).filter(Boolean)]);
+  const io = new Server(server, { cors: { origin: (origin, cb) => cb(null, !origin || appOrigins.has(origin)) } });
   const safety = new Safety(db, { now });
   const hub = new RoomHub(io, { auth, game, friends, bonds, safety });
   const trades = new Trades(db, { game, friends, safety, progress });
@@ -150,6 +152,14 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   };
 
   const api = express.Router();
+  api.use((req, res, next) => {
+    const origin = req.get('origin');
+    if (origin && appOrigins.has(origin)) {
+      res.set({ 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'content-type, authorization', 'Access-Control-Allow-Methods': 'GET, POST, DELETE', Vary: 'Origin' });
+      if (req.method === 'OPTIONS') return res.sendStatus(204);
+    }
+    next();
+  });
   // 📊 놀이 통계: 성공한 요청마다 "어떤 기능"인지만 세요. 자주 오는 조회·관리자 요청은 빼요
   const STATS_SKIP = new Set(['/me', '/config', '/version', '/qr/:code', '/stats/play']);
   api.use((req, res, next) => {

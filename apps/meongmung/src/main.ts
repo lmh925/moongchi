@@ -9,6 +9,9 @@ import bgm from './bgm.json';
 import { RoomScene } from './game/RoomScene';
 import { buildHud, homeTrack } from './ui/hud';
 import { bus } from './bus';
+import { getToken, setToken, connectSocket, type ApiError } from './net/api';
+import { loadMe } from './state';
+import { showLogin } from './ui/login';
 
 // 앱(안드로이드)에서는 진짜 진동 모터를 써요. 웹에서는 기본(navigator.vibrate)
 if (Capacitor.isNativePlatform()) {
@@ -23,8 +26,24 @@ if (Capacitor.isNativePlatform()) {
 
 registerBgm(Object.fromEntries(Object.entries(bgm).map(([k, v]) => [k, v as { src: string; loop: number }])));
 
+// 🔑 서버 계정으로 들어와요 (저장된 열쇠가 있으면 바로, 없거나 만료면 로그인 화면)
+async function signIn() {
+  if (getToken()) {
+    try {
+      const me = await loadMe();
+      if (me.dog) return;
+    } catch (err) {
+      if ((err as ApiError).status === 401) setToken(null);
+    }
+  }
+  await showLogin();
+}
+
 async function boot() {
   await document.fonts.load('20px Jua').catch(() => {});
+  await signIn();
+  connectSocket();
+  setInterval(() => { void loadMe().catch(() => {}); }, 60_000); // 1분마다 서버 상태 맞추기
   const ui = document.getElementById('ui')!;
   buildHud(ui);
 
