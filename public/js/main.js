@@ -1,7 +1,7 @@
 // 멍뭉고치 메인 앱
 import {
   BREEDS, PERSONALITIES, QUIZ, STAGES, TRICKS, ITEMS, DOG_SLOTS, ROOM_SLOTS, SCHOOL_COURSES,
-  STICKERS, PHRASES, EMOTES, FASHION, SHOW_WARDROBE, SEASONS, RUNNER, CERTS, TASTES, CAFE_GUESTS, RUN_BOOSTERS, RUN_REVIVE, BIRTHDAY, ASK_RULES, JOURNAL, FOOD, TREATS, POOP, BABY, SCHOOL_BOOSTS, BOOST_RULES, SPECIALS, SPECIAL_TRICKS, RENAME_PRICE, REPORT_SUBJECTS, RULES, BOND_LEVELS, RARITY, GACHA, TRAINING, PLAZA, PLAZA_SPOTS, COOP_GAMES, TAG, TREASURE, SOCCER,
+  STICKERS, PHRASES, EMOTES, FASHION, SHOW_WARDROBE, SEASONS, RUNNER, CERTS, TASTES, CAFE_GUESTS, RUN_BOOSTERS, RUN_REVIVE, BIRTHDAY, ASK_RULES, JOURNAL, FOOD, TREATS, POOP, BABY, SCHOOL_BOOSTS, BOOST_RULES, SPECIALS, SPECIAL_TRICKS, RENAME_PRICE, REPORT_SUBJECTS, RULES, BOND_LEVELS, RARITY, GACHA, CONTEST, TRAINING, PLAZA, PLAZA_SPOTS, COOP_GAMES, TAG, TREASURE, SOCCER,
 } from '../shared/data.js';
 import { applyDecay, quizResult, breedOf, runnerLevel, runnerMaps, runnerEnergy, kstDate, daysUntilBirthday, seasonActive, gachaOdds, machineOdds } from '../shared/rules.js';
 import { api, post, getToken, setToken } from './api.js';
@@ -1706,7 +1706,7 @@ async function startJumpRope() {
   const rope = await post('/rope/start', {}).catch(() => null);
   const result = await playJumpRope(mine, p.dog, [mine.name, p.dog.name]);
   if (rope && result?.session > 0) {
-    try { lbToast((await post('/rope/finish', { ropeId: rope.ropeId, combo: result.session })).lb); } catch { /* 랭킹만 빠져요 */ }
+    try { await lbToast((await post('/rope/finish', { ropeId: rope.ropeId, combo: result.session })).lb); } catch { /* 랭킹만 빠져요 */ }
   }
   if (state.tab === 'play') renderPanel();
 }
@@ -3016,7 +3016,7 @@ function playPanel() {
       tile('📸', '네컷 사진', `${partner().dog.name}(이)랑 찰칵`, startPhotobooth, { why: away }),
       tile('🪢', '합동 줄넘기', `${partner().dog.name}(이)랑 깡총`, startJumpRope, { why: away }),
       tile('🌳', '멍뭉 놀이터', '친구들이 다 같이!', () => enterPlaza(), { why: away, cls: 'plaza' }),
-      tile('🏆', '이번 주 랭킹', '친구랑 겨뤄요', () => openLeaderboard({ api, now: serverNow }), { cls: 'rank' })));
+      tile('🏆', '멍뭉 대회', Object.entries(state.me.contest ?? {}).map(([, c]) => CONTEST.tiers[c.tier]?.emoji ?? '🌱').join(' ') || '등급을 올려요', () => openLeaderboard({ api, now: serverNow }), { cls: 'rank' })));
 }
 
 // ---------- 멍뭉런 레벨 · 맵 ----------
@@ -3151,7 +3151,7 @@ async function startGame(type, { map = 'meadow', boosters = [] } = {}) {
       if (res.result.coins) sfx.coin();
       toast(`간식 ${score}개! 뼈다귀 코인 +${res.result.coins}${res.result.exp ? ` · 경험치 +${res.result.exp}` : ''}`, 'good');
     }
-    lbToast(res.result.lb);
+    await lbToast(res.result.lb);
     renderPanel();
     await handleEvents(res.events);
   } catch (err) { exitLandscape(); toast(err.message, 'bad'); renderPanel(); }

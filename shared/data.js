@@ -1012,7 +1012,7 @@ export const BADGES = {
   legends: { name: '전설의 친구들', desc: '스페셜 강아지 5마리 모두 만나기', icon: 'star', color: '#ff9fe0', special: 'specials', n: 5 },
   trio: { name: '요크 삼형제 모임', desc: '키리쿠·건·피츄가 한자리에', icon: 'heart', color: '#6d7a8e', stat: ['trio'], n: 1 },
   fashion: { name: '패션쇼 스타', desc: '패션쇼에서 응원 1등 3번', icon: 'star', color: '#ff6f91', stat: ['showStar'], n: 3 },
-  champion: { name: '주간 챔피언', desc: '이번 주 랭킹 3등 안에 들기', icon: 'medal', color: '#ffd23f', stat: ['champion'], n: 1 },
+  champion: { name: '대회 챔피언', desc: '멍뭉 대회에서 챔피언 등급 되기', icon: 'medal', color: '#ffd23f', stat: ['champion'], n: 1 },
   trader: { name: '멍뭉 상인', desc: '친구와 거래 5번 하기', icon: 'coin', color: '#3fb58a', stat: ['trade'], n: 5 },
 };
 export const BADGE_COINS = 20; // 배지를 얻으면 받는 코인
@@ -1180,10 +1180,25 @@ export const LEADERBOARD = {
     catch: { name: '간식 받기', unit: '개', desc: '받아먹은 간식 수' },
     rope: { name: '합동 줄넘기', unit: '콤보', desc: '최고 콤보' },
   },
-  top: 20, // 전체 랭킹에 보여 주는 수
-  rewards: [30, 20, 10], // 지난주 1·2·3등 코인
+  top: 20, // (예전) 전체 랭킹에 보여 주는 수 — 지금은 친구끼리만 봐요
+  rewards: [30, 20, 10], // (예전) 지난주 1·2·3등 코인 — 대회 등급으로 바뀌어서 더 주지 않아요
   ropeMaxCombo: 500,
   ropeSecondsPerCombo: 0.9, // 줄넘기 콤보 1개에 최소 걸리는 시간 (가짜 기록 막기)
+};
+
+// ---------- 🏆 멍뭉 대회 등급 (순위 대신) ----------
+// 놀이마다 목표 점수를 넘으면 누구나 다음 등급! 등급은 내려가지 않아요. (점수는 놀이 통계를 보고 고쳐요)
+export const CONTEST = {
+  tiers: [
+    { key: 'sprout', name: '새싹', emoji: '🌱' },
+    { key: 'bronze', name: '동', emoji: '🥉', coins: 20 },
+    { key: 'silver', name: '은', emoji: '🥈', coins: 40 },
+    { key: 'gold', name: '금', emoji: '🥇', coins: 60, tickets: 1 },
+    { key: 'champion', name: '챔피언', emoji: '👑', coins: 100, tickets: 2 },
+  ],
+  // 등급마다 넘어야 하는 한 판 점수 (동 · 은 · 금 · 챔피언)
+  targets: { run: [60, 120, 200, 300], catch: [20, 40, 60, 80], rope: [10, 25, 50, 80] },
+  contests: { run: '어질리티 대회', catch: '간식 받기 대회', rope: '줄넘기 대회' },
 };
 
 // ---------- 멍뭉런 레벨 · 맵 ----------

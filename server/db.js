@@ -114,6 +114,11 @@ export function openDb(file) {
   ensure('users', 'gacha_date', 'TEXT');
   ensure('users', 'train_progress', "TEXT NOT NULL DEFAULT '{}'");
   ensure('users', 'gacha_tickets', 'INTEGER NOT NULL DEFAULT 0');
+  db.exec(`CREATE TABLE IF NOT EXISTS contest_tiers (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    game TEXT NOT NULL, tier INTEGER NOT NULL DEFAULT 0, best INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, game)
+  )`);
   ensure('users', 'gacha_since', "TEXT NOT NULL DEFAULT '{}'"); // 천장: 마지막 레어 이상·전설 뒤로 뽑은 횟수
   ensure('dogs', 'level', 'INTEGER NOT NULL DEFAULT 0'); // 보상을 받은 마지막 레벨 (0 = 아직 옮기기 전)
   ensure('dogs', 'talents', "TEXT NOT NULL DEFAULT '{}'");

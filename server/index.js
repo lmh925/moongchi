@@ -207,6 +207,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
       news: extras.news(userId),
       journal: journal.summary(userId),
       progress: dog ? progress.view(userId) : null,
+      contest: leaderboard.tiers(userId),
       unreadReports: game.unreadReports(userId),
       pendingFriends: friends.list(userId).incoming.length,
       pendingTrades: trades.pendingFor(userId),
@@ -392,6 +393,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     const res = game.finishMinigame(req.userId, req.body?.gameId, req.body?.score, { dist: req.body?.dist });
     if (res.events.some((e) => e.type === 'grew')) hub.dogChanged(req.userId);
     res.lb = leaderboard.submit(req.userId, res.type, res.safeScore);
+    if (res.lb?.events?.length) res.events.push(...res.lb.events);
     return { ...me(req.userId, { events: res.events }), result: res };
   }));
 

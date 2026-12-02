@@ -2,7 +2,7 @@
 import {
   RUNNER, SPECIAL_PERKS, TRAIN_COURSES, TRAIN_LEVEL,
   STAGES, PERSONALITIES, QUIZ, RULES, TRICKS, SCHOOL_COURSES, BREEDS, BOND_LEVELS,
-  LEVEL, EMOTES, TALENTS, ITEMS, RARITY, GACHA, SPECIAL_CAPSULE, GACHA_SERIES, GACHA_SERIES_MONTHS, TALENT_STEPS, TITLES, TRAINING, TREASURE, BOOST_RULES, SPECIALS, POOP, ZODIAC, BIRTH_FLOWERS, SEASONS, FASHION,
+  LEVEL, EMOTES, TALENTS, ITEMS, RARITY, GACHA, SPECIAL_CAPSULE, GACHA_SERIES, GACHA_SERIES_MONTHS, CONTEST, TALENT_STEPS, TITLES, TRAINING, TREASURE, BOOST_RULES, SPECIALS, POOP, ZODIAC, BIRTH_FLOWERS, SEASONS, FASHION,
 } from './data.js';
 
 export const MINUTE = 60_000;
@@ -417,4 +417,16 @@ export function machineOdds(user, machine = 'basic', now = Date.now()) {
   const o = gachaOdds(user.owned, ss, { pool: s.items });
   const have = new Set(user.owned);
   return { ...o, series: s, have: s.items.filter((id) => have.has(id)).length, total: s.items.length };
+}
+
+// 🏆 대회 등급: 점수로 오를 수 있는 등급 (0=새싹 … 4=챔피언)
+export function contestTierFor(game, score) {
+  const t = CONTEST.targets[game] ?? [];
+  let tier = 0;
+  for (let i = 0; i < t.length; i++) if (score >= t[i]) tier = i + 1;
+  return tier;
+}
+export function contestNext(game, tier) {
+  const t = CONTEST.targets[game] ?? [];
+  return tier < t.length ? { tier: tier + 1, target: t[tier], ...CONTEST.tiers[tier + 1] } : null;
 }

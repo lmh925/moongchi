@@ -1929,3 +1929,16 @@ body:has(#modal-root .modal-wrap) .toast.show { transform: translate(-50%, 0); }
 .machine-card .pity { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
 .machine-card .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .machine-card .row .btn { flex: 1 1 0; white-space: nowrap; font-size: 15px; padding-inline: 8px; }
+/* 🏆 멍뭉 대회 */
+.contest-me { display: flex; gap: 12px; align-items: center; background: linear-gradient(180deg, #fff3c4, #ffd98a); border: 3px solid var(--ink); border-radius: 14px; padding: 10px 12px; margin: 8px 0; }
+.contest-me > div { flex: 1; display: grid; gap: 4px; }
+.contest-me b { font-size: 15px; }
+.contest-me small { font-size: 12px; }
+.contest-badge { font-size: 40px; }
+.contest-ladder { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; }
+.rung { display: grid; justify-items: center; gap: 1px; padding: 6px 2px; border: 2px solid var(--line); border-radius: 10px; background: #fff; opacity: .5; text-align: center; }
+.rung.on { opacity: 1; }
+.rung.now { border-color: var(--ink); background: #fff3c4; }
+.rung-emoji { font-size: 20px; }
+.rung b { font-size: 12px; }
+.rung small { font-size: 10px; color: var(--ink-soft); }
