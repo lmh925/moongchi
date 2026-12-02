@@ -391,3 +391,12 @@ body.in-forest .top, body.in-forest .right, body.in-forest .tabs, body.in-forest
 .def-mini { display: grid; justify-items: center; width: 64px; } .def-mini img { height: 40px; } .def-mini small { font-size: 10px; text-align: center; color: #8a6a5a; }
 .def-mini.locked img { filter: grayscale(1) brightness(1.2); opacity: .5; }
 .row-btns { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+
+.def-card.helper { border-color: #ffcf3a; background: #fff6d6; }
+.def-card.helper b { color: #d48a00; }
+.def-card.helper.done { opacity: .45; }
+.def-helpers { display: grid; gap: 8px; }
+.def-helper { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 10px; text-align: left; }
+.def-helper img { height: 48px; object-fit: contain; }
+.def-helper .tx { display: grid; } .def-helper .tx small { color: #8a6a5a; }
+.def-helper.used { opacity: .5; }

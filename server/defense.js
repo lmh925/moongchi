@@ -3,27 +3,31 @@
 // - 걸린 시간보다 많은 웨이브, 남은 간식보다 많은 별, 나올 수 있는 수보다 많은 몬스터는 인정하지 않아요.
 import crypto from 'node:crypto';
 import { DEFENSE } from '../shared/data.js';
-import { kstDate, defenseStage, defenseMonsterCap, defenseStars, defenseTowersFor, DEFENSE_STAGES } from '../shared/rules.js';
+import { kstDate, defenseStage, defenseMonsterCap, defenseStars, defenseTowersFor, DEFENSE_STAGES, levelFromExp } from '../shared/rules.js';
 import { GameError } from './game.js';
 import { tx } from './db.js';
 
 export class Defense {
-  constructor(db, { game }) {
+  constructor(db, { game, friends = null, bonds = null }) {
     this.db = db;
     this.game = game;
+    this.friends = friends;
+    this.bonds = bonds;
     const cols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
     if (!cols.includes('defense')) db.exec("ALTER TABLE users ADD COLUMN defense TEXT NOT NULL DEFAULT '{}'");
     db.exec(`CREATE TABLE IF NOT EXISTS defense_runs (
       id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, stage INTEGER NOT NULL,
       started_at INTEGER NOT NULL, rewarded INTEGER NOT NULL DEFAULT 1, finished INTEGER NOT NULL DEFAULT 0
     )`);
+    const rc = db.prepare('PRAGMA table_info(defense_runs)').all().map((c) => c.name);
+    if (!rc.includes('helper_id')) db.exec('ALTER TABLE defense_runs ADD COLUMN helper_id INTEGER');
   }
 
   now() { return this.game.now(); }
 
   get(userId) {
     const raw = JSON.parse(this.db.prepare('SELECT defense FROM users WHERE id = ?').get(userId)?.defense ?? '{}');
-    return { stars: raw.stars ?? {}, codex: raw.codex ?? {}, day: raw.day ?? { date: null, runs: 0 }, plays: raw.plays ?? 0 };
+    return { stars: raw.stars ?? {}, codex: raw.codex ?? {}, day: raw.day ?? { date: null, runs: 0 }, plays: raw.plays ?? 0, helped: raw.helped ?? { date: null, ids: [] } };
   }
 
   save(userId, d) { this.db.prepare('UPDATE users SET defense = ? WHERE id = ?').run(JSON.stringify(d), userId); }
@@ -47,7 +51,31 @@ export class Defense {
     };
   }
 
-  start(userId, stage) {
+  // 📣 부를 수 있는 친구 강아지 (친구의 대표 강아지, 오늘 이미 부른 친구는 쉬어요)
+  helperInfo(friendId) {
+    const u = this.game.getUser(friendId);
+    const dog = this.game.loadDog(friendId);
+    if (!u || !dog) return null;
+    const H = DEFENSE.helper;
+    const level = levelFromExp(dog.exp);
+    return {
+      id: friendId, nickname: u.nickname, dogName: dog.name, breed: dog.breed, level,
+      tower: H.kinds[dog.breed] ?? 'corgi',
+      tier: H.tiers.filter((t) => level >= t).length,
+      power: Math.round((1 + H.powerPerLevel * level) * 100) / 100,
+    };
+  }
+
+  helpers(userId) {
+    const d = this.get(userId);
+    const used = d.helped.date === kstDate(this.now()) ? d.helped.ids : [];
+    const ids = this.friends?.friendIds(userId) ?? [];
+    return ids.map((id) => this.helperInfo(id)).filter(Boolean)
+      .map((h) => ({ ...h, available: !used.includes(h.id) }))
+      .sort((a, b) => Number(b.available) - Number(a.available) || b.level - a.level);
+  }
+
+  start(userId, stage, helperId = null) {
     const v = this.view(userId);
     if (!v.unlocked) throw new GameError(`강아지가 Lv ${DEFENSE.needLevel}이 되면 간식 창고를 지킬 수 있어요.`);
     const n = Math.floor(Number(stage) || 0);
@@ -58,10 +86,20 @@ export class Defense {
     if (d.day.date !== today) d.day = { date: today, runs: 0 };
     const rewarded = d.day.runs < DEFENSE.dailyRewarded;
     if (rewarded) d.day.runs += 1;
+    let helper = null;
+    if (helperId != null && helperId !== '') {
+      const hid = Number(helperId);
+      if (!(this.friends?.friendIds(userId) ?? []).includes(hid)) throw new GameError('친구만 부를 수 있어요.');
+      if (d.helped.date !== today) d.helped = { date: today, ids: [] };
+      if (d.helped.ids.includes(hid)) throw new GameError('그 친구 강아지는 오늘 이미 도와줬어요. 내일 또 불러요!');
+      helper = this.helperInfo(hid);
+      if (!helper) throw new GameError('그 친구는 아직 강아지가 없어요.');
+      d.helped.ids.push(hid);
+    }
     this.save(userId, d);
     const id = crypto.randomBytes(10).toString('hex');
-    this.db.prepare('INSERT INTO defense_runs (id, user_id, stage, started_at, rewarded) VALUES (?, ?, ?, ?, ?)').run(id, userId, n, this.now(), rewarded ? 1 : 0);
-    return { runId: id, stage: n, rewarded, runsLeft: this.runsLeft(d), towers: defenseTowersFor(n), best: d.stars[n] ?? 0 };
+    this.db.prepare('INSERT INTO defense_runs (id, user_id, stage, started_at, rewarded, helper_id) VALUES (?, ?, ?, ?, ?, ?)').run(id, userId, n, this.now(), rewarded ? 1 : 0, helper?.id ?? null);
+    return { runId: id, stage: n, rewarded, runsLeft: this.runsLeft(d), towers: defenseTowersFor(n), best: d.stars[n] ?? 0, helper };
   }
 
   // report: { waves: 버틴 웨이브 수, lives: 남은 간식, friends: { 몬스터: 마리 } }
@@ -100,8 +138,21 @@ export class Defense {
       const coins = play + bonus;
       if (coins) this.game.addCoins(userId, coins);
       const exp = run.rewarded ? R.exp + stars * R.expPerStar : 0;
-      return { stage: run.stage, waves, total: st.waves.length, cleared, lives, stars, newStars, coins, play, bonus, exp, friends, rewarded: !!run.rewarded, next: cleared && run.stage < DEFENSE_STAGES && before === 0 ? run.stage + 1 : null };
+      // 📣 불러 준 친구에게 고마움 편지 (판을 깼을 때만)
+      let thanked = null;
+      if (cleared && run.helper_id && this.game.getUser(run.helper_id)) {
+        const me = this.game.getUser(userId);
+        const h = this.helperInfo(run.helper_id);
+        const c = DEFENSE.helper.thanksCoins;
+        this.game.progress?.sendMail(run.helper_id, 'defenseHelp', {
+          from: me.nickname, coins: c, title: `${me.nickname}의 고마움 편지`,
+          body: `${h?.dogName ?? '강아지'}(이)가 ${me.nickname}네 간식 창고를 함께 지켜 줬어요! ${run.stage}단계를 깼어요. 고마워서 보내요. 🦴+${c}`,
+        });
+        thanked = { id: run.helper_id, nickname: h?.nickname, dogName: h?.dogName, coins: c };
+      }
+      return { stage: run.stage, waves, total: st.waves.length, cleared, lives, stars, newStars, coins, play, bonus, exp, friends, rewarded: !!run.rewarded, next: cleared && run.stage < DEFENSE_STAGES && before === 0 ? run.stage + 1 : null, thanked };
     });
+    if (r.thanked) this.bonds?.add(userId, r.thanked.id, 'help');
     r.events = r.exp ? this.game.grant(userId, { exp: r.exp, talents: DEFENSE.talentGain }) : [];
     r.view = this.view(userId);
     return r;

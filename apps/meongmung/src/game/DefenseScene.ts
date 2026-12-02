@@ -7,7 +7,7 @@
 import Phaser from 'phaser';
 import { sfx, device } from '@platform';
 import { bus } from '../bus';
-import { artBreed, getPet } from '../state';
+import { artBreed, artFor, getPet } from '../state';
 import { Dog, preloadDog } from './Dog';
 // @ts-ignore — 서버와 함께 쓰는 규칙
 import { DEFENSE, FOREST } from '@shared/data.js';
@@ -28,10 +28,11 @@ interface Mon {
   slow: number; slowT: number; stun: number; revealed: number; dashT: number; dashCd: number; healT: number; mini: boolean; dead: boolean;
   o: Phaser.GameObjects.Container; face: Phaser.GameObjects.Text; bar: Phaser.GameObjects.Graphics; x: number; y: number; hidden: boolean;
 }
-interface Tower { id: number; key: string; lvl: number; cx: number; cy: number; x: number; y: number; cd: number; o: Phaser.GameObjects.Container; spent: number; holes: number }
+interface Tower { id: number; key: string; lvl: number; cx: number; cy: number; x: number; y: number; cd: number; o: Phaser.GameObjects.Container; spent: number; holes: number; mult: number; helper?: boolean }
 interface Proj { o: Phaser.GameObjects.Text; x: number; y: number; t: Mon; dmg: number; speed: number; kind: string; tw: Tower }
 interface Hole { o: Phaser.GameObjects.Text; path: number; d: number; dmg: number; stun: number; life: number; tw: Tower }
-export interface DefenseRun { runId: string; stage: number; rewarded: boolean; towers: string[]; best: number }
+export interface Helper { id: number; nickname: string; dogName: string; breed: string; level: number; tower: string; tier: number; power: number }
+export interface DefenseRun { runId: string; stage: number; rewarded: boolean; towers: string[]; best: number; helper?: Helper | null }
 export interface DefenseReport { waves: number; lives: number; friends: Record<string, number>; won: boolean; reason: 'win' | 'lose' | 'quit' }
 
 export class DefenseScene extends Phaser.Scene {
@@ -57,7 +58,7 @@ export class DefenseScene extends Phaser.Scene {
   fx!: Phaser.GameObjects.Graphics;
   rangeG!: Phaser.GameObjects.Graphics;
   layer!: Phaser.GameObjects.Container;
-  nextId = 1; hudT = 0;
+  nextId = 1; hudT = 0; helperUsed = false;
   gates: { box: Phaser.GameObjects.Container; warn: Phaser.GameObjects.Text; x: number; y: number }[] = [];
   pile: Phaser.GameObjects.Text[] = [];
   storeBox!: Phaser.GameObjects.Container;
@@ -72,7 +73,7 @@ export class DefenseScene extends Phaser.Scene {
     this.mons = []; this.towers = []; this.projs = []; this.holes = []; this.queue = [];
     this.wave = 0; this.wavesDone = 0; this.state = 'ready'; this.breakT = 0;
     this.lives = DEFENSE.lives; this.coins = DEFENSE.startCoins; this.friends = {};
-    this.speedMul = 1; this.selected = null; this.focus = null; this.skillCd = 0; this.heroCd = 0;
+    this.speedMul = 1; this.selected = null; this.focus = null; this.skillCd = 0; this.heroCd = 0; this.helperUsed = false;
     this.pathCells = new Set(); this.bushCells = new Set(); this.waterCells = new Set(); this.slots = new Set();
   }
 
@@ -80,6 +81,7 @@ export class DefenseScene extends Phaser.Scene {
     const b = artBreed();
     preloadDog(this, b);
     for (const k of Object.keys(TD)) this.load.image(`tw_${k}`, `assets/dogs/${k}/pose_sit.webp`);
+    if (this.run.helper) this.load.image('hp_img', `assets/dogs/${artFor(this.run.helper.breed)}/pose_sit.webp`);
   }
 
   get W() { return this.scale.width / this.dpr; }
@@ -279,6 +281,7 @@ export class DefenseScene extends Phaser.Scene {
     const k = `${c},${r}`;
     const tw = this.towers.find((t) => t.cx === c && t.cy === r);
     if (tw) { this.focus = tw; this.selected = null; bus.emit('def:select-clear'); this.emitTower(); this.drawRange(); sfx.tap?.(); return; }
+    if (this.slots.has(k) && this.selected === 'helper') { this.placeHelper(c, r); return; }
     if (this.slots.has(k) && this.selected) { this.place(this.selected, c, r); return; }
     this.focus = null; bus.emit('def:tower', null); this.drawRange();
     if (this.slots.has(k) && !this.selected) { bus.emit('toast', '아래에서 세울 강아지를 먼저 골라요!'); return; }
@@ -288,26 +291,42 @@ export class DefenseScene extends Phaser.Scene {
     this.float(this.htx, this.hty - 10, '📍', '#ffffff', 16);
   }
 
-  place(key: string, c: number, r: number) {
+  // 📣 친구 강아지: 무료로 한 번, 견종 기술 · 친구 강아지 레벨만큼 세게
+  placeHelper(c: number, r: number) {
+    const h = this.run.helper;
+    if (!h || this.helperUsed) return;
+    this.helperUsed = true;
+    this.selected = null;
+    const tw = this.place(h.tower, c, r, { helper: h });
+    if (tw) { this.float(tw.x, tw.y - this.T * 1.1, `${h.dogName} 도우러 왔어요!`, '#ffe27a', 15); sfx.cheer(); }
+    bus.emit('def:helper-used');
+    this.drawRange();
+  }
+
+  place(key: string, c: number, r: number, opts: { helper?: Helper } = {}) {
     const d = TD[key];
-    if (this.coins < d.cost) { bus.emit('toast', `간식 코인이 ${d.cost - this.coins}개 모자라요`); sfx.error?.(); return; }
-    this.coins -= d.cost;
+    const cost = opts.helper ? 0 : d.cost;
+    if (this.coins < cost) { bus.emit('toast', `간식 코인이 ${cost - this.coins}개 모자라요`); sfx.error?.(); return null; }
+    if (this.towers.some((t) => t.cx === c && t.cy === r)) return null;
+    this.coins -= cost;
     const x = this.cellX(c); const y = this.cellY(r);
-    const img = this.add.image(0, this.T * 0.42, `tw_${key}`).setOrigin(0.5, 1);
+    const img = this.add.image(0, this.T * 0.42, opts.helper ? 'hp_img' : `tw_${key}`).setOrigin(0.5, 1);
     img.setScale((this.T * 1.05) / img.height);
     const sh = this.add.ellipse(0, this.T * 0.4, this.T * 0.7, this.T * 0.22, 0x000000, 0.18);
     const star = this.txt(0, this.T * 0.48, '', this.T * 0.26, { color: '#ffcf3a', stroke: '#4a3330', strokeThickness: 3 });
     const o = this.add.container(x, y, [sh, img, star]).setDepth(y + this.T * 0.42).setScale(0.2);
     this.tweens.add({ targets: o, scale: 1, duration: 260, ease: 'Back.easeOut' });
-    const tw: Tower = { id: this.nextId++, key, lvl: 0, cx: c, cy: r, x, y, cd: 0.3, o, spent: d.cost, holes: 0 };
+    const tw: Tower = { id: this.nextId++, key, lvl: opts.helper ? opts.helper.tier : 0, cx: c, cy: r, x, y, cd: 0.3, o, spent: cost, holes: 0, mult: opts.helper?.power ?? 1, helper: !!opts.helper };
+    if (opts.helper) { star.setText('📣').setY(-this.T * 0.75); const ring = this.add.ellipse(0, this.T * 0.4, this.T * 0.9, this.T * 0.3).setStrokeStyle(3, 0xffcf3a); o.addAt(ring, 0); }
     this.towers.push(tw);
     sfx.coin(); device.haptic('good');
-    this.float(x, y - this.T * 0.6, d.name, '#ffffff', 13);
+    if (!opts.helper) this.float(x, y - this.T * 0.6, d.name, '#ffffff', 13);
     this.emitHud(true);
+    return tw;
   }
 
   upgrade() {
-    const tw = this.focus; if (!tw) return;
+    const tw = this.focus; if (!tw || tw.helper) return;
     const d = TD[tw.key];
     if (tw.lvl >= 2) return;
     const cost = Math.round(d.cost * DEFENSE.upgradeCost[tw.lvl]);
@@ -320,7 +339,7 @@ export class DefenseScene extends Phaser.Scene {
   }
 
   sell() {
-    const tw = this.focus; if (!tw) return;
+    const tw = this.focus; if (!tw || tw.helper) return;
     this.coins += Math.floor(tw.spent * DEFENSE.sellBack);
     tw.o.destroy();
     this.towers = this.towers.filter((t) => t !== tw);
@@ -332,9 +351,10 @@ export class DefenseScene extends Phaser.Scene {
     const tw = this.focus; if (!tw) return;
     const d = TD[tw.key];
     const cam = this.cameras.main;
+    const h = tw.helper ? this.run.helper : null;
     bus.emit('def:tower', {
-      key: tw.key, name: d.name, lvl: tw.lvl, desc: d.desc,
-      up: tw.lvl < 2 ? Math.round(d.cost * DEFENSE.upgradeCost[tw.lvl]) : null, sell: Math.floor(tw.spent * DEFENSE.sellBack),
+      key: tw.key, name: h ? `📣 ${h.nickname}네 ${h.dogName}` : d.name, lvl: tw.lvl, desc: h ? `Lv ${h.level} · ${d.desc} · 힘 ×${tw.mult}` : d.desc, helper: !!h,
+      up: !h && tw.lvl < 2 ? Math.round(d.cost * DEFENSE.upgradeCost[tw.lvl]) : null, sell: Math.floor(tw.spent * DEFENSE.sellBack),
       x: (tw.x - cam.scrollX), y: (tw.y - cam.scrollY), T: this.T,
     });
   }
@@ -505,8 +525,8 @@ export class DefenseScene extends Phaser.Scene {
       const range = (d.range?.[L] ?? 0) * T;
       switch (d.kind) {
         case 'treat': {
-          this.coins += d.coins![L]; tw.cd = d.rate![L];
-          this.float(tw.x, tw.y - T * 0.6, `🦴+${d.coins![L]}`, '#ffe27a', 14);
+          const gain = Math.round(d.coins![L] * tw.mult); this.coins += gain; tw.cd = d.rate![L];
+          this.float(tw.x, tw.y - T * 0.6, `🦴+${gain}`, '#ffe27a', 14);
           this.bounce(tw);
           break;
         }
@@ -514,7 +534,7 @@ export class DefenseScene extends Phaser.Scene {
           const hit = this.mons.filter((m) => !m.dead && !m.hidden && Math.hypot(m.x - tw.x, m.y - tw.y) <= range);
           if (!hit.length) break;
           tw.cd = d.rate![L];
-          for (const m of hit) { m.slow = 1 - d.slow![L]; m.slowT = 1.3; this.damage(m, d.dmg![L]); }
+          for (const m of hit) { m.slow = 1 - d.slow![L]; m.slowT = 1.3; this.damage(m, Math.round(d.dmg![L] * tw.mult)); }
           this.ring(tw.x, tw.y, range, 0xffe27a);
           this.float(tw.x, tw.y - T * 0.7, '왈!', '#ffffff', 13); this.bounce(tw);
           break;
@@ -523,14 +543,14 @@ export class DefenseScene extends Phaser.Scene {
           const t = this.targetFor(tw, range); if (!t) break;
           tw.cd = d.rate![L];
           const o = this.txt(tw.x, tw.y - T * 0.3, d.kind === 'ball' ? '🎾' : '🫧', T * 0.34).setDepth(1e4);
-          this.projs.push({ o, x: tw.x, y: tw.y - T * 0.3, t, dmg: d.dmg![L], speed: (d.kind === 'ball' ? 7 : 4.5) * T, kind: d.kind, tw });
+          this.projs.push({ o, x: tw.x, y: tw.y - T * 0.3, t, dmg: Math.round(d.dmg![L] * tw.mult), speed: (d.kind === 'ball' ? 7 : 4.5) * T, kind: d.kind, tw });
           this.bounce(tw);
           break;
         }
         case 'bite': case 'howl': {
           const t = this.targetFor(tw, range, d.kind === 'howl'); if (!t) break;
           tw.cd = d.rate![L];
-          this.damage(t, d.dmg![L], d.kind === 'howl');
+          this.damage(t, Math.round(d.dmg![L] * tw.mult), d.kind === 'howl');
           if (d.kind === 'bite') this.float(t.x, t.y - T * 0.5, '앙!', '#ffffff', 14);
           else { this.fx.lineStyle(3, 0xffe27a, 0.9).lineBetween(tw.x, tw.y - T * 0.3, t.x, t.y - T * 0.3); this.time.delayedCall(90, () => this.fx.clear()); this.float(tw.x, tw.y - T * 0.7, '아우~', '#ffffff', 13); }
           this.bounce(tw); sfx.tap?.();
@@ -543,7 +563,7 @@ export class DefenseScene extends Phaser.Scene {
           const hd = Math.min(this.paths[t.path].total - 4, t.d + T * 0.8);
           const pos = this.posAt(this.paths[t.path], hd);
           const o = this.txt(pos.x, pos.y + T * 0.1, '🕳️', T * 0.5).setDepth(pos.y - 1);
-          this.holes.push({ o, path: t.path, d: hd, dmg: d.dmg![L], stun: d.stun![L], life: 8, tw });
+          this.holes.push({ o, path: t.path, d: hd, dmg: Math.round(d.dmg![L] * tw.mult), stun: d.stun![L], life: 8, tw });
           this.bounce(tw);
           break;
         }

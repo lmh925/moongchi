@@ -693,6 +693,7 @@ export const BOND_RULES = {
   play: 2, // 같이 놀기
   petGapMs: 10_000,
   playGapMs: 20_000,
+  help: 3, // 디펜스에서 친구 강아지를 불러서 이겼을 때
   dailyCap: 30,
 };
 
@@ -1648,4 +1649,21 @@ export const DEFENSE = {
   upgradeCost: [0.8, 1.3], // 강화 비용 = 처음 비용 × 이만큼
   sellBack: 0.6,
   hero: { dmg: [2, 3, 4], range: 1.4, rate: 0.8, speed: 2.6, skillCd: 18, skillDmg: 8, skillRange: 2.2 },
+  // 📣 친구 강아지 부르기: 판마다 친구 1명, 같은 친구는 하루 한 번. 견종에 맞는 기술, 친구 강아지 레벨만큼 세져요.
+  // 판을 깨면 그 친구에게 고마움 편지(코인)와 친밀도.
+  helper: {
+    thanksCoins: 5, powerPerLevel: 0.03, // 레벨 1마다 힘 +3%
+    tiers: [10, 20], // 이 레벨부터 강화 1·2단계 기술
+    // 견종 → 기술 (지키는 강아지 종류)
+    kinds: {
+      corgi: 'corgi', dalmatian: 'corgi', yorkie_kiriku: 'corgi', yorkie_gun: 'corgi', yorkie_pichu: 'corgi',
+      pomeranian: 'pomeranian', chihuahua: 'pomeranian', border_collie: 'pomeranian',
+      jindo: 'jindo', husky: 'jindo', pug: 'jindo',
+      bichon: 'bichon', mini_bichon: 'bichon', samoyed: 'bichon', bipoo_kiki: 'bichon',
+      maltese: 'maltese', big_maltese: 'maltese',
+      shiba: 'shiba', dachshund: 'shiba',
+      poodle: 'poodle',
+      jindo_hwang: 'jindo_hwang', beagle: 'jindo_hwang',
+    },
+  },
 };

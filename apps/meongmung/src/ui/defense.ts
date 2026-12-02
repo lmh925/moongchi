@@ -2,8 +2,8 @@
 import { sfx, device } from '@platform';
 import { bus } from '../bus';
 import { api, post } from '../net/api';
-import { applyMe } from '../state';
-import type { DefenseRun, DefenseReport } from '../game/DefenseScene';
+import { applyMe, artFor } from '../state';
+import type { DefenseRun, DefenseReport, Helper } from '../game/DefenseScene';
 // @ts-ignore — 서버와 함께 쓰는 규칙
 import { DEFENSE, FOREST } from '@shared/data.js';
 // @ts-ignore
@@ -39,6 +39,7 @@ export function installDefenseUi(opts: { toast: (m: string) => void; openPanel: 
   bus.on('def:hud', (d) => drawHud(d as Hud));
   bus.on('def:tower', (d) => showTower(d as TowerInfo | null));
   bus.on('def:select-clear', () => selectCard(null));
+  bus.on('def:helper-used', () => { const c = els?.cards.querySelector('.def-card.helper') as HTMLButtonElement | null; if (c) { c.disabled = true; c.classList.add('done'); } selectCard(null); });
   bus.on('def:end', (r) => { void finish(r as DefenseReport); });
 }
 
@@ -88,8 +89,26 @@ function openCodex(codex: Record<string, number>) {
   })));
 }
 
+// 📣 시작 전에 친구 강아지를 부를지 골라요 (친구가 없으면 바로 시작)
 async function start(stage: number) {
-  try { run = await post('/defense/start', { stage }); } catch (err) { toast((err as Error).message); return; }
+  let helpers: (Helper & { available: boolean })[] = [];
+  try { helpers = (await api('/defense/helpers')).helpers; } catch { /* 친구 목록을 못 받으면 혼자 해요 */ }
+  if (!helpers.length) { await begin(stage, null); return; }
+  const body = h('div', { class: 'def-helpers' },
+    h('p', { class: 'forest-lead' }, '친구 강아지를 한 마리 부를 수 있어요! 무료로 한 자리에 서서 도와줘요. 판을 깨면 그 친구에게 고마움 편지(🦴)가 가요. 같은 친구는 하루 한 번이에요.'),
+    ...helpers.map((x) => h('button', {
+      class: `def-helper card puff${x.available ? '' : ' used'}`, disabled: !x.available,
+      onclick: () => { void begin(stage, x.id); },
+    },
+    h('img', { src: `assets/dogs/${artFor(x.breed)}/pose_front.webp`, alt: '' }),
+    h('span', { class: 'tx' }, h('b', {}, `${x.nickname}네 ${x.dogName}`), h('small', {}, x.available ? `Lv ${x.level} · ${TD[x.tower]?.name ?? ''} 기술 · 힘 ×${x.power}` : '오늘 도와줬어요. 내일 또 불러요!')),
+    h('span', { class: 'tag' }, x.available ? '📣 부르기' : '💤'))),
+    h('button', { class: 'cafe-btn', onclick: () => { void begin(stage, null); } }, '혼자 할래요'));
+  openPanel(`📣 ${stage}단계 · 친구 강아지 부르기`, body);
+}
+
+async function begin(stage: number, helperId: number | null) {
+  try { run = await post('/defense/start', { stage, helperId }); } catch (err) { toast((err as Error).message); return; }
   closePanel();
   sfx.open?.();
   buildHud(run!);
@@ -98,7 +117,7 @@ async function start(stage: number) {
 
 // ---------- 판 위 버튼 ----------
 interface Hud { lives: number; coins: number; wave: number; waves: number; state: string; breakT: number; speed: number; skill: number; left: number }
-interface TowerInfo { key: string; name: string; lvl: number; desc: string; up: number | null; sell: number; x: number; y: number; T: number }
+interface TowerInfo { key: string; name: string; lvl: number; desc: string; up: number | null; sell: number; x: number; y: number; T: number; helper?: boolean }
 let els: { top: HTMLElement; cards: HTMLElement; wave: HTMLButtonElement; skill: HTMLElement; speed: HTMLButtonElement; pop: HTMLElement } | null = null;
 let coinsNow = 0;
 let picked: string | null = null;
@@ -111,7 +130,11 @@ function selectCard(k: string | null) {
 function buildHud(r: DefenseRun) {
   hud?.remove();
   picked = null;
-  const cards = h('div', { class: 'def-cards' }, ...(r.towers ?? defenseTowersFor(r.stage)).map((k: string) => h('button', {
+  const helperCard = r.helper ? h('button', {
+    class: 'def-card helper', 'data-k': 'helper',
+    onclick: (e: Event) => { if ((e.currentTarget as HTMLButtonElement).disabled) return; const nk = picked === 'helper' ? null : 'helper'; selectCard(nk); bus.emit('def:select', nk ?? ''); sfx.tap?.(); },
+  }, h('img', { src: `assets/dogs/${artFor(r.helper.breed)}/pose_front.webp`, alt: '' }), h('small', {}, r.helper.dogName), h('b', {}, '📣 무료')) : null;
+  const cards = h('div', { class: 'def-cards' }, helperCard, ...(r.towers ?? defenseTowersFor(r.stage)).map((k: string) => h('button', {
     class: 'def-card', 'data-k': k,
     onclick: () => { const nk = picked === k ? null : k; selectCard(nk); bus.emit('def:select', nk ?? ''); sfx.tap?.(); },
   }, h('img', { src: `assets/dogs/${k}/pose_front.webp`, alt: '' }), h('small', {}, TD[k].name.split(' ').at(-1)!), h('b', {}, `🦴${TD[k].cost}`))));
@@ -151,7 +174,7 @@ function drawHud(d: Hud) {
   const v = Math.max(0, Math.min(1, d.skill));
   els.skill.classList.toggle('cool', v > 0);
   (els.skill.querySelector('.cdv') as HTMLElement).style.background = v > 0 ? `conic-gradient(rgba(40,25,20,.55) ${v * 360}deg, transparent 0)` : 'none';
-  els.cards.querySelectorAll('.def-card').forEach((c) => c.classList.toggle('poor', coinsNow < TD[(c as HTMLElement).dataset.k!].cost));
+  els.cards.querySelectorAll('.def-card:not(.helper)').forEach((c) => c.classList.toggle('poor', coinsNow < TD[(c as HTMLElement).dataset.k!].cost));
 }
 
 function showTower(t: TowerInfo | null) {
@@ -160,7 +183,7 @@ function showTower(t: TowerInfo | null) {
   if (!t) { pop.style.display = 'none'; return; }
   pop.replaceChildren(
     h('b', {}, `${t.name} ${'★'.repeat(t.lvl)}`), h('small', {}, t.desc),
-    h('div', { class: 'row' },
+    t.helper ? h('small', {}, '친구 강아지는 이번 판 끝까지 함께해요. 깨면 친구에게 고마움 편지가 가요!') : h('div', { class: 'row' },
       t.up != null ? h('button', { class: 'cafe-btn primary', disabled: coinsNow < t.up, onclick: () => { bus.emit('def:upgrade'); } }, `강화 🦴${t.up}`) : h('span', { class: 'note' }, '최고 단계!'),
       h('button', { class: 'cafe-btn', onclick: () => { bus.emit('def:sell'); } }, `돌려보내기 +${t.sell}`)));
   pop.style.display = '';
@@ -187,6 +210,7 @@ async function finish(rep: DefenseReport) {
       fr.length ? h('div', { class: 'f-friends' }, ...fr.map(([id, n]) => h('span', {}, `${LOOK[id]?.emoji ?? '❓'} ×${n}`))) : null,
       r.coins ? h('div', { class: 'tip-box' }, h('b', {}, `🦴 +${r.coins}`), h('small', {}, [r.play ? `판 보상 ${r.play}` : '', r.bonus ? `처음 별 보너스 ${r.bonus}` : ''].filter(Boolean).join(' · ')), r.exp ? h('small', {}, `강아지 경험치 +${r.exp} · 똑똑·튼튼 재능이 자랐어요`) : null)
         : h('p', { class: 'note' }, r.rewarded ? '다음엔 별을 받아 봐요!' : '오늘 보상은 다 받았어요. 처음 받는 별 보너스는 언제나 받아요!'),
+      r.thanked ? h('p', {}, `📣 ${r.thanked.nickname}에게 고마움 편지를 보냈어요 (🦴+${r.thanked.coins}) · 친밀도가 올랐어요`) : null,
       r.next ? h('p', { class: 'lvup' }, `🔓 ${r.next}단계가 열렸어요!`) : null,
       h('div', { class: 'row-btns' },
         r.next ? h('button', { class: 'cafe-btn primary', onclick: () => { closePanel(); void start(r.next); } }, `▶ ${r.next}단계`) : null,

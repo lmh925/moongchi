@@ -79,7 +79,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   const town = new TownHub(io, { game, friends, safety, onFriend: plaza.onFriend });
   const shops = new Shops(db, { game });
   const forest = new Forest(db, { game });
-  const defense = new Defense(db, { game });
+  const defense = new Defense(db, { game, friends, bonds });
   // 여럿이 하는 놀이에서 레벨업·재능이 오르면 그 친구 화면에 바로 알려요
   game.onGrowth = (userId, events) => {
     hub.emitToUser(userId, 'growth', { events });
@@ -391,7 +391,8 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   }));
   // 🛡️ 멍뭉 디펜스 (새 앱)
   api.get('/defense', authed, wrap((req) => defense.view(req.userId)));
-  api.post('/defense/start', authed, limiter(40, 10 * 60_000), wrap((req) => defense.start(req.userId, req.body?.stage)));
+  api.get('/defense/helpers', authed, wrap((req) => ({ helpers: defense.helpers(req.userId) })));
+  api.post('/defense/start', authed, limiter(40, 10 * 60_000), wrap((req) => defense.start(req.userId, req.body?.stage, req.body?.helperId)));
   api.post('/defense/finish', authed, wrap((req) => {
     const r = defense.finish(req.userId, req.body?.runId, req.body?.report);
     return { ...me(req.userId, { events: r.events }), result: r };
