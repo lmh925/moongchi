@@ -767,6 +767,7 @@ function enterGame(me) {
   }
   setTab('home');
   requestAnimationFrame(layoutStage);
+  maybeInstallNudge();
   playBgm('home');
   if (me.dailyCoins) toast(`출석 보상! 뼈다귀 코인 ${me.dailyCoins}개 · 💗 ${ASK_RULES.dailyHearts}개를 받았어요`, 'good');
   handleEvents(me.events).then(() => { if (state.me.asks?.gift) chooseAskGift(state.me.asks.gift); });
@@ -3539,17 +3540,45 @@ async function installApp() {
     renderInstallBtn();
     return;
   }
+  const ios = isIOS();
   modal({
-    title: '홈 화면에 추가하기',
+    title: '📲 홈 화면에 추가하기',
     className: 'install-guide',
     body: el('div', {},
-      el('ol', { class: 'install-steps' },
-        el('li', {}, '사파리 아래쪽(또는 위쪽)의 ', el('b', {}, '공유 버튼 ⬆️'), '을 눌러요.'),
-        el('li', {}, '목록을 내려서 ', el('b', {}, '"홈 화면에 추가"'), '를 눌러요.'),
-        el('li', {}, '오른쪽 위 ', el('b', {}, '"추가"'), '를 누르면 홈 화면에 멍뭉고치 아이콘이 생겨요!')),
-      el('p', { class: 'help' }, '카카오톡이나 다른 앱 안에서 열었다면, 먼저 사파리로 열어 주세요.')),
+      el('p', { class: 'center' }, '홈 화면 아이콘으로 열면 주소창 없이 화면을 가득 써서 더 넓게 놀 수 있어요!'),
+      ios
+        ? el('ol', { class: 'install-steps' },
+          el('li', {}, '사파리 아래쪽(또는 위쪽)의 ', el('b', {}, '공유 버튼 ⬆️'), '을 눌러요.'),
+          el('li', {}, '목록을 내려서 ', el('b', {}, '"홈 화면에 추가"'), '를 눌러요.'),
+          el('li', {}, '오른쪽 위 ', el('b', {}, '"추가"'), '를 누르면 홈 화면에 멍뭉고치 아이콘이 생겨요!'))
+        : el('ol', { class: 'install-steps' },
+          el('li', {}, '크롬 오른쪽 위 ', el('b', {}, '⋮ 메뉴'), '를 눌러요. (삼성 인터넷은 아래쪽 ', el('b', {}, '☰ 메뉴'), ')'),
+          el('li', {}, el('b', {}, '"홈 화면에 추가"'), ' 또는 ', el('b', {}, '"앱 설치"'), '를 눌러요.'),
+          el('li', {}, el('b', {}, '"추가"'), '를 누르면 홈 화면에 멍뭉고치 아이콘이 생겨요!')),
+      el('p', { class: 'help' }, ios ? '카카오톡이나 다른 앱 안에서 열었다면, 먼저 사파리로 열어 주세요.' : '카카오톡이나 다른 앱 안에서 열었다면, 먼저 크롬으로 열어 주세요.')),
     buttons: [{ label: '알겠어요!' }],
   });
+}
+
+// 📲 브라우저로 열었을 때 가끔(하루 한 번, 모두 3번까지) 홈 화면 추가를 알려 줘요
+function maybeInstallNudge() {
+  if (isStandalone() || $('.install-nudge')) return;
+  let st = { n: 0, day: '' };
+  try { st = { ...st, ...JSON.parse(localStorage.getItem('mm.installNudge') ?? '{}') }; } catch { /* 저장소를 못 써도 괜찮아요 */ }
+  const today = kstToday();
+  if (st.n >= 3 || st.day === today) return;
+  setTimeout(() => {
+    if (!$('#screen-game')?.classList.contains('active') || $('#modal-root').children.length || tutorialRunning()) return;
+    try { localStorage.setItem('mm.installNudge', JSON.stringify({ n: st.n + 1, day: today })); } catch { /* 괜찮아요 */ }
+    const close = () => node.remove();
+    const node = el('div', { class: 'install-nudge', role: 'status' },
+      el('span', { class: 'nudge-icon' }, '📲'),
+      el('span', { class: 'nudge-text' }, el('b', {}, '홈 화면에 추가해요!'), el('small', {}, '주소창 없이 화면을 가득 써서 더 넓게 놀 수 있어요.')),
+      el('button', { class: 'btn small primary', type: 'button', onclick: () => { close(); installApp(); } }, installPrompt ? '설치하기' : '방법 보기'),
+      el('button', { class: 'nudge-x', type: 'button', 'aria-label': '닫기', onclick: close }, '✕'));
+    $('#screen-game').append(node);
+    setTimeout(close, 15_000);
+  }, 5000);
 }
 
 window.addEventListener('beforeinstallprompt', (e) => {
