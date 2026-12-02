@@ -9,6 +9,7 @@ import bgm from './bgm.json';
 import { RoomScene } from './game/RoomScene';
 import { TownScene } from './game/TownScene';
 import { CafeScene } from './game/CafeScene';
+import { ForestScene } from './game/ForestScene';
 import { leaveCafe } from './ui/cafe';
 import { buildHud, homeTrack } from './ui/hud';
 import { bus } from './bus';
@@ -65,18 +66,20 @@ async function boot() {
   game.scene.add('room', RoomScene, true);
   game.scene.add('town', TownScene, false);
   game.scene.add('cafe', CafeScene, false);
+  game.scene.add('forest', ForestScene, false);
   // 🏘️ 장면 바꾸기: 우리집 ↔ 마을 ↔ 친구 집 구경
   let current = 'room';
   bus.on('goto', (d) => {
-    const { scene, visit } = (typeof d === 'string' ? { scene: d } : d) as { scene: string; visit?: unknown };
-    if (scene === current && !visit) return;
+    const { scene, visit, data } = (typeof d === 'string' ? { scene: d } : d) as { scene: string; visit?: unknown; data?: object };
+    if (scene === current && !visit && !data) return;
     game.scene.stop(current);
     current = scene;
     document.body.classList.toggle('in-town', scene === 'town');
     document.body.classList.toggle('visiting', !!visit);
     document.body.classList.toggle('in-cafe', scene === 'cafe');
+    document.body.classList.toggle('in-forest', scene === 'forest');
     if (scene !== 'cafe') leaveCafe();
-    game.scene.start(scene, visit ? { visit } : {});
+    game.scene.start(scene, visit ? { visit } : data ?? {});
   });
 
   // 화면 크기가 바뀌면 (회전 등) 방을 다시 그려요

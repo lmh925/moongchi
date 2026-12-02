@@ -1225,6 +1225,7 @@ export const TOWN = {
     { id: 'cafe', name: '카페', emoji: '☕', x: 645, y: 690 },
     { id: 'school', name: '학교', emoji: '🏫', x: 315, y: 690 },
     { id: 'shop', name: '가게', emoji: '🛍️', x: 480, y: 1000 },
+    // { id: 'forest', name: '탐험 숲', emoji: '🌲', x: 315, y: 1000 }, // 보류: 들판뿐이라 다시 기획 (지형·길이 있는 던전 또는 디펜스)
   ],
 };
 
@@ -1545,4 +1546,48 @@ export const JOURNAL = {
     '오늘 {dog}(이)랑 뭐 하고 놀았어?', '오늘 제일 맛있었던 건?', '오늘 제일 웃겼던 일은?', '{dog}에게 하고 싶은 말은?',
     '내일은 뭐 하고 싶어?', '오늘 새로 알게 된 것은?', '오늘 고마웠던 사람은?', '오늘 기분을 날씨로 말하면?',
   ],
+};
+
+// ---------- 🌲 탐험 숲 (귀여운 전투, 새 앱) ----------
+// 장난꾸러기 몬스터를 "멍!" 짖기·박치기·개인기로 이기면 "펑!" 하고 착해져서 친구 도감에 모여요. 피·쓰러짐 없음.
+// 층마다 강화 3개 중 1개 (판마다 달라요), 5층마다 체크포인트, 10층은 보스. 하루 3판까지 보상 (돈·광고로 안 팔아요).
+export const FOREST = {
+  needLevel: 10,
+  dailyRuns: 3,
+  floors: 10, checkpointEvery: 5,
+  minMsPerFloor: 5000, // 한 층에 최소 이만큼은 걸려요 (기록 검사)
+  coinsPerFriend: [1, 3], // 몬스터 친구 한 마리가 떨어뜨리는 간식 코인 (최소·최대)
+  treasureCoins: 15, maxTreasurePerFloor: 1,
+  expPerFloor: 4, bossExp: 30,
+  talentGain: { strong: 2, curious: 1 },
+  zones: [
+    { id: 'woods', name: '나무 숲', emoji: '🌳', ground: 0xcde8b0, dark: 0x9fcf86, prop: '🌳', monsters: ['dust', 'squirrel', 'mushroom'], boss: 'raccoon', power: 1 },
+    { id: 'cave', name: '버섯 동굴', emoji: '🍄', ground: 0xe3d6f0, dark: 0xb9a6d6, prop: '🍄', monsters: ['mushroom', 'bat', 'slime'], boss: 'kingshroom', power: 1.5 },
+    { id: 'crystal', name: '수정 동굴', emoji: '💎', ground: 0xd3eef5, dark: 0x9fd0e0, prop: '💎', monsters: ['shadowcat', 'bat', 'golem'], boss: 'dragon', power: 2.1 },
+  ],
+  // move: chase(쫓아와요) · shoot(멀리서 던져요) · dash(웅크렸다 돌진) · hop(통통 튀어요)
+  monsters: {
+    dust: { name: '먼지 뭉치', emoji: '🌫️', hp: 2, speed: 55, move: 'chase', desc: '데굴데굴 굴러와서 부딪혀요' },
+    squirrel: { name: '심술 다람쥐', emoji: '🐿️', hp: 2, speed: 45, move: 'shoot', shot: '🌰', desc: '멀리서 도토리를 던져요' },
+    mushroom: { name: '재채기 버섯', emoji: '🍄', hp: 3, speed: 25, move: 'shoot', shot: '✨', burst: 6, desc: '에취! 포자를 사방으로' },
+    bat: { name: '장난 박쥐', emoji: '🦇', hp: 2, speed: 85, move: 'hop', desc: '이리저리 날아다녀요' },
+    slime: { name: '말랑 젤리', emoji: '🫧', hp: 3, speed: 50, move: 'hop', desc: '통통 튀어서 덮쳐요' },
+    shadowcat: { name: '그림자 고양이', emoji: '🐈‍⬛', hp: 3, speed: 60, move: 'dash', desc: '웅크렸다가 휙 돌진해요' },
+    golem: { name: '돌돌 골렘', emoji: '🗿', hp: 6, speed: 30, move: 'chase', desc: '느리지만 아주 튼튼해요' },
+    raccoon: { name: '대왕 심술 너구리', emoji: '🦝', hp: 26, speed: 55, move: 'boss', shot: '🌰', boss: true, desc: '숲의 대장. 도토리 폭탄!' },
+    kingshroom: { name: '버섯 임금님', emoji: '🍄', hp: 36, speed: 40, move: 'boss', shot: '✨', boss: true, desc: '포자 폭풍을 일으켜요' },
+    dragon: { name: '꼬마 수정 용', emoji: '🐉', hp: 48, speed: 60, move: 'boss', shot: '💎', boss: true, desc: '수정 조각을 뿜어요' },
+  },
+  // 층마다 고르는 강화 (이번 판에만)
+  upgrades: {
+    barkRange: { name: '우렁찬 멍!', emoji: '📣', desc: '짖기 범위 +30%' },
+    barkPower: { name: '센 멍!', emoji: '💥', desc: '짖기 힘 +1' },
+    dashCd: { name: '날쌘 박치기', emoji: '💨', desc: '박치기 다시 쓰기 -30%' },
+    spinCd: { name: '빙글빙글 달인', emoji: '🌀', desc: '빙글 기술 다시 쓰기 -30%' },
+    heart: { name: '튼튼 하트', emoji: '💖', desc: '최대 하트 +1, 다 채워요' },
+    heal: { name: '꿀맛 간식', emoji: '🍖', desc: '하트 2칸 회복' },
+    magnet: { name: '간식 자석', emoji: '🧲', desc: '코인이 멀리서도 와요' },
+    speed: { name: '가벼운 발', emoji: '👟', desc: '이동 속도 +15%' },
+    double: { name: '메아리 멍!', emoji: '🔊', desc: '짖으면 한 번 더 울려요' },
+  },
 };

@@ -1,5 +1,6 @@
 // 멍뭉고치 게임 규칙 (순수 함수 — 서버가 최종 판정하고, 브라우저는 화면 표시용으로 사용)
 import {
+  FOREST,
   RUNNER, SPECIAL_PERKS, TRAIN_COURSES, TRAIN_LEVEL,
   STAGES, PERSONALITIES, QUIZ, RULES, TRICKS, SCHOOL_COURSES, BREEDS, BOND_LEVELS,
   LEVEL, EMOTES, TALENTS, ITEMS, RARITY, GACHA, SPECIAL_CAPSULE, GACHA_SERIES, GACHA_SERIES_MONTHS, CONTEST, MINI_STAGES, DAILY_CHALLENGES, TALENT_STEPS, TITLES, TRAINING, TREASURE, BOOST_RULES, SPECIALS, POOP, ZODIAC, BIRTH_FLOWERS, SEASONS, FASHION,
@@ -469,4 +470,28 @@ export function challengeMet(ch, { type, score, stage, stars }) {
   if (ch.stars) return stars >= ch.stars;
   if (ch.stage) return stage >= ch.stage && stars >= 1;
   return false;
+}
+
+// ---------- 🌲 탐험 숲 ----------
+// 층마다 나오는 몬스터 수 (보스 층은 보스 + 졸개 2)
+export function forestFloor(zoneIdx, floor) {
+  if (floor >= FOREST.floors) return { count: 2, boss: true };
+  return { count: 3 + Math.floor(floor * 0.7) + zoneIdx, boss: false };
+}
+// 재능 → 탐험 능력치 (튼튼 = 하트, 똑똑 = 기술 빨리, 다정 = 층마다 회복, 멋짐 = 코인, 호기심 = 숨은 보물)
+export function forestStats(talents = {}) {
+  const st = talentStages(talents);
+  return {
+    hearts: 3 + Math.floor(st.strong / 4), // 1~3단계 3 · 4~7단계 4 · 8~10단계 5
+    cooldown: 1 - 0.03 * (st.smart - 1), // 기술 다시 쓰기 시간 (최대 -27%)
+    regen: st.kind >= 5 ? 1 : 0, // 층을 깰 때마다 반 칸 회복
+    coinBonus: 1 + 0.05 * (st.charm - 1), // 코인 +0~45%
+    treasure: 0.15 + 0.04 * (st.curious - 1), // 층마다 숨은 보물 상자가 나올 확률
+  };
+}
+// 시작할 수 있는 층: 1층, 그리고 깬 체크포인트 다음 층 (5층을 깼으면 6층부터)
+export function forestStarts(best = 0) {
+  const out = [1];
+  for (let f = FOREST.checkpointEvery; f < FOREST.floors && f <= best; f += FOREST.checkpointEvery) out.push(f + 1);
+  return out;
 }

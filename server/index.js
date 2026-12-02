@@ -15,6 +15,7 @@ import { Safety } from './safety.js';
 import { PlazaHub } from './plaza.js';
 import { TownHub } from './town.js';
 import { Shops } from './shops.js';
+import { Forest } from './forest.js';
 import { CoopHub } from './coop/index.js';
 import { Progress } from './progress.js';
 import { Trades } from './trades.js';
@@ -73,6 +74,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   };
   const town = new TownHub(io, { game, friends, safety, onFriend: plaza.onFriend });
   const shops = new Shops(db, { game });
+  const forest = new Forest(db, { game });
   // 여럿이 하는 놀이에서 레벨업·재능이 오르면 그 친구 화면에 바로 알려요
   game.onGrowth = (userId, events) => {
     hub.emitToUser(userId, 'growth', { events });
@@ -367,6 +369,13 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     const r = shops.serveFinish(req.userId, req.body?.serveId, req.body?.results);
     return { ...me(req.userId, { events: r.events }), result: r };
   }));
+  // 🌲 탐험 숲 (새 앱)
+  api.get('/forest', authed, wrap((req) => forest.view(req.userId)));
+  api.post('/forest/start', authed, limiter(30, 10 * 60_000), wrap((req) => forest.start(req.userId, String(req.body?.zone ?? ''), req.body?.from)));
+  api.post('/forest/finish', authed, wrap((req) => {
+    const r = forest.finish(req.userId, req.body?.runId, req.body?.report);
+    return { ...me(req.userId, { events: r.events }), result: r };
+  }));
   api.post('/house/door', authed, wrap((req) => ({ door: game.setDoor(req.userId, String(req.body?.door ?? '')) })));
   api.post('/dog/title', authed, wrap((req) => {
     const id = req.body?.title ?? null;
@@ -598,7 +607,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   app.use('/api', (req, res) => res.status(404).json({ error: '없는 주소예요.' }));
   app.get('/{*splat}', sendIndex);
 
-  return { build: BUILD, app, server, io, db, game, stats, town, shops, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
+  return { build: BUILD, app, server, io, db, game, stats, town, shops, forest, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
 }
 
 // public/, shared/ 파일들의 경로·크기·수정 시각으로 짧은 버전 값을 만들어요

@@ -151,7 +151,7 @@ export class Dog extends Phaser.GameObjects.Container {
   }
 
   /** 프레임 그림 하나로 보여 줘요 (발밑 가운데 기준) */
-  private showFrame(n: string) {
+  showFrame(n: string) {
     const k = `${this.breed}:${n}`;
     this.frame.setTexture(k);
     const f = this.info(n);
