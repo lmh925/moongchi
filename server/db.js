@@ -119,6 +119,9 @@ export function openDb(file) {
     game TEXT NOT NULL, tier INTEGER NOT NULL DEFAULT 0, best INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
     PRIMARY KEY (user_id, game)
   )`);
+  ensure('minigames', 'stage', 'INTEGER NOT NULL DEFAULT 1');
+  ensure('users', 'stage_stars', "TEXT NOT NULL DEFAULT '{}'"); // 놀이마다 단계별 별 { run: [3,1,…], catch: […] }
+  ensure('users', 'challenge_day', 'TEXT'); // 오늘의 도전을 마친 날
   ensure('users', 'level_gifts', "TEXT NOT NULL DEFAULT '[]'"); // 아직 안 고른 레벨업 선물 (레벨 목록)
   ensure('users', 'gacha_since', "TEXT NOT NULL DEFAULT '{}'"); // 천장: 마지막 레어 이상·전설 뒤로 뽑은 횟수
   ensure('dogs', 'level', 'INTEGER NOT NULL DEFAULT 0'); // 보상을 받은 마지막 레벨 (0 = 아직 옮기기 전)

@@ -389,7 +389,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   }));
 
   api.post('/minigame/start', authed, wrap((req) => {
-    const res = game.startMinigame(req.userId, req.body?.type ?? 'catch', { boosters: req.body?.boosters });
+    const res = game.startMinigame(req.userId, req.body?.type ?? 'catch', { boosters: req.body?.boosters, stage: req.body?.stage });
     return { ...res, coinsLeft: game.getUser(req.userId).coins };
   }));
   api.post('/minigame/revive', authed, wrap((req) => game.reviveRun(req.userId, req.body?.gameId)));

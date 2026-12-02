@@ -458,7 +458,7 @@ const tempoFor = (stage) => Math.min(1.5, 1 + (stage - 1) * 0.07);
 // opts: { map, best, bestDist, boosters: ['hp','magnet','dash','fever','revive'],
 //         revive: { max, price(n) → 코인(0이면 공짜), buy(n) → Promise<{ ok, message }> } }
 // 결과: { score, dist(m), newBest, revives }
-export function playRunner(dog, { map = 'meadow', best = 0, bestDist = 0, boosters = [], revive = null } = {}) {
+export function playRunner(dog, { map = 'meadow', best = 0, bestDist = 0, boosters = [], revive = null, speed: stageMul = 1 } = {}) {
   T = THEMES[map] ?? THEMES.meadow;
   const plat = PLAT[map] ?? PLAT.meadow;
   const jelly = jellyCanvas(map);
@@ -652,7 +652,7 @@ export function playRunner(dog, { map = 'meadow', best = 0, bestDist = 0, booste
           sfx.cheer(); setTimeout(() => sfx.star?.(), 300);
           pop(`완주 보너스 +${RUNNER.finishBonus}`);
         }
-        const base = Math.min(230, 95 + (s.stage - 1) * 14 + ((s.dist / 10) % STAGE_M) * 0.02);
+        const base = Math.min(230 * stageMul, (95 + (s.stage - 1) * 14 + ((s.dist / 10) % STAGE_M) * 0.02) * stageMul); // ⭐ 단계가 높을수록 조금 빨라요
         s.speed = base * (s.feverT > 0 ? 1.25 : 1) * (s.dashT > 0 ? 1.6 : 1);
         s.hp -= HP.drain(s.t, s.stage) * dt;
         if (s.hp <= 0) { s.hp = 0; gameOver('헥헥… 체력이 다 떨어졌어요'); }

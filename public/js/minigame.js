@@ -26,13 +26,13 @@ function drawLawn(ctx, t) {
   ctx.fillRect(0, 52, W, 3);
 }
 
-export function playMinigame(dog) {
+export function playMinigame(dog, { speed = 1, stage = 1 } = {}) {
   return new Promise((resolve) => {
     const canvas = el('canvas', { width: W, height: H, class: 'pixel' });
     const scoreEl = el('span', {}, '0개');
     const timeEl = el('span', {}, `${RULES.minigame.seconds}초`);
     const { close } = modal({
-      title: '간식 받아먹기!',
+      title: `간식 받아먹기! ${stage}단계`,
       className: 'game-card',
       body: el('div', {}, el('div', { class: 'game-hud' }, scoreEl, timeEl), canvas, el('p', { class: 'hint' }, '화면을 누르거나 끌어서 강아지를 움직여요. 별은 3개로 쳐 줘요!')),
       buttons: [{ label: '그만하기', kind: 'ghost', onClick: () => { if (!done) { done = true; playBgm('home'); resolve(score); } } }],
@@ -66,8 +66,8 @@ export function playMinigame(dog) {
       spawn -= dt;
       if (spawn <= 0) {
         const star = Math.random() < 0.12;
-        treats.push({ x: 12 + Math.random() * (W - 24), y: -10, vy: 28 + Math.random() * 20 + t * 1.2, icon: star ? 'star' : Math.random() < 0.5 ? 'food' : 'coin', value: star ? 3 : 1 });
-        spawn = Math.max(0.35, 0.9 - t * 0.02);
+        treats.push({ x: 12 + Math.random() * (W - 24), y: -10, vy: (28 + Math.random() * 20 + t * 1.2) * speed, icon: star ? 'star' : Math.random() < 0.5 ? 'food' : 'coin', value: star ? 3 : 1 });
+        spawn = Math.max(0.3, (0.9 - t * 0.02) / speed);
       }
       const dx = player.tx - player.x;
       if (Math.abs(dx) > 1) { player.x += Math.sign(dx) * Math.min(Math.abs(dx), 110 * (dog.effects?.catchSpeed ?? 1) * dt); player.facing = dx > 0 ? 1 : -1; }

@@ -3,13 +3,13 @@ import crypto from 'node:crypto';
 import {
   PERSONALITIES, BREEDS, RULES, SCHOOL_COURSES, REPORT_SUBJECTS, TEACHER_COMMENTS, EARLY_COMMENTS, TRICKS,
   STAGE_GIFT_TRICK, STARTING_TRICKS, ITEMS, RARITY, GACHA, TRAINING, DOG_SLOTS, ROOM_SLOTS, REQUIRED_ROOM_SLOTS, DEFAULT_OWNED, DEFAULT_ROOM, STAGES,
-  SPECIAL_CAPSULE, SPECIALS, RENAME_PRICE, ADOPT, FOOD, TREATS, TREAT_RULES, POOP, SCHOOL_BOOSTS, BOOST_RULES, TALENTS, TALENT_DAILY_CAP, TALENT_PERSONALITY, TALENT_PERSONALITY_BONUS, TALENT_GAINS, TALENT_PERKS, TITLES, RUNNER, SPECIAL_PERKS, TRAIN_COURSES, TRAIN_LEVEL, REFUSALS, CERTS, ASK_RULES, TASTES, RUN_BOOSTERS, RUN_CHESTS, RUN_REVIVE,
+  SPECIAL_CAPSULE, MINI_STAGES, SPECIALS, RENAME_PRICE, ADOPT, FOOD, TREATS, TREAT_RULES, POOP, SCHOOL_BOOSTS, BOOST_RULES, TALENTS, TALENT_DAILY_CAP, TALENT_PERSONALITY, TALENT_PERSONALITY_BONUS, TALENT_GAINS, TALENT_PERKS, TITLES, RUNNER, SPECIAL_PERKS, TRAIN_COURSES, TRAIN_LEVEL, REFUSALS, CERTS, ASK_RULES, TASTES, RUN_BOOSTERS, RUN_CHESTS, RUN_REVIVE,
 } from '../shared/data.js';
 import {
   applyDecay, computeStage, applyAction, learnableTricks, schoolDurationMs, kstDate, growthProgress, mood,
   specialForName, seasonActive, levelInfo, levelFromExp, levelRewards, talentStage, talentStages, talentEffects, unlockedTitles, unlockedEmotes, frameTier, runnerLevel, runnerMaps, runnerEnergy, useRunnerEnergy, expFor, trainLevel, recommendedCourse, examFor,
   zodiacOf, birthFlower, daysUntilBirthday,
-  gachaOdds, rollGacha, machineOdds, levelGiftOptions,
+  gachaOdds, rollGacha, machineOdds, levelGiftOptions, starsFor, unlockedStage, stageSpeed, dailyChallenge, challengeMet,
 } from '../shared/rules.js';
 import { tx } from './db.js';
 import { tasteOf } from './village.js';
@@ -77,6 +77,8 @@ function rowToUser(row) {
     gachaTickets: row.gacha_tickets ?? 0,
     gachaSince: JSON.parse(row.gacha_since ?? '{}'),
     levelGifts: JSON.parse(row.level_gifts ?? '[]'),
+    stageStars: JSON.parse(row.stage_stars ?? '{}'),
+    challengeDay: row.challenge_day ?? null,
     boosts: JSON.parse(row.boosts ?? '{}'),
     boostDay: JSON.parse(row.boost_day ?? '{}'),
     kibble: row.kibble ?? FOOD.kibbleMax,
@@ -980,7 +982,7 @@ export class Game {
   }
 
   // ---------- 미니게임 (간식 받아먹기) ----------
-  startMinigame(userId, type = 'catch', { boosters = [] } = {}) {
+  startMinigame(userId, type = 'catch', { boosters = [], stage = 1 } = {}) {
     if (!RULES.minigame.types[type]) throw new GameError('그런 놀이는 없어요.');
     const user = this.getUser(userId);
     const today = kstDate(this.now());
@@ -1001,14 +1003,17 @@ export class Game {
     const cost = picked.reduce((a, b) => a + RUN_BOOSTERS[b].price, 0);
     if (cost > user.coins) throw new GameError('뼈다귀 코인이 부족해요.');
     if (cost) this.addCoins(userId, -cost);
+    // ⭐ 단계: 앞 단계에서 별 1개 이상이면 다음 단계가 열려요
+    stage = Math.max(1, Math.floor(Number(stage) || 1));
+    if (MINI_STAGES.games[type] && stage > unlockedStage(user.stageStars[type])) throw new GameError('아직 열리지 않은 단계예요.');
     const id = crypto.randomBytes(12).toString('hex');
-    this.db.prepare('INSERT INTO minigames (id, user_id, started_at, type, boosters) VALUES (?, ?, ?, ?, ?)').run(id, userId, this.now(), type, JSON.stringify(picked));
+    this.db.prepare('INSERT INTO minigames (id, user_id, started_at, type, boosters, stage) VALUES (?, ?, ?, ?, ?, ?)').run(id, userId, this.now(), type, JSON.stringify(picked), stage);
     this.db.prepare('UPDATE users SET minigame_date = ?, minigame_plays = ? WHERE id = ?').run(today, plays + 1, userId);
     if (runEnergy) {
       const r = { ...user.runner, energy: runEnergy };
       this.db.prepare('UPDATE users SET runner = ? WHERE id = ?').run(JSON.stringify(r), userId);
     }
-    return { gameId: id, playsLeft: RULES.minigame.dailyPlays - plays - 1, boosters: picked, cost, runEnergy: runEnergy ? runnerEnergy({ energy: runEnergy }, this.now()) : null };
+    return { gameId: id, stage, speed: stageSpeed(stage), playsLeft: RULES.minigame.dailyPlays - plays - 1, boosters: picked, cost, runEnergy: runEnergy ? runnerEnergy({ energy: runEnergy }, this.now()) : null };
   }
 
   // 🪽 이어 달리기: 천사 날개가 있으면 첫 번째는 공짜, 아니면 코인 (한 판에 두 번까지)
@@ -1081,8 +1086,30 @@ export class Game {
         events.push(...this.addRunnerXp(userId, safeScore, run.dist));
       }
       events.push(...this.track(userId, game.type === 'run' ? 'run' : 'catch'));
-      return { coins, exp, events, type: game.type, safeScore, dist: run?.dist ?? 0, chests: run?.chests ?? [] };
+      const star = this.awardStars(userId, game.type, game.stage ?? 1, safeScore);
+      return { coins, exp, events, type: game.type, safeScore, dist: run?.dist ?? 0, chests: run?.chests ?? [], ...star };
     });
+  }
+
+  // ⭐ 별: 처음 딴 별만 선물, 5·10단계 별 3개는 뽑기권. 📅 오늘의 도전도 여기서 확인해요
+  awardStars(userId, type, stage, score) {
+    if (!MINI_STAGES.games[type]) return {};
+    const user = this.getUser(userId);
+    const all = user.stageStars;
+    const list = [...(all[type] ?? [])];
+    const stars = starsFor(type, stage, score);
+    const before = list[stage - 1] ?? 0;
+    const newStars = Math.max(0, stars - before);
+    list[stage - 1] = Math.max(before, stars);
+    for (let i = 0; i < list.length; i++) list[i] ??= 0;
+    all[type] = list;
+    const reward = { coins: newStars * MINI_STAGES.coinsPerStar, tickets: stars === 3 && before < 3 && MINI_STAGES.ticketStages.includes(stage) ? 1 : 0 };
+    const ch = dailyChallenge(this.now());
+    const challenge = user.challengeDay !== ch.id && challengeMet(ch, { type, score, stage, stars }) ? { ...ch, tickets: 1 } : null;
+    const tickets = reward.tickets + (challenge ? 1 : 0);
+    this.db.prepare('UPDATE users SET stage_stars = ?, coins = coins + ?, gacha_tickets = gacha_tickets + ?, challenge_day = COALESCE(?, challenge_day) WHERE id = ?')
+      .run(JSON.stringify(all), reward.coins, tickets, challenge ? ch.id : null, userId);
+    return { stage, stars, newStars, starReward: reward, challenge, unlocked: unlockedStage(list) };
   }
 
   // 멍뭉런 레벨: 한 판마다 + 모은 간식만큼 런 경험치. 레벨이 오르거나 최고 기록을 넘으면 새 맵이 열려요

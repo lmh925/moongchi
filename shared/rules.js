@@ -2,7 +2,7 @@
 import {
   RUNNER, SPECIAL_PERKS, TRAIN_COURSES, TRAIN_LEVEL,
   STAGES, PERSONALITIES, QUIZ, RULES, TRICKS, SCHOOL_COURSES, BREEDS, BOND_LEVELS,
-  LEVEL, EMOTES, TALENTS, ITEMS, RARITY, GACHA, SPECIAL_CAPSULE, GACHA_SERIES, GACHA_SERIES_MONTHS, CONTEST, TALENT_STEPS, TITLES, TRAINING, TREASURE, BOOST_RULES, SPECIALS, POOP, ZODIAC, BIRTH_FLOWERS, SEASONS, FASHION,
+  LEVEL, EMOTES, TALENTS, ITEMS, RARITY, GACHA, SPECIAL_CAPSULE, GACHA_SERIES, GACHA_SERIES_MONTHS, CONTEST, MINI_STAGES, DAILY_CHALLENGES, TALENT_STEPS, TITLES, TRAINING, TREASURE, BOOST_RULES, SPECIALS, POOP, ZODIAC, BIRTH_FLOWERS, SEASONS, FASHION,
 } from './data.js';
 
 export const MINUTE = 60_000;
@@ -440,4 +440,33 @@ export function levelGiftOptions(level) {
     { key: 'ticket', emoji: g.ticket.emoji, name: g.ticket.name, n: g.ticket.n },
     { key: 'hearts', emoji: g.hearts.emoji, name: g.hearts.name, n: g.hearts.n },
   ];
+}
+
+// ⭐ 놀이 단계: 별 기준 점수, 받은 별 수, 열린 단계
+export function stageTargets(type, stage) {
+  const g = MINI_STAGES.games[type];
+  return g ? g.stars.map(([a, b]) => a + b * stage) : [];
+}
+export function starsFor(type, stage, score) {
+  return stageTargets(type, stage).filter((t) => score >= t).length;
+}
+export function unlockedStage(stars = []) {
+  let n = 1;
+  for (let i = 0; i < MINI_STAGES.count - 1; i++) if ((stars[i] ?? 0) >= 1) n = i + 2; else break;
+  return n;
+}
+export const stageSpeed = (stage) => 1 + MINI_STAGES.speedPerStage * (Math.max(1, stage) - 1);
+
+// 📅 오늘의 도전 (한국 날짜로 정해져요)
+export function dailyChallenge(now = Date.now()) {
+  const day = Math.floor((now + 9 * HOUR) / DAY);
+  const i = ((day % DAILY_CHALLENGES.length) + DAILY_CHALLENGES.length) % DAILY_CHALLENGES.length;
+  return { id: `${kstDate(now)}`, index: i, ...DAILY_CHALLENGES[i] };
+}
+export function challengeMet(ch, { type, score, stage, stars }) {
+  if (ch.type !== type) return false;
+  if (ch.score) return score >= ch.score;
+  if (ch.stars) return stars >= ch.stars;
+  if (ch.stage) return stage >= ch.stage && stars >= 1;
+  return false;
 }

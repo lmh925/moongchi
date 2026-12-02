@@ -1,9 +1,9 @@
 // 멍뭉고치 메인 앱
 import {
   BREEDS, PERSONALITIES, QUIZ, STAGES, TRICKS, ITEMS, DOG_SLOTS, ROOM_SLOTS, SCHOOL_COURSES,
-  STICKERS, PHRASES, EMOTES, FASHION, SHOW_WARDROBE, SEASONS, RUNNER, CERTS, TASTES, CAFE_GUESTS, RUN_BOOSTERS, RUN_REVIVE, BIRTHDAY, ASK_RULES, JOURNAL, FOOD, TREATS, POOP, BABY, SCHOOL_BOOSTS, BOOST_RULES, SPECIALS, SPECIAL_TRICKS, RENAME_PRICE, REPORT_SUBJECTS, RULES, BOND_LEVELS, RARITY, GACHA, CONTEST, TRAINING, PLAZA, PLAZA_SPOTS, COOP_GAMES, TAG, TREASURE, SOCCER,
+  STICKERS, PHRASES, EMOTES, FASHION, SHOW_WARDROBE, SEASONS, RUNNER, CERTS, TASTES, CAFE_GUESTS, RUN_BOOSTERS, RUN_REVIVE, BIRTHDAY, ASK_RULES, JOURNAL, FOOD, TREATS, POOP, BABY, SCHOOL_BOOSTS, BOOST_RULES, SPECIALS, SPECIAL_TRICKS, RENAME_PRICE, REPORT_SUBJECTS, RULES, BOND_LEVELS, RARITY, GACHA, CONTEST, MINI_STAGES, TRAINING, PLAZA, PLAZA_SPOTS, COOP_GAMES, TAG, TREASURE, SOCCER,
 } from '../shared/data.js';
-import { applyDecay, quizResult, breedOf, runnerLevel, runnerMaps, runnerEnergy, kstDate, daysUntilBirthday, seasonActive, gachaOdds, machineOdds, levelGiftOptions } from '../shared/rules.js';
+import { applyDecay, quizResult, breedOf, runnerLevel, runnerMaps, runnerEnergy, kstDate, daysUntilBirthday, seasonActive, gachaOdds, machineOdds, levelGiftOptions, stageTargets, unlockedStage, dailyChallenge } from '../shared/rules.js';
 import { api, post, getToken, setToken } from './api.js';
 import { $, el, toast, modal, closeAllModals, pinPad, fmtDuration } from './ui.js';
 import { dogSprite, dogPortrait, iconURL, accessoryURL, DOG_W, DOG_H } from './sprites.js';
@@ -3034,13 +3034,15 @@ function playPanel() {
   }, el('span', { class: 'gt-icon', 'aria-hidden': 'true' }, icon), el('b', {}, title), el('small', {}, status));
   const soloWhy = away ?? (left <= 0 ? '오늘은 혼자 놀기를 다 했어요. 내일 또 놀아요!' : null);
   return el('div', { class: 'play-panel' },
+    (() => { const ch = dailyChallenge(serverNow()); const done = user.challengeDay === ch.id;
+      return el('div', { class: `challenge ${done ? 'done' : ''}` }, el('b', {}, done ? '✅ 오늘의 도전 성공!' : '📅 오늘의 도전'), el('span', {}, ch.text), el('small', {}, done ? '내일 또 만나요' : '🎟️ 뽑기권 1장')); })(),
     el('div', { class: 'play-head' },
       el('span', {}, dog.school ? '🏫 학교에 가 있어요' : `혼자 놀기 오늘 ${left}번 남음 · 판마다 코인 최대 ${RULES.minigame.maxCoins}`),
       el('button', { class: 'btn small', onclick: openAlbum }, '📷 앨범')),
     el('div', { class: 'game-tiles' },
-      tile('🏃', '멍뭉 런', energy.n > 0 ? `⚡${energy.n}/${energy.max} · 런 Lv ${info.level}` : `💤 ${restMin}분 쉬는 중`, openRunnerReady,
+      tile('🏃', '멍뭉 런', energy.n > 0 ? `⚡${energy.n}/${energy.max} · ⭐ ${starTotal('run')}/30` : `💤 ${restMin}분 쉬는 중`, openRunnerReady,
         { why: soloWhy ?? (energy.n <= 0 ? `${dog.name}(이)가 지쳐서 쉬는 중이에요. ${restMin}분 뒤에 1판 더 달릴 수 있어요 💤` : null), hot: true }),
-      tile('🍖', '간식 받기', `최고 기록 도전!`, () => startGame('catch'), { why: soloWhy }),
+      tile('🍖', '간식 받기', `⭐ ${starTotal('catch')}/30`, openCatchStages, { why: soloWhy }),
       tile('📸', '네컷 사진', `${partner().dog.name}(이)랑 찰칵`, startPhotobooth, { why: away }),
       tile('🪢', '합동 줄넘기', `${partner().dog.name}(이)랑 깡총`, startJumpRope, { why: away }),
       tile('🌳', '멍뭉 놀이터', '친구들이 다 같이!', () => enterPlaza(), { why: away, cls: 'plaza' }),
@@ -3072,6 +3074,7 @@ function openRunnerReady() {
   try { map = localStorage.getItem('mm.runMap') || 'meadow'; } catch { /* 괜찮아요 */ }
   if (!info.maps.includes(map)) map = 'meadow';
   const picked = new Set();
+  let stage = unlockedStage(state.me.user.stageStars?.run);
   const body = el('div', { class: 'run-ready' });
   const render = () => {
     const coins = state.me.user.coins;
@@ -3091,6 +3094,7 @@ function openRunnerReady() {
             onclick: () => { map = id; try { localStorage.setItem('mm.runMap', id); } catch { /* 괜찮아요 */ } sfx.tap(); render(); },
           }, el('img', { class: 'pixel', src: runnerMapPreview(id), alt: '' }), el('b', {}, open ? m.name : `🔒 ${m.name}`), el('small', {}, open ? m.desc : mapNeed(m)));
         }))) : null,
+      stagePicker('run', stage, (n) => { stage = n; sfx.tap(); render(); }),
       el('div', { class: 'section-title' }, `출발 아이템 (코인 ${coins})`),
       el('div', { class: 'booster-grid' }, Object.entries(RUN_BOOSTERS).map(([id, bo]) => el('button', {
         type: 'button', class: `booster ${picked.has(id) ? 'on' : ''}`,
@@ -3102,7 +3106,7 @@ function openRunnerReady() {
       }, el('span', { class: 'big' }, bo.emoji), el('b', {}, bo.name), el('small', {}, bo.desc),
       el('span', { class: 'price' }, el('img', { class: 'pixel', src: iconURL('coin', 2), alt: '코인' }), bo.price)))),
       el('p', { class: 'hint' }, '🕳️ 구멍에 빠지면 끝! 점프로 넘어요. 🐦 새는 슬라이드로 피해요. 간식을 모으면 🔥 피버 타임! 멀리 갈수록 빨라지고, 500m마다 🎁 보물 상자를 받아요. 넘어지면 🪽 이어 달리기도 할 수 있어요.'),
-      el('button', { class: 'btn primary run-go', onclick: () => { closeReady(); startGame('run', { map, boosters: [...picked] }); } },
+      el('button', { class: 'btn primary run-go', onclick: () => { closeReady(); startGame('run', { map, boosters: [...picked], stage }); } },
         cost ? `출발! (코인 ${cost})` : '출발!')].filter(Boolean));
   };
   render();
@@ -3144,20 +3148,60 @@ function showRunMap(ev) {
   });
 }
 
-async function startGame(type, { map = 'meadow', boosters = [] } = {}) {
+// ⭐ 놀이 단계·별
+const starTotal = (type) => (state.me.user.stageStars?.[type] ?? []).reduce((a, n) => a + (n ?? 0), 0);
+function stagePicker(type, cur, onPick) {
+  const stars = state.me.user.stageStars?.[type] ?? [];
+  const open = unlockedStage(stars);
+  return el('div', {},
+    el('div', { class: 'section-title' }, `단계 고르기 · ⭐ ${starTotal(type)}/30`),
+    el('div', { class: 'stage-grid' }, Array.from({ length: MINI_STAGES.count }, (_, i) => {
+      const n = i + 1; const got = stars[i] ?? 0; const locked = n > open;
+      return el('button', { type: 'button', class: `stage-btn ${cur === n ? 'on' : ''} ${locked ? 'locked' : ''}`, disabled: locked, onclick: () => onPick(n) },
+        el('b', {}, locked ? '🔒' : `${n}`), el('small', {}, '★'.repeat(got) + '☆'.repeat(3 - got)));
+    })),
+    el('p', { class: 'hint' }, `${cur}단계 별 기준: ${stageTargets(type, cur).map((t, i) => `${'★'.repeat(i + 1)} ${t}개`).join(' · ')} · 별은 처음 딸 때만 코인 ${MINI_STAGES.coinsPerStar}개씩`));
+}
+
+function openCatchStages() {
+  let stage = unlockedStage(state.me.user.stageStars?.catch);
+  const body = el('div', {});
+  const render = () => body.replaceChildren(stagePicker('catch', stage, (n) => { stage = n; sfx.tap(); render(); }));
+  render();
+  modal({ title: '🍖 간식 받기', body, buttons: [{ label: '다음에', kind: 'secondary' }, { label: '시작!', onClick: () => { startGame('catch', { stage }); } }] });
+}
+
+async function showStarResult(type, r) {
+  if (!r?.stage) return;
+  const reward = [r.starReward?.coins ? `코인 +${r.starReward.coins}` : null, r.starReward?.tickets ? `뽑기권 +${r.starReward.tickets}` : null].filter(Boolean).join(' · ');
+  if (r.newStars || r.challenge) {
+    sfx.star();
+    await waitModal({
+      title: `${r.stage}단계 ${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}`, className: 'celebrate',
+      body: el('div', { class: 'center' },
+        el('div', { class: 'stars-big' }, '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars)),
+        r.newStars ? el('p', {}, `새 별 ${r.newStars}개! ${reward}`) : null,
+        r.challenge ? el('p', { class: 'challenge-done' }, `📅 오늘의 도전 성공! "${r.challenge.text}" 🎟️ 뽑기권 +1`) : null,
+        r.stars >= 1 && r.stage < MINI_STAGES.count && r.unlocked > r.stage ? el('p', { class: 'hint' }, `${r.stage + 1}단계가 열렸어요!`) : null),
+      buttons: [{ label: '좋아요!' }],
+    });
+  } else toast(`${r.stage}단계 ${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}${r.stars < 3 ? ` · 다음 별까지 ${stageTargets(type, r.stage)[r.stars] - (r.safeScore ?? 0)}개` : ''}`);
+}
+
+async function startGame(type, { map = 'meadow', boosters = [], stage = 1 } = {}) {
   // 멍뭉 런은 가로 전체 화면으로 (버튼을 누른 바로 그 순간에 요청해야 브라우저가 허락해요)
   if (type === 'run') enterLandscape();
   try {
     unlock();
     const prevBest = runnerInfo();
-    const start = await post('/minigame/start', { type, boosters });
+    const start = await post('/minigame/start', { type, boosters, stage });
     if (start.cost) { state.me.user.coins = start.coinsLeft; $('#top-coins').textContent = start.coinsLeft; }
     if (start.runEnergy && state.me.user.runner) state.me.user.runner.energy = { date: kstDate(Date.now()), n: start.runEnergy.n, at: start.runEnergy.at };
     let score; let run = null;
     if (type === 'run') {
       const wing = (start.boosters ?? []).includes('revive');
       run = await playRunner(state.me.dog, {
-        map, best: prevBest.best, bestDist: prevBest.bestDist, boosters: start.boosters ?? [],
+        map, best: prevBest.best, bestDist: prevBest.bestDist, boosters: start.boosters ?? [], speed: start.speed ?? 1,
         revive: {
           max: RUN_REVIVE.max,
           price: (n) => (n === 0 && (wing || state.me.dog.effects?.runnerFreeRevive) ? 0 : RUN_REVIVE.prices[n]),
@@ -3171,7 +3215,7 @@ async function startGame(type, { map = 'meadow', boosters = [] } = {}) {
         },
       });
       score = run.score;
-    } else score = await playMinigame(state.me.dog);
+    } else score = await playMinigame(state.me.dog, { speed: start.speed ?? 1, stage });
     const res = await post('/minigame/finish', { gameId: start.gameId, score, dist: run?.dist ?? 0 });
     applyMe(res);
     if (run) await showRunResult(res.result, run, prevBest);
@@ -3179,6 +3223,7 @@ async function startGame(type, { map = 'meadow', boosters = [] } = {}) {
       if (res.result.coins) sfx.coin();
       toast(`간식 ${score}개! 뼈다귀 코인 +${res.result.coins}${res.result.exp ? ` · 경험치 +${res.result.exp}` : ''}`, 'good');
     }
+    await showStarResult(type, res.result);
     await lbToast(res.result.lb);
     renderPanel();
     await handleEvents(res.events);

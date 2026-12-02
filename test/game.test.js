@@ -316,3 +316,34 @@ test('이달의 시리즈 기계: 그 시리즈 아이템만, 천장은 따로, 
   const b = game.gacha(userId, { machine: 'basic' });
   assert.ok(ITEMS[b.itemId] && !s.items.includes(b.itemId));
 });
+
+test('놀이 단계·별: 앞 단계 별 1개로 다음 단계, 처음 별에만 선물, 오늘의 도전은 하루 한 번', async () => {
+  const { MINI_STAGES } = await import('../shared/data.js');
+  const { stageTargets, dailyChallenge } = await import('../shared/rules.js');
+  const { auth, game, db } = setup();
+  const { userId } = auth.signup('별따기', '1111');
+  game.createDog(userId, { name: '콩', breed: 'bichon', personality: 'sweet' });
+  assert.throws(() => game.startMinigame(userId, 'catch', { stage: 2 }), /열리지 않은/);
+  const t1 = stageTargets('catch', 1);
+  const coins0 = game.getUser(userId).coins;
+  let r = game.awardStars(userId, 'catch', 1, t1[1]); // 별 2개
+  assert.deepEqual([r.stars, r.newStars, r.unlocked], [2, 2, 2]);
+  assert.equal(game.getUser(userId).coins, coins0 + 2 * MINI_STAGES.coinsPerStar);
+  r = game.awardStars(userId, 'catch', 1, t1[1]); // 같은 별 다시 → 선물 없음
+  assert.equal(r.newStars, 0);
+  assert.equal(game.getUser(userId).coins, coins0 + 2 * MINI_STAGES.coinsPerStar);
+  const s = game.startMinigame(userId, 'catch', { stage: 2 });
+  assert.equal(s.stage, 2);
+  assert.ok(s.speed > 1);
+  // 오늘의 도전: 조건을 채우면 뽑기권 1장, 같은 날 두 번은 안 돼요
+  const ch = dailyChallenge(game.now());
+  const tickets0 = game.getUser(userId).gachaTickets;
+  const big = { run: 999, catch: 999 }[ch.type];
+  const stage = ch.stage ?? 1;
+  db.prepare('UPDATE users SET stage_stars = ? WHERE id = ?').run(JSON.stringify({ run: [3, 3, 3, 3], catch: [3, 3, 3, 3] }), userId);
+  r = game.awardStars(userId, ch.type, stage, big);
+  assert.ok(r.challenge, '도전 성공');
+  assert.equal(game.getUser(userId).gachaTickets, tickets0 + 1 + (r.starReward.tickets ?? 0));
+  r = game.awardStars(userId, ch.type, stage, big);
+  assert.equal(r.challenge, null, '하루 한 번');
+});

@@ -1207,6 +1207,30 @@ export const CONTEST = {
   contests: { run: '어질리티 대회', catch: '간식 받기 대회', rope: '줄넘기 대회' },
 };
 
+// ---------- ⭐ 놀이 단계와 별 ----------
+// 단계가 오를수록 조금 빨라져요. 별은 처음 딸 때만 선물 (같은 판을 끝없이 돌릴 이유가 없게)
+export const MINI_STAGES = {
+  count: 10,
+  games: {
+    run: { name: '멍뭉런', stars: [[30, 10], [60, 15], [100, 20]] }, // 별 n개 = a + b × 단계 (모은 간식)
+    catch: { name: '간식 받기', stars: [[8, 2], [16, 3], [24, 4]] },
+  },
+  speedPerStage: 0.06, // 단계마다 빨라지는 비율
+  coinsPerStar: 8,
+  ticketStages: [5, 10], // 이 단계에서 별 3개를 처음 모으면 뽑기권
+};
+
+// ---------- 📅 오늘의 도전 (하루 하나, 뽑기권 1장) ----------
+export const DAILY_CHALLENGES = [
+  { type: 'run', score: 50, text: '멍뭉런에서 간식 50개 모으기' },
+  { type: 'catch', score: 20, text: '간식 받기에서 20개 받기' },
+  { type: 'run', stars: 3, text: '멍뭉런 아무 단계에서 별 3개' },
+  { type: 'catch', stars: 3, text: '간식 받기 아무 단계에서 별 3개' },
+  { type: 'run', score: 90, text: '멍뭉런에서 간식 90개 모으기' },
+  { type: 'catch', score: 30, text: '간식 받기에서 30개 받기' },
+  { type: 'run', stage: 3, text: '멍뭉런 3단계 이상에서 별 1개' },
+];
+
 // ---------- 멍뭉런 레벨 · 맵 ----------
 // 많이 하거나(런 레벨) 잘하면(최고 기록) 새 맵이 열려요. 맵은 모습만 다르고 점수 규칙은 같아요.
 export const RUNNER = {
