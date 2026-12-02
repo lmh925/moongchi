@@ -203,9 +203,10 @@ export class DefenseScene extends Phaser.Scene {
       this.layer.add(this.txt(Phaser.Math.Clamp(ex, this.ox + T / 2, this.ox + C * T - T / 2), Phaser.Math.Clamp(ey, this.oy + T / 2, this.oy + R * T), '🕳️', T * 0.7).setDepth(1));
     }
     const e = this.paths[0].pts.at(-1)!;
-    this.layer.add(this.txt(e.x, e.y - T * 0.5, '🏠', T * 1.1).setDepth(e.y));
-    this.layer.add(this.txt(e.x + T * 0.5, e.y - T * 0.2, '🍖', T * 0.45).setDepth(e.y + 1));
-    this.layer.add(g);
+    const hy = Math.min(e.y, this.oy + DEFENSE.rows * T) - T * 0.55; // 창고는 맵 안쪽 끝에
+    this.layer.add(this.txt(e.x, hy, '🏠', T * 1.1).setDepth(hy + T));
+    this.layer.add(this.txt(e.x + T * 0.5, hy + T * 0.3, '🍖', T * 0.45).setDepth(hy + T + 1));
+    this.layer.addAt(g, 0); // 땅은 맨 아래 (꾸밈·자리·창고가 그 위에)
   }
 
   posAt(p: Path, d: number) {
