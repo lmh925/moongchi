@@ -25,6 +25,7 @@ import { Extras } from './extras.js';
 import { Memories } from './memories.js';
 import { Journal } from './journal.js';
 import { startBackups } from './backup.js';
+import { Stats } from './stats.js';
 import QRCode from 'qrcode';
 import { checkDogName } from './filter.js';
 import { RULES, TRAINING, DOG_SLOTS } from '../shared/data.js';
@@ -65,7 +66,14 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     hub.emitToUser(userId, 'growth', { events });
     if (events.some((e) => e.type === 'grew' || e.type === 'levelUp')) { hub.dogChanged(userId); plaza.dogChanged(userId); }
   };
-  io.on('connection', (socket) => { plaza.bind(socket); coop.bind(socket); });
+  const stats = new Stats(db, { now: now ?? (() => Date.now()) });
+  server.on('close', () => { try { stats.stop(); } catch { /* DB가 먼저 닫혔으면 그만 */ } });
+  io.on('connection', (socket) => {
+    plaza.bind(socket); coop.bind(socket);
+    // 📊 놀이 통계: 어떤 신호를 몇 번 썼는지만 세요 (내용은 남기지 않아요)
+    socket.onAny((event, payload) => { try { stats.hit(socket.data.userId, event, payload); } catch { /* 통계는 놀이를 막지 않아요 */ } });
+    socket.on('disconnect', () => { try { stats.disconnect(socket.data.userId); } catch { /* 괜찮아요 */ } });
+  });
 
   app.disable('x-powered-by');
   if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
@@ -136,6 +144,19 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   };
 
   const api = express.Router();
+  // 📊 놀이 통계: 성공한 요청마다 "어떤 기능"인지만 세요. 자주 오는 조회·관리자 요청은 빼요
+  const STATS_SKIP = new Set(['/me', '/config', '/version', '/qr/:code', '/stats/play']);
+  api.use((req, res, next) => {
+    res.on('finish', () => {
+      try {
+        const route = req.route?.path;
+        if (!route || !req.userId || res.statusCode >= 400 || STATS_SKIP.has(route) || route.startsWith('/admin')) return;
+        stats.hit(req.userId, `${req.method} ${route}`, req.body);
+      } catch { /* 통계는 놀이를 막지 않아요 */ }
+    });
+    next();
+  });
+  api.post('/stats/play', authed, limiter(120, 10 * 60_000), wrap((req) => ({ ok: stats.clientPlay(req.userId, String(req.body?.game ?? ''), req.body?.ms) })));
 
   api.get('/config', wrap(() => ({ speed })));
   api.get('/version', (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ build: BUILD }); });
@@ -150,6 +171,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     const friendIds = friends.friendIds(req.userId);
     hub.disconnectUser(req.userId);
     auth.deleteAccount(req.userId, req.body?.pin);
+    stats.forget(req.userId);
     for (const id of friendIds) hub.emitToUser(id, 'friends:changed', {});
   }));
 
@@ -443,6 +465,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
       total: { users: count('SELECT COUNT(*) AS n FROM users'), dogs: count('SELECT COUNT(*) AS n FROM dogs') },
     };
   }));
+  api.get('/admin/play-stats', limiter(120, 10 * 60_000), adminOnly, wrap((req) => stats.report(Math.min(60, Math.max(1, Number(req.query.days) || 7)))));
   api.get('/admin/reports', limiter(60, 10 * 60_000), adminOnly, wrap((req) => ({ targets: safety.adminReports({ includeResolved: req.query.all === '1' }) })));
   api.post('/admin/ban', limiter(60, 10 * 60_000), adminOnly, wrap((req) => {
     const userId = Number(req.body?.userId);
@@ -527,7 +550,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   app.use('/api', (req, res) => res.status(404).json({ error: '없는 주소예요.' }));
   app.get('/{*splat}', sendIndex);
 
-  return { build: BUILD, app, server, io, db, game, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
+  return { build: BUILD, app, server, io, db, game, stats, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
 }
 
 // public/, shared/ 파일들의 경로·크기·수정 시각으로 짧은 버전 값을 만들어요

@@ -1688,10 +1688,12 @@ async function startPhotobooth() {
   unlock();
   const cast = await pickBoothCast();
   if (!cast) return;
+  const t0 = Date.now();
   let again = 'again';
   while (again === 'again') {
     again = await playPhotobooth(cast, { charm: state.me.dog.talentStages?.charm ?? 1 });
   }
+  post('/stats/play', { game: 'photobooth', ms: Date.now() - t0 }).catch(() => {}); // 📊 놀이 통계 (시간만)
   if (state.tab === 'play') renderPanel();
 }
 

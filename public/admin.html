@@ -54,6 +54,8 @@
   </div>
   <main>
     <section id="stats"></section>
+    <div class="row"><h2 class="sec grow">놀이 통계</h2><select id="days"><option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="14">최근 14일</option><option value="30">최근 30일</option></select></div>
+    <section id="play"></section>
     <h2 class="sec">신고 확인</h2>
     <div id="list"></div>
   </main>
@@ -101,9 +103,55 @@ async function loadStats() {
 }
 setInterval(loadStats, 10_000);
 
+// 📊 놀이 통계: 기능마다 몇 명이 몇 번 썼는지, 놀이는 평균 몇 분 했는지
+const LABEL = {
+  'POST /dog/action:feed': '밥주기', 'POST /dog/action:brush': '빗질', 'POST /dog/action:pet': '쓰다듬기', 'POST /dog/action:trick': '개인기',
+  'POST /dog/clean': '똥 치우기', 'POST /dog/treat': '간식 주기', 'POST /shop/treat': '간식 사기',
+  'POST /minigame/start:run': '멍뭉런', 'POST /minigame/start:catch': '간식 받기', 'POST /minigame/revive': '멍뭉런 이어 달리기',
+  'POST /rope/start': '합동 줄넘기(혼자)', 'client:photobooth': '네컷 사진', 'POST /training/start': '훈련 수업', 'POST /school': '학교 보내기',
+  'POST /school/boost': '학교 시간 아이템 쓰기', 'POST /gacha': '캡슐 뽑기', 'POST /shop/buy': '가게에서 사기', 'POST /equip': '옷·방 꾸미기',
+  'POST /cafe/open': '카페 영업 시작', 'POST /cafe/collect': '카페 정산', 'POST /spa/bathe': '온천', 'POST /camp/dream': '캠핑(꿈)', 'POST /yard/dig': '마당 파기',
+  'POST /place/open': '장소 열기', 'POST /ask/gift': '소원 선물 고르기', 'POST /journal': '일기 쓰기', 'GET /journal/feed': '친구 일기 보기',
+  'GET /leaderboard': '랭킹 보기', 'POST /trades': '거래 신청', 'POST /baby/wish': '아기 소원', 'POST /friends/request': '친구 신청',
+  'plaza:join': '놀이터 들어가기', 'plaza:emote': '놀이터 몸짓', 'plaza:sticker': '놀이터 스티커', 'plaza:phrase': '놀이터 말',
+  'tag:join': '술래잡기', 'soccer:join': '축구', 'show:join': '패션쇼', 'treasure:dig': '보물 파기', 'party:start': '간식 파티',
+  'room:join': '친구 집 가기', 'room:pet': '친구 강아지 쓰다듬기', 'room:play': '친구 강아지와 놀기', 'room:chat': '방 채팅', 'invite': '초대하기',
+  'minigame:run': '멍뭉런', 'minigame:catch': '간식 받기', training: '훈련 수업', rope: '합동 줄넘기', plaza: '놀이터에 있던 시간', photobooth: '네컷 사진',
+};
+const label = (k) => LABEL[k] ?? (k.startsWith('coop:queue:') ? `협동: ${k.slice(11)}` : k.startsWith('POST /training/start:') ? `훈련: ${k.slice(21)}` : k.startsWith('POST /place/open:') ? `장소 열기: ${k.slice(17)}` : k);
+async function loadPlay() {
+  if (!code) return;
+  try {
+    const r = await call(`/play-stats?days=${$('#days').value}`);
+    const bar = (n, max) => `<span style="display:inline-block;height:8px;border-radius:4px;background:#ffb3c4;width:${Math.max(2, Math.round((n / Math.max(1, max)) * 120))}px"></span>`;
+    const maxU = Math.max(1, ...r.features.map((f) => f.users));
+    const pct = (v, base) => (v === null ? '-' : `${v}% <span class="muted">(${base}명 중)</span>`);
+    $('#play').innerHTML = `
+      <div class="card">
+        <div class="nums">
+          <div class="num"><b>${r.activeUsers}</b>이 기간 들어온 친구</div>
+          <div class="num"><b>${r.dau.length ? Math.round(r.dau.reduce((a, d) => a + d.n, 0) / r.dau.length) : 0}</b>하루 평균</div>
+          <div class="num"><b>${pct(r.retention.d1, r.retention.d1Base)}</b>다음 날 다시 옴</div>
+          <div class="num"><b>${pct(r.retention.d7, r.retention.d7Base)}</b>7일째 다시 옴</div>
+        </div>
+        <p class="muted">${esc(r.from)} ~ ${esc(r.to)} · 다시 옴은 최근 30일 가입한 친구 기준 · 기록은 통계를 넣은 날부터 쌓여요</p>
+      </div>
+      <div class="card"><b>놀이 시간 (시작부터 끝까지)</b>
+        <table><tr><th>놀이</th><th>판 수</th><th>친구 수</th><th>평균</th></tr>
+        ${r.times.map((t) => `<tr><td>${esc(label(t.game))}</td><td>${t.plays}</td><td>${t.users}</td><td>${Math.floor(t.avgSec / 60)}분 ${t.avgSec % 60}초</td></tr>`).join('') || '<tr><td colspan="4" class="muted">아직 기록이 없어요.</td></tr>'}</table>
+      </div>
+      <div class="card"><b>기능별 사용 (많이 쓴 친구 수 순서)</b>
+        <table><tr><th>기능</th><th>친구 수</th><th>횟수</th><th>1명당</th></tr>
+        ${r.features.map((f) => `<tr><td>${esc(label(f.key))}</td><td>${bar(f.users, maxU)} ${f.users}</td><td>${f.uses}</td><td>${f.users ? (f.uses / f.users).toFixed(1) : '-'}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">아직 기록이 없어요.</td></tr>'}</table>
+      </div>`;
+  } catch { /* 로그인 오류는 신고 목록 쪽에서 알려 줘요 */ }
+}
+$('#days').addEventListener('change', loadPlay);
+
 async function load() {
   if (!code) return showLogin();
   loadStats();
+  loadPlay();
   try {
     const { targets } = await call(`/reports${$('#all').checked ? '?all=1' : ''}`);
     $('#login').hidden = true;
