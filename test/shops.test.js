@@ -54,28 +54,49 @@ test('카페 업그레이드: 코인으로 테이블을 늘리면 손님이 더 
   assert.throws(() => shops.upgrade(userId, 'kitchen'), /부족/);
 });
 
-test('바리스타 직접 영업: 걸린 시간만큼만 인정, 별·팁·직업 경험치, 하루 5판까지 보상', () => {
+test('바리스타 직접 영업: 손님마다 만족도·난이도, 걸린 시간만큼 인정, 어려운 주문·높은 레벨·콤보일수록 팁이 커요', () => {
   const { db, game, shops, userId, advance } = setup();
   db.prepare('UPDATE dogs SET exp = 100, level = 3 WHERE user_id = ?').run(userId);
   shops.open(userId);
   const S = SHOPS.cafe.serve;
+  const perfect = (tier) => Array.from({ length: S.customers }, () => ({ score: 100, tier }));
+  // 너무 빨리 끝내면 시간만큼만 인정
   let st = shops.serveStart(userId);
-  advance(5000);
-  let r = shops.serveFinish(userId, st.serveId, 999);
-  assert.equal(r.served, Math.floor(5000 / S.minMsPerServe), '말이 안 되는 숫자는 줄여요');
-  assert.throws(() => shops.serveFinish(userId, st.serveId, 1), /이미 끝난/);
-  st = shops.serveStart(userId);
-  advance(S.seconds * 1000);
-  const coins = game.getUser(userId).coins;
-  r = shops.serveFinish(userId, st.serveId, S.stars[2]);
-  assert.equal(r.stars, 3);
-  assert.equal(r.tips, S.stars[2] * S.tipPerServe + S.starCoins[3]);
-  assert.equal(game.getUser(userId).coins, coins + r.tips);
-  assert.ok(r.job.level >= 1);
-  assert.equal(jobLevel('barista', 20).level, 2);
-  for (let i = 0; i < 3; i++) { st = shops.serveStart(userId); advance(60_000); shops.serveFinish(userId, st.serveId, 10); }
+  assert.equal(st.maxTier, 1, '레벨 1은 쉬운 주문만');
+  advance(S.minMsPerCustomer * 2);
+  let r = shops.serveFinish(userId, st.serveId, perfect(1));
+  assert.equal(r.served, 2);
+  assert.throws(() => shops.serveFinish(userId, st.serveId, []), /이미 끝난/);
+  const setXp = (xp) => {
+    const v = JSON.parse(db.prepare('SELECT shops FROM users WHERE id = ?').get(userId).shops);
+    v.jobs.barista = xp; v.day = { date: null, serves: 0 };
+    db.prepare('UPDATE users SET shops = ? WHERE id = ?').run(JSON.stringify(v), userId);
+  };
+  // 레벨 1인데 특별 주문(3)을 보내도 쉬운 주문으로만 쳐요
+  setXp(0);
+  st = shops.serveStart(userId); advance(S.minMsPerCustomer * S.customers);
+  const easy = shops.serveFinish(userId, st.serveId, perfect(3));
+  setXp(0);
+  st = shops.serveStart(userId); advance(S.minMsPerCustomer * S.customers);
+  const easy2 = shops.serveFinish(userId, st.serveId, perfect(1));
+  assert.equal(easy.tips, easy2.tips, '레벨보다 어려운 난이도는 인정 안 해요');
+  assert.equal(easy.stars, 3);
+  assert.ok(easy.bestCombo >= S.customers);
+  // 레벨이 높으면 같은 결과라도 팁이 더 커요 (레벨 보너스 + 더 어려운 주문)
+  setXp(200);
+  st = shops.serveStart(userId); assert.equal(st.maxTier, 3);
+  advance(S.minMsPerCustomer * S.customers);
+  const hard = shops.serveFinish(userId, st.serveId, perfect(3));
+  assert.ok(hard.tips > easy2.tips * 2, `어려울수록 보상이 커요 (${hard.tips} > ${easy2.tips})`);
+  // 만족도가 낮으면 별·팁도 줄어요, 하루 5판 넘으면 연습
+  st = shops.serveStart(userId); advance(S.minMsPerCustomer * S.customers);
+  const meh = shops.serveFinish(userId, st.serveId, Array.from({ length: S.customers }, () => ({ score: 50, tier: 3 })));
+  assert.equal(meh.stars, 0);
+  assert.ok(meh.tips < hard.tips);
+  for (let i = 0; i < 3; i++) { st = shops.serveStart(userId); advance(60_000); shops.serveFinish(userId, st.serveId, perfect(1)); }
   st = shops.serveStart(userId); advance(60_000);
-  r = shops.serveFinish(userId, st.serveId, 10);
-  assert.equal(r.rewarded, false, '6번째부터는 보상 없이 연습');
+  r = shops.serveFinish(userId, st.serveId, perfect(1));
+  assert.equal(r.rewarded, false);
   assert.equal(r.tips, 0);
+  assert.equal(jobLevel('barista', 20).level, 2);
 });

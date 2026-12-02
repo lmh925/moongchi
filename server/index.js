@@ -364,7 +364,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   api.post('/shops/cafe/upgrade', authed, wrap((req) => ({ ...me(req.userId), result: shops.upgrade(req.userId, String(req.body?.key ?? '')) })));
   api.post('/shops/cafe/serve/start', authed, limiter(60, 10 * 60_000), wrap((req) => shops.serveStart(req.userId)));
   api.post('/shops/cafe/serve/finish', authed, wrap((req) => {
-    const r = shops.serveFinish(req.userId, req.body?.serveId, req.body?.served, req.body?.wrong);
+    const r = shops.serveFinish(req.userId, req.body?.serveId, req.body?.results);
     return { ...me(req.userId, { events: r.events }), result: r };
   }));
   api.post('/house/door', authed, wrap((req) => ({ door: game.setDoor(req.userId, String(req.body?.door ?? '')) })));

@@ -1241,10 +1241,15 @@ export const SHOPS = {
     },
     idle: { baseGuests: 3, guestsPerTable: 2, baseCoins: 2, coinsPerKitchen: 1, decorBonus: 0.1, maxHours: 8 },
     // 직접 영업 (바리스타): 한 판 60초, 손님 주문대로 메뉴를 골라요
+    // 직접 영업(바리스타, 좋은 피자 위대한 피자처럼): 손님 주문을 읽고 레시피대로 손으로 만들어요 → 손님 만족도(0~100)
     serve: {
-      seconds: 60, minMsPerServe: 1200, dailyRewarded: 5,
-      stars: [6, 12, 20], tipPerServe: 1, starCoins: [0, 5, 10, 20],
-      menuByTables: [3, 4, 5, 6, 6], // 테이블 단계마다 메뉴 가짓수 (많을수록 어려워요)
+      customers: 5, minMsPerCustomer: 8000, dailyRewarded: 5,
+      tierTip: [0, 4, 7, 12], // 주문 난이도(1 쉬움 · 2 보통 · 3 특별)마다 기본 팁 (만족도만큼)
+      levelBonus: 0.15, // 바리스타 레벨마다 팁 +15%
+      comboBonus: 0.1, // Perfect(만족도 90 이상)가 이어질 때마다 +10% (최대 +50%)
+      tierByLevel: [1, 2, 2, 3, 3, 3, 3, 3], // 바리스타 레벨마다 나올 수 있는 가장 어려운 주문
+      stars: [60, 80, 92], starCoins: [0, 5, 10, 20], // 평균 만족도로 별, 별마다 보너스
+      menuByTables: [3, 4, 5, 6, 6],
     },
   },
 };

@@ -3,8 +3,9 @@ import { sfx, device } from '@platform';
 import { bus } from '../bus';
 import { api, post } from '../net/api';
 import { applyMe } from '../state';
+import { runShift } from './barista';
 // @ts-ignore — 서버와 함께 쓰는 메뉴·가게 규칙
-import { CAFE_MENU, SHOPS } from '@shared/data.js';
+import { SHOPS } from '@shared/data.js';
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, unknown> = {}, ...kids: (Node | string | null | false)[]) => {
   const n = document.createElement(tag);
@@ -17,9 +18,7 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
   for (const c of kids) if (c != null && c !== false) n.append(c instanceof Node ? c : document.createTextNode(c));
   return n;
 };
-const MENU = CAFE_MENU as Record<string, { name: string; emoji: string }>;
 const UP = SHOPS.cafe.upgrades as Record<string, { name: string; emoji: string; max: number; cost: number[]; desc: string }>;
-const GUESTS = ['🐱', '🐰', '🐹', '🦆', '🐧', '🐼', '🦊', '🦉'];
 
 let panel: HTMLElement | null = null;
 let view: any = null;
@@ -94,54 +93,36 @@ function openUpgrades() {
   openPanel('🛠️ 카페 키우기', body);
 }
 
-// ---------- ☕ 바리스타: 손님 주문대로 메뉴를 골라요 (60초) ----------
+// ---------- ☕ 바리스타 직접 영업: 주문 읽기 → 레시피대로 손으로 만들기 (ui/barista.ts) ----------
+let serving = false;
 async function startServe() {
-  let st: { serveId: string; seconds: number; menu: string[] };
+  if (serving) return;
+  let st: { serveId: string; customers: number; level: number; maxTier: number; menu: string[] };
   try { st = await post('/shops/cafe/serve/start'); } catch (err) { toast((err as Error).message); return; }
-  let served = 0; let wrong = 0; let left = st.seconds; let order = '';
-  const orderEl = h('div', { class: 'order' });
-  const guestEl = h('span', { class: 'guest' });
-  const stat = h('div', { class: 'serve-stat' });
-  const next = () => {
-    order = st.menu[Math.floor(Math.random() * st.menu.length)];
-    guestEl.textContent = GUESTS[Math.floor(Math.random() * GUESTS.length)];
-    orderEl.replaceChildren(h('span', { class: 'bubble' }, MENU[order].emoji, h('small', {}, MENU[order].name)));
-  };
-  const draw = () => { stat.textContent = `⏱️ ${left}초 · ☕ ${served}잔`; };
-  const ui = h('div', { class: 'serve-ui' },
-    stat,
-    h('div', { class: 'serve-guest' }, guestEl, orderEl),
-    h('div', { class: 'serve-menu' }, ...st.menu.map((id) => h('button', {
-      class: 'menu-btn puff',
-      onclick: (e: Event) => {
-        if (left <= 0) return;
-        const ok = id === order;
-        if (ok) { served += 1; sfx.coin(); next(); } else { wrong += 1; sfx.error?.(); (e.currentTarget as HTMLElement).classList.add('shake'); setTimeout(() => (e.target as HTMLElement).classList?.remove('shake'), 300); }
-        device.haptic('tap');
-        bus.emit('cafe:serve', { ok });
-        draw();
-      },
-    }, MENU[id].emoji, h('small', {}, MENU[id].name)))));
-  document.getElementById('ui')!.append(ui);
-  document.body.classList.add('serving');
-  next(); draw();
-  await new Promise<void>((resolve) => {
-    const t = setInterval(() => { left -= 1; draw(); if (left <= 0) { clearInterval(t); resolve(); } }, 1000);
-  });
-  ui.remove();
-  document.body.classList.remove('serving');
+  serving = true;
+  panel?.remove();
+  let shift;
+  try { shift = await runShift({ customers: st.customers, level: st.level, maxTier: st.maxTier, menu: st.menu }); } finally { serving = false; }
   try {
-    const res = await post('/shops/cafe/serve/finish', { serveId: st.serveId, served, wrong });
+    const res = await post('/shops/cafe/serve/finish', { serveId: st.serveId, results: shift.results });
     applyMe(res);
     const r = res.result;
     view = r.view;
-    sfx.cheer();
+    if (r.stars) sfx.cheer();
+    const faces = shift.results.map((x) => (x.score >= 90 ? '😍' : x.score >= 70 ? '😊' : x.score >= 40 ? '😐' : x.score > 0 ? '😢' : '😡')).join(' ');
     openPanel('☕ 영업 끝!', h('div', { class: 'serve-result' },
       h('div', { class: 'stars' }, '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars)),
-      h('p', {}, `${r.served}잔 만들었어요!${r.wrong ? ` (틀린 주문 ${r.wrong}번)` : ''}`),
-      r.rewarded ? h('p', {}, `팁 🦴 +${r.tips} · 바리스타 경험치 +${r.xp}`) : h('p', { class: 'note' }, '오늘 보상은 다 받았어요. 연습은 언제든 좋아요!'),
-      r.levelUp ? h('p', { class: 'lvup' }, `🎉 바리스타 Lv ${r.levelUp.level}! 새 도구: ${r.levelUp.perk}`) : null));
+      h('p', { class: 'faces' }, faces),
+      h('p', {}, `평균 만족도 ${r.avg} · 최고 콤보 ${r.bestCombo}${shift.angry ? ` · 화난 손님 ${shift.angry}` : ''}`),
+      r.rewarded
+        ? h('div', { class: 'tip-box' },
+          h('b', {}, `팁 🦴 +${r.tips}`),
+          h('small', {}, `바리스타 Lv ${r.job.level - (r.levelUp ? 1 : 0)} 보너스 ×${r.levelMul.toFixed(2)} · 경험치 +${r.xp}`),
+          h('small', {}, '어려운 주문 ⭐ · Perfect 콤보일수록 팁이 커져요'))
+        : h('p', { class: 'note' }, '오늘 팁은 다 받았어요. 연습은 언제든 좋아요!'),
+      r.levelUp ? h('p', { class: 'lvup' }, `🎉 바리스타 Lv ${r.levelUp.level}! ${r.levelUp.perk ? `새 도구: ${r.levelUp.perk}` : ''} — 이제 더 어렵고, 팁도 더 커요!`) : null,
+      h('button', { class: 'cafe-btn primary', onclick: () => { closePanel(); void startServe(); } }, '☕ 한 판 더')));
     bus.emit('cafe:view', view.cafe);
     render();
-  } catch (err) { toast((err as Error).message); }
+  } catch (err) { toast((err as Error).message); render(); }
 }

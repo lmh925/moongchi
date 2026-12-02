@@ -129,37 +129,55 @@ export class Shops {
     if (!s.cafe.open) throw new GameError('먼저 카페를 열어요!');
     const id = crypto.randomBytes(10).toString('hex');
     this.db.prepare('INSERT INTO shop_serves (id, user_id, shop, started_at) VALUES (?, ?, ?, ?)').run(id, userId, 'cafe', this.now());
-    return { serveId: id, seconds: SHOPS.cafe.serve.seconds, menu: this.menuFor(s.cafe) };
+    const job = jobLevel('barista', s.jobs.barista);
+    const S = SHOPS.cafe.serve;
+    return { serveId: id, customers: S.customers, level: job.level, maxTier: S.tierByLevel[job.level - 1] ?? 3, menu: this.menuFor(s.cafe) };
   }
 
-  serveFinish(userId, serveId, served, wrong = 0) {
+  // results: [{ score: 0~100, tier: 1~3 }, …] 손님마다 만족도와 주문 난이도
+  serveFinish(userId, serveId, results = []) {
     const r = tx(this.db, () => {
       const row = this.db.prepare("SELECT * FROM shop_serves WHERE id = ? AND user_id = ? AND shop = 'cafe'").get(String(serveId), userId);
       if (!row || row.finished) throw new GameError('이미 끝난 영업이에요.');
       this.db.prepare('UPDATE shop_serves SET finished = 1 WHERE id = ?').run(row.id);
       const S = SHOPS.cafe.serve;
-      const elapsed = this.now() - row.started_at;
-      const possible = Math.floor(elapsed / S.minMsPerServe);
-      const ok = Math.max(0, Math.min(possible, Math.floor(Number(served) || 0)));
-      const stars = S.stars.filter((t) => ok >= t).length;
       const s = this.get(userId);
+      const before = jobLevel('barista', s.jobs.barista);
+      const maxTier = S.tierByLevel[before.level - 1] ?? 3;
+      // 걸린 시간만큼만 손님을 인정해요 (손님 한 명에 최소 8초)
+      const elapsed = this.now() - row.started_at;
+      const possible = Math.min(S.customers, Math.floor(elapsed / S.minMsPerCustomer));
+      const list = (Array.isArray(results) ? results : []).slice(0, possible).map((x) => ({
+        score: Math.max(0, Math.min(100, Math.round(Number(x?.score) || 0))),
+        tier: Math.max(1, Math.min(maxTier, Math.floor(Number(x?.tier) || 1))), // 레벨보다 어려운 주문은 인정하지 않아요
+      }));
+      const avg = list.length ? list.reduce((a, x) => a + x.score, 0) / S.customers : 0; // 못 맞은 손님은 0점
+      const stars = S.stars.filter((t) => avg >= t).length;
       const today = kstDate(this.now());
       if (s.day.date !== today) s.day = { date: today, serves: 0 };
       const rewarded = s.day.serves < S.dailyRewarded;
       s.day.serves += 1;
-      const before = jobLevel('barista', s.jobs.barista);
-      const xp = rewarded ? ok : 0;
+      // 팁: 주문 난이도별 기본 팁 × 만족도 × (1 + 레벨 보너스) × 콤보
+      const lvMul = 1 + S.levelBonus * (before.level - 1);
+      const decor = 1 + SHOPS.cafe.idle.decorBonus * (s.cafe.up.decor - 1);
+      let combo = 0; let tipsRaw = 0; let bestCombo = 0;
+      for (const x of list) {
+        combo = x.score >= 90 ? combo + 1 : 0;
+        bestCombo = Math.max(bestCombo, combo);
+        const comboMul = 1 + Math.min(0.5, S.comboBonus * Math.max(0, combo - 1));
+        tipsRaw += S.tierTip[x.tier] * (x.score / 100) * comboMul;
+      }
+      const tips = rewarded ? Math.round((tipsRaw * lvMul + S.starCoins[stars]) * decor) : 0;
+      const xp = rewarded ? Math.round(list.reduce((a, x) => a + (x.score / 100) * (2 + x.tier), 0)) : 0;
       s.jobs.barista += xp;
       const after = jobLevel('barista', s.jobs.barista);
-      const decor = 1 + SHOPS.cafe.idle.decorBonus * (s.cafe.up.decor - 1);
-      const tips = rewarded ? Math.round((ok * S.tipPerServe + S.starCoins[stars]) * decor) : 0;
-      s.cafe.served += ok;
+      s.cafe.served += list.length;
       this.save(userId, s);
       if (tips) this.game.addCoins(userId, tips);
-      return { served: ok, wrong: Math.max(0, Number(wrong) || 0), stars, tips, xp, rewarded, job: after, levelUp: after.level > before.level ? after : null };
+      return { served: list.length, avg: Math.round(avg), stars, tips, xp, bestCombo, rewarded, levelMul: lvMul, job: after, levelUp: after.level > before.level ? after : null };
     });
     // 강아지 유대 경험치도 조금 (트랜잭션 밖에서)
-    r.events = r.rewarded && r.served > 0 ? this.game.grant(userId, { exp: Math.min(20, 4 + r.served) }) : [];
+    r.events = r.rewarded && r.served > 0 ? this.game.grant(userId, { exp: Math.min(20, 4 + r.served * 2) }) : [];
     r.view = this.view(userId);
     return r;
   }
