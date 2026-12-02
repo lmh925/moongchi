@@ -1676,3 +1676,36 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 @media (prefers-reduced-motion: reduce) {
   .panel.panel-enter > *, .tab.active .ti, .hud-stat.low img, .coach-finger, .coach-hole, .modal-card { animation: none !important; }
 }
+
+/* ---------- 모바일 다듬기 (2026-12-02 점검 반영) ---------- */
+/* 창: 제목과 버튼은 고정, 본문만 스크롤 (창 안에 스크롤이 겹치지 않게) */
+.modal-card:has(> .modal-body) { display: flex; flex-direction: column; overflow: hidden; }
+.modal-card:has(> .modal-body) > .modal-title, .modal-card:has(> .modal-body) > .modal-buttons { flex: none; }
+.modal-card:has(> .modal-body) > .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.modal-card:has(> .modal-body) > .modal-buttons { margin-top: 10px; }
+.modal-body .talent-list, .modal-body .mail-list, .modal-body .trade-compose, .modal-body .lb-list, .modal-body .report-guests { max-height: none; overflow: visible; }
+/* 포토부스: 버튼이 본문 밖에 고정되니 비쳐 보이던 틈이 없어요 */
+.pb-card:has(> .modal-body) > .modal-buttons { position: static; margin-bottom: 0; padding: 0; }
+
+/* 작은 버튼은 누르기 쉽게 40px 이상 */
+.btn.small { min-height: 40px; }
+.chip-btn { min-height: 40px; }
+.link { display: inline-block; padding: 10px 4px; margin: -10px -4px; }
+
+/* 키가 작은 휴대폰: 가입 화면이 한 화면에 들어오게 키패드를 조금 줄여요 */
+@media (max-height: 700px) {
+  .pin-key { padding: 6px 0; font-size: 20px; }
+  .pin-pad { gap: 6px; }
+  .pin-dots { margin: 2px 0 8px; }
+}
+
+/* 휴대폰을 가로로 들면 게임 화면에서는 세로로 돌려 달라고 안내해요 (멍뭉런은 가로가 맞아서 제외) */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  body:has(#screen-game.active)::after {
+    content: '📱 휴대폰을 세로로 돌려 주세요'; position: fixed; inset: 0; z-index: 65; display: flex; align-items: center; justify-content: center;
+    background: rgba(45, 30, 28, .93); color: #fff; font-size: 20px; font-weight: 700; text-align: center; padding: 24px;
+  }
+}
+/* 창이 열려 있으면 알림(토스트)은 위쪽에 띄워서 창 버튼을 가리지 않게 */
+body:has(#modal-root .modal-wrap) .toast { bottom: auto; top: calc(12px + env(safe-area-inset-top)); transform: translate(-50%, -20px); }
+body:has(#modal-root .modal-wrap) .toast.show { transform: translate(-50%, 0); }
