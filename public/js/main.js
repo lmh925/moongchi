@@ -958,6 +958,7 @@ function connectSocket() {
     state.scene?.effectAt?.(myId(), 'heart', 4);
     try { applyMe(await api('/me')); } catch { /* 다음에 */ }
   });
+  socket.on('friends:request', ({ from } = {}) => { sfx.notify(); toast(`🏘️ ${from}(이)가 마을에서 친구 신청을 보냈어요! 친구 탭에서 볼 수 있어요.`, 'good'); });
   socket.on('friends:changed', async () => {
     if (state.tab === 'friends') renderPanel();
     try {
@@ -2343,6 +2344,7 @@ async function friendsPanel() {
     data.incoming.length ? el('div', {},
       el('div', { class: 'section-title' }, '나에게 온 친구 신청'),
       el('div', { class: 'cards' }, data.incoming.map((r) => el('div', { class: 'card' },
+        r.kind === 'village' ? el('div', { class: 'meta' }, '🏘️ 마을에서 만나서 보낸 신청이에요 (마을 친구: 같이 놀기·집 구경·스티커)') : null,
         el('div', { class: 'title' }, r.nickname,
           el('span', { class: 'btns' },
             el('button', { class: 'btn small', onclick: () => respond(r.id, false) }, '거절'),
@@ -2364,7 +2366,7 @@ async function friendsPanel() {
     data.friends.length ? el('div', { class: 'cards' }, data.friends.map((f) => el('div', { class: 'card friend' },
       f.dog ? el('img', { class: 'pixel', src: dogPortrait(f.dog.breed, f.dog.stage, { equip: f.dog.equip }), alt: '' }) : el('span'),
       el('div', {},
-        el('div', { class: 'title' }, el('span', {}, el('i', { class: `online ${f.online ? 'on' : ''}` }), f.nickname)),
+        el('div', { class: 'title' }, el('span', {}, el('i', { class: `online ${f.online ? 'on' : ''}` }), f.nickname, f.kind === 'village' ? el('span', { class: 'chip village-chip', title: '글자 채팅은 친구 코드를 주고받으면 할 수 있어요' }, '🏘️ 마을 친구') : null)),
         el('div', { class: 'meta' }, f.dog ? `${f.dog.name} · ${breedOf(f.dog.breed)?.name ?? ''}${f.dog.atSchool ? ' · 학교 가는 중' : ''}` : ''),
         f.bond ? el('div', { class: 'meta' }, el('span', { class: 'hearts' }, '♥'.repeat(f.bond.level + 1)), ` ${f.bond.name}`) : null,
         bdayChip(f)),
@@ -3003,8 +3005,17 @@ function openPlazaDog(e) {
     body: el('div', { class: 'center' },
       el('img', { class: 'pixel', style: { width: '96px', height: '88px' }, src: dogPortrait(e.dog.breed, e.dog.stage, { equip: e.dog.equip }), alt: '' }),
       el('p', {}, `${e.dog.name} · ${breedOf(e.dog.breed)?.name ?? ''} · ${STAGES[e.dog.stage].name}`),
-      e.friend ? el('p', { class: 'chip' }, '내 친구예요') : el('p', { class: 'hint' }, '친구가 되려면 친구 코드를 직접 주고받아야 해요.')),
+      e.friend ? el('p', { class: 'chip' }, '내 친구예요') : el('p', { class: 'hint' }, '친구 추가를 누르면 상대가 수락할 때 마을 친구가 돼요. 마을 친구는 같이 놀기·집 구경·스티커만 할 수 있어요.')),
     buttons: [
+      ...(e.friend ? [] : [{
+        label: '친구 추가',
+        onClick: async () => {
+          const r = await emitAck('plaza:friend', { userId: e.userId });
+          if (!r.ok) toast(r.reason, 'bad');
+          else if (r.status === 'friends') { sfx.cheer(); toast(`${r.nickname}(이)랑 마을 친구가 됐어요! 🏘️`, 'good'); }
+          else { sfx.pop(); toast(`${r.nickname}에게 친구 신청을 보냈어요. 수락하면 마을 친구가 돼요!`, 'good'); }
+        },
+      }]),
       { label: '반갑게 인사', onClick: () => { state.socket.emit('plaza:emote', { kind: 'wave' }); state.socket.emit('plaza:sticker', { id: 'heart' }); } },
       { label: '차단', kind: 'secondary', onClick: block },
       { label: '신고', kind: 'secondary', onClick: report },

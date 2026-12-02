@@ -272,12 +272,12 @@ export class RoomHub {
     this.io.to(this.channel(socket.data.room)).emit('room:bubble', { userId: socket.data.userId, kind, value });
   }
 
-  // 글자 채팅은 방 안의 모든 사람과 서로 친구일 때만 허용해요.
+  // 글자 채팅은 방 안의 모든 사람과 서로 "진짜 친구"(친구 코드로 맺은 친구)일 때만 허용해요. 마을 친구는 스티커·정해진 말만.
   canChat(ownerId, userId) {
     const room = this.rooms.get(ownerId);
     if (!room) return false;
     for (const other of room.keys()) {
-      if (other !== userId && !this.friends.areFriends(userId, other)) return false;
+      if (other !== userId && !this.friends.areRealFriends(userId, other)) return false;
     }
     return true;
   }

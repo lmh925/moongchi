@@ -62,6 +62,16 @@ export class PlazaHub {
       if (emote.level > 1 && levelFromExp(this.game.loadDog(userId)?.exp ?? 0) < emote.level) return;
       this.broadcast(m, 'plaza:emote', { userId, kind: msg.kind });
     });
+    // 🏘️ 터치로 친구 신청 (마을 친구)
+    socket.on('plaza:friend', (msg, cb) => {
+      const target = Number(msg?.userId);
+      try {
+        if (this.safety.isBlocked(userId, target)) throw new Error('친구 신청을 보낼 수 없어요.');
+        const res = this.friends.requestVillage(userId, target);
+        this.onFriend?.(userId, res.target.id, res.status);
+        ack(cb)({ ok: true, status: res.status, nickname: res.target.nickname });
+      } catch (err) { ack(cb)({ ok: false, reason: err.message }); }
+    });
     socket.on('plaza:block', (msg, cb) => {
       const target = Number(msg?.userId);
       try {

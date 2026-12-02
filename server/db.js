@@ -120,6 +120,9 @@ export function openDb(file) {
     PRIMARY KEY (user_id, game)
   )`);
   ensure('minigames', 'stage', 'INTEGER NOT NULL DEFAULT 1');
+  // 친구 두 단계: 'code' = 친구 코드를 주고받은 진짜 친구(글자 채팅 가능), 'village' = 마을에서 만나 터치로 맺은 친구
+  ensure('friendships', 'kind', "TEXT NOT NULL DEFAULT 'code'");
+  ensure('friend_requests', 'kind', "TEXT NOT NULL DEFAULT 'code'");
   ensure('users', 'stage_stars', "TEXT NOT NULL DEFAULT '{}'"); // 놀이마다 단계별 별 { run: [3,1,…], catch: […] }
   ensure('users', 'challenge_day', 'TEXT'); // 오늘의 도전을 마친 날
   ensure('users', 'level_gifts', "TEXT NOT NULL DEFAULT '[]'"); // 아직 안 고른 레벨업 선물 (레벨 목록)

@@ -61,6 +61,12 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   const journal = new Journal(db, { game, friends, safety, asks, memories, notify: (id, ev, data) => hub?.emitToUser(id, ev, data) });
   const plaza = new PlazaHub(io, { game, friends, safety, bonds });
   const coop = new CoopHub(io, { game, bonds, safety, plaza, now });
+  // 마을에서 친구 신청을 받거나 친구가 되면 바로 알려 줘요
+  plaza.onFriend = (fromId, toId, status) => {
+    hub.emitToUser(toId, 'friends:changed', {});
+    if (status === 'friends') hub.emitToUser(fromId, 'friends:changed', {});
+    else hub.emitToUser(toId, 'friends:request', { from: game.getUser(fromId)?.nickname ?? '친구' });
+  };
   // 여럿이 하는 놀이에서 레벨업·재능이 오르면 그 친구 화면에 바로 알려요
   game.onGrowth = (userId, events) => {
     hub.emitToUser(userId, 'growth', { events });
