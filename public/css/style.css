@@ -1818,7 +1818,9 @@ body:has(#modal-root .modal-wrap) .toast.show { transform: translate(-50%, 0); }
 .care-bar .action img { width: 30px; height: 30px; }
 .hud-bottom .patience-meter { margin: 0; padding: 2px 10px; border-radius: 999px; background: rgba(255, 252, 245, .92); border: 2px solid var(--ink); }
 .hud-bottom .patience-meter:empty, .hud-bottom .patience-meter[hidden] { display: none; }
-.school-board.float { width: 100%; max-width: 420px; margin: 0; background: rgba(255, 252, 245, .97); font-size: 13px; }
+.school-board.float { width: 100%; max-width: 420px; margin: 0; padding: 10px 12px; font-size: 14px; line-height: 1.4; }
+.school-board.float b { color: var(--butter); }
+.school-board.float .btn { color: var(--ink); text-shadow: none; }
 .school-board.float .row { justify-content: center; margin-top: 6px; }
 #screen-game.sheet-open .home-layer { display: none; }
 
