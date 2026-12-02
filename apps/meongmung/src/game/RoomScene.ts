@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { envAt, sfx, device, type Env } from '@platform';
 import { bus } from '../bus';
-import { Dog } from './Dog';
+import { Dog, preloadDog } from './Dog';
 import { layout, drawRoom, drawSky, drawBowl, type RoomLayout } from './room';
 import type { Care, CareResult } from '../state';
 
@@ -22,11 +22,14 @@ export class RoomScene extends Phaser.Scene {
   nextWander = 3;
   bowlFullUntil = 0;
   off: (() => void)[] = [];
+  breed = 'corgi';
 
   constructor() { super('room'); }
 
   preload() {
-    for (const s of ['baby', 'kid', 'adult']) this.load.image(`corgi_${s}`, `assets/art/corgi_${s}_placeholder.png`);
+    // A안 강아지 그림 (견종마다 같은 이름). 주소 ?breed=bichon 으로 다른 견종을 볼 수 있어요
+    this.breed = new URLSearchParams(location.search).get('breed') ?? 'corgi';
+    preloadDog(this, this.breed);
   }
 
   create() {
@@ -45,7 +48,7 @@ export class RoomScene extends Phaser.Scene {
 
     const h = Phaser.Math.Clamp(H * 0.2, 130, 210);
     const { walk } = this.L;
-    this.dog = new Dog(this, W * 0.55, (walk.y0 + walk.y1) / 2, 'corgi_adult', h);
+    this.dog = new Dog(this, W * 0.55, (walk.y0 + walk.y1) / 2, this.breed, h);
 
     // 밤 조명: 곱하기로 방 전체를 어둑하게, 가운데만 은은하게 (HTML 메뉴는 그대로 밝아요)
     this.light = this.add.rectangle(0, 0, W, H, 0xffffff).setOrigin(0).setDepth(1e6).setBlendMode(Phaser.BlendModes.MULTIPLY);

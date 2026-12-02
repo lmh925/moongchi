@@ -1,5 +1,8 @@
-// 🐶 강아지: 지금은 시안 그림 한 장을 코드로 움직여요 (숨쉬기 · 걷기 · 폴짝 · 냠냠 · 꼬질꼬질)
-// 부품 그림(머리·귀·다리·꼬리)이 오면 이 클래스 안쪽만 바꾸면 돼요. 바깥에서 부르는 방법은 그대로예요.
+// 🐶 강아지 (A안 그림): 부품 리그 + Codex로 만든 자세 프레임으로 움직여요
+// - 쉬기: 몸(머리·꼬리 뺀 그림)이 숨 쉬고, 머리가 한 박자 늦게 따라오고, 꼬리가 흔들리고, 가끔 눈을 깜빡여요
+// - 걷기: 옆 6프레임 / 다가오기·멀어지기 6프레임 (방 안에서 앞뒤로 움직일 때)
+// - 밥·쓰담·빗질·폴짝·잠: 견종마다 같은 이름의 프레임 그림
+// 견종 그림은 public/assets/dogs/<견종>/ 에 있고, 모든 견종이 같은 파일 이름을 써요 (tools/art/breed_build.py)
 import Phaser from 'phaser';
 import { INK } from './room';
 
@@ -8,8 +11,40 @@ export interface Needs { fullness: number; cleanliness: number; affection: numbe
 
 const NEED_AT = 38;
 
+type Part = { x: number; y: number; w: number; h: number };
+type Frame = { w: number; h: number; bottom: number };
+interface Rig {
+  ground: number; bodyBox: [number, number];
+  parts: Record<string, Part>; poses: Record<string, Part>; walk: Part[];
+  pivots: { neck: [number, number]; tail: [number, number]; breath: [number, number] };
+  [group: string]: unknown;
+}
+
+// 모든 견종 공통 그림 이름
+const PARTS = ['body', 'tail', 'head_neutral', 'head_blink', 'head_happy', 'head_sleepy', 'head_surprised', 'head_sad'];
+const FRAMES = [
+  'walk_1', 'walk_2', 'walk_3', 'walk_4', 'walk_5', 'walk_6',
+  'wf_1', 'wf_2', 'wf_3', 'wf_4', 'wf_5', 'wf_6', 'wb_1', 'wb_2', 'wb_3', 'wb_4', 'wb_5', 'wb_6',
+  'pet_1', 'pet_2', 'pet_belly', 'eat_1', 'eat_2', 'sleep_1', 'sleep_2', 'cheer', 'shake_1', 'shake_2', 'shake_3',
+  't_front', 't_back', 'pose_sit', 'pose_lie',
+];
+const FRAME_GROUPS = ['turn', 'walk_front', 'walk_back', 'petted', 'run', 'jump', 'act', 'k_care', 'k_rest', 'k_tricks1', 'k_tricks2', 'k_play', 'k_bath'];
+
+/** 장면 preload()에서 불러요: 견종 그림과 리그 정보 */
+export function preloadDog(scene: Phaser.Scene, breed: string) {
+  const base = `assets/dogs/${breed}/`;
+  scene.load.json(`${breed}:rig`, `${base}rig.json`);
+  for (const n of [...PARTS, ...FRAMES]) scene.load.image(`${breed}:${n}`, `${base}${n}.webp`);
+}
+
 export class Dog extends Phaser.GameObjects.Container {
-  img: Phaser.GameObjects.Image;
+  /** 누르기 판정 (RoomScene에서 pointerdown을 걸어요) */
+  img: Phaser.GameObjects.Rectangle;
+  view: Phaser.GameObjects.Container;
+  tail: Phaser.GameObjects.Image;
+  torso!: Phaser.GameObjects.Image;
+  head: Phaser.GameObjects.Image;
+  frame: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Ellipse;
   bubble: Phaser.GameObjects.Container;
   bubbleIcon: Phaser.GameObjects.Text;
@@ -24,13 +59,44 @@ export class Dog extends Phaser.GameObjects.Container {
   t = 0;
   needs: Needs = { fullness: 100, cleanliness: 100, affection: 100 };
   speed = 120;
+  breed: string;
+  rig: Rig;
+  cx: number;
+  gy: number;
+  blinkAt = 2;
+  blinkUntil = 0;
+  walkKind: 'side' | 'front' | 'back' = 'side';
+  hopT = -1;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, key: string, height: number) {
+  constructor(scene: Phaser.Scene, x: number, y: number, breed: string, height: number) {
     super(scene, x, y);
-    this.img = scene.add.image(0, 0, key).setOrigin(0.5, 0.97);
-    this.baseScale = height / this.img.height;
-    this.img.setScale(this.baseScale);
-    this.shadow = scene.add.ellipse(0, 0, this.img.displayWidth * 0.78, 22, 0x5a3a28, 0.18);
+    this.breed = breed;
+    this.rig = scene.cache.json.get(`${breed}:rig`) as Rig;
+    const R = this.rig;
+    this.cx = (R.bodyBox[0] + R.bodyBox[1]) / 2;
+    this.gy = R.ground;
+    const dogH = this.gy - R.parts.head_neutral.y; // 발끝에서 머리 꼭대기까지 (리그 좌표)
+    this.baseScale = height / dogH;
+    const k = (n: string) => `${breed}:${n}`;
+    // 부품: 리그 좌표 → 강아지 발밑 가운데가 (0,0)
+    const place = (img: Phaser.GameObjects.Image, p: Part, pivot?: [number, number]) => {
+      if (pivot) {
+        img.setOrigin((pivot[0] - p.x) / p.w, (pivot[1] - p.y) / p.h);
+        img.setPosition(pivot[0] - this.cx, pivot[1] - this.gy);
+      } else img.setOrigin(0, 0).setPosition(p.x - this.cx, p.y - this.gy);
+      return img;
+    };
+    this.tail = place(scene.add.image(0, 0, k('tail')), R.parts.tail, R.pivots.tail);
+    const bodyImg = place(scene.add.image(0, 0, k('body')), R.parts.body);
+    // 숨쉬기는 바닥 기준으로 부풀어야 해서, 몸은 원점을 발밑으로 옮겨요
+    bodyImg.setOrigin(0.5, 1).setPosition(R.parts.body.x + R.parts.body.w / 2 - this.cx, R.parts.body.y + R.parts.body.h - this.gy);
+    this.torso = bodyImg;
+    this.head = place(scene.add.image(0, 0, k('head_neutral')), R.parts.head_neutral, R.pivots.neck);
+    this.frame = scene.add.image(0, 0, k('walk_1')).setOrigin(0.5, 1).setVisible(false);
+    this.view = scene.add.container(0, 0, [this.tail, this.torso, this.head, this.frame]).setScale(this.baseScale);
+
+    const bw = (R.bodyBox[1] - R.bodyBox[0]) * this.baseScale;
+    this.shadow = scene.add.ellipse(0, 0, bw * 0.8, 22, 0x5a3a28, 0.18);
     this.stink = scene.add.graphics();
     // 생각 풍선 (배고파요 🍖 / 심심해요 💗)
     const r = 24;
@@ -42,19 +108,23 @@ export class Dog extends Phaser.GameObjects.Container {
     this.bubbleIcon = scene.add.text(0, 1, '🍖', { fontSize: '26px', resolution: res }).setOrigin(0.5);
     this.bubble = scene.add.container(0, 0, [bg, this.bubbleIcon]).setVisible(false);
     this.zzz = scene.add.text(0, 0, 'z z z', { fontFamily: 'Jua', fontSize: '22px', color: '#5a6ab0', stroke: '#ffffff', strokeThickness: 5, resolution: res }).setOrigin(0, 1).setVisible(false);
-    this.add([this.shadow, this.stink, this.img, this.bubble, this.zzz]);
+    // 누르기 판정: 몸 전체를 덮는 보이지 않는 사각형
+    this.img = scene.add.rectangle(0, -height / 2, bw * 0.95, height, 0xffffff, 0.001);
+    this.add([this.shadow, this.stink, this.view, this.img, this.bubble, this.zzz]);
     scene.add.existing(this);
-    this.img.setInteractive({ pixelPerfect: true, alphaTolerance: 40 });
+    this.img.setInteractive();
   }
 
-  get headY() { return -this.img.displayHeight * 0.82; }
+  get headY() { return -(this.gy - this.rig.parts.head_neutral.y) * this.baseScale * 0.82; }
 
   walkTo(x: number, y: number, then?: () => void) {
     if (this.mood === 'sleep') this.mood = 'idle';
     this.target = { x, y };
     this.onArrive = then ?? null;
     this.mood = 'walk';
-    if (Math.abs(x - this.x) > 4) this.facing = x > this.x ? 1 : -1;
+    const dx = x - this.x; const dy = y - this.y;
+    this.walkKind = Math.abs(dy) > Math.abs(dx) * 0.9 ? (dy > 0 ? 'front' : 'back') : 'side';
+    if (Math.abs(dx) > 4) this.facing = dx > 0 ? 1 : -1;
   }
 
   act(m: DogMood, ms: number) {
@@ -63,27 +133,52 @@ export class Dog extends Phaser.GameObjects.Container {
     this.target = null;
   }
 
-  /** 폴짝! (누르면 말랑 찌그러졌다가 튀어 올라요) */
+  /** 폴짝! 신나서 뛰어올라요 */
   hop(big = false) {
-    const s = this.baseScale;
-    this.scene.tweens.killTweensOf(this.img);
-    this.img.setScale(s * this.facing, s);
-    this.scene.tweens.chain({
-      targets: this.img,
-      tweens: [
-        { scaleX: s * 1.12 * this.facing, scaleY: s * 0.86, duration: 90, ease: 'Quad.easeOut' },
-        { y: big ? -60 : -34, scaleX: s * 0.94 * this.facing, scaleY: s * 1.08, duration: 200, ease: 'Quad.easeOut' },
-        { y: 0, scaleX: s * this.facing, scaleY: s, duration: 220, ease: 'Bounce.easeOut' },
-      ],
-    });
+    this.hopT = 0;
+    this.hopBig = big;
   }
+  hopBig = false;
 
   setNeeds(n: Needs) { this.needs = n; }
+
+  private info(n: string): Frame | null {
+    for (const g of FRAME_GROUPS) {
+      const grp = this.rig[g] as Record<string, Frame> | undefined;
+      if (grp?.[n]) return grp[n];
+    }
+    return null;
+  }
+
+  /** 프레임 그림 하나로 보여 줘요 (발밑 가운데 기준) */
+  private showFrame(n: string) {
+    const k = `${this.breed}:${n}`;
+    this.frame.setTexture(k);
+    const f = this.info(n);
+    if (n.startsWith('walk_')) {
+      const p = this.rig.walk[Number(n.slice(5)) - 1];
+      this.frame.setOrigin(0, 0).setPosition(p.x - this.cx, p.y - this.gy);
+    } else if (n.startsWith('pose_')) {
+      const p = this.rig.poses[n.slice(5)];
+      this.frame.setOrigin(0, 0).setPosition(p.x - this.cx, p.y - this.gy);
+    } else {
+      const h = f?.h ?? this.frame.height;
+      const bottom = f?.bottom ?? h - 1;
+      this.frame.setOrigin(0.5, (bottom + 1) / h).setPosition(0, 0);
+    }
+    this.frame.setVisible(true);
+    this.tail.setVisible(false); this.torso.setVisible(false); this.head.setVisible(false);
+  }
+
+  private showRig(face: string) {
+    this.frame.setVisible(false);
+    this.tail.setVisible(true); this.torso.setVisible(true); this.head.setVisible(true);
+    this.head.setTexture(`${this.breed}:head_${face}`);
+  }
 
   update(dt: number, sleepy: boolean) {
     this.t += dt;
     const t = this.t;
-    let bob = 0; let tilt = 0; let breathe = 1 + Math.sin(t * 2.6) * 0.014;
     if (this.mood === 'walk' && this.target) {
       const dx = this.target.x - this.x; const dy = this.target.y - this.y;
       const d = Math.hypot(dx, dy);
@@ -94,38 +189,59 @@ export class Dog extends Phaser.GameObjects.Container {
       } else {
         const step = Math.min(d, this.speed * dt);
         this.x += (dx / d) * step; this.y += (dy / d) * step;
-        if (Math.abs(dx) > 2) this.facing = dx > 0 ? 1 : -1;
-        bob = -Math.abs(Math.sin(t * 11)) * 7;
-        tilt = Math.sin(t * 11) * 0.045;
-        breathe = 1;
+        if (Math.abs(dx) > 2 && this.walkKind === 'side') this.facing = dx > 0 ? 1 : -1;
       }
     } else if (this.mood !== 'idle' && this.mood !== 'walk' && this.mood !== 'sleep' && t > this.moodUntil) {
       this.mood = 'idle';
     }
+    // 깜빡임 예약
+    if (t > this.blinkAt) { this.blinkUntil = t + 0.13; this.blinkAt = t + 2.2 + Math.random() * 3.5; if (Math.random() < 0.25) this.blinkAt = t + 0.28; }
+
+    const s = this.baseScale;
+    this.view.setScale(s * this.facing, s);
+    this.view.y = 0; this.view.rotation = 0;
+    this.torso.setScale(1, 1); this.head.rotation = 0; this.head.y = this.rig.pivots.neck[1] - this.gy; this.tail.rotation = 0;
+    const fr = (names: string[], ms: number) => names[Math.floor((t * 1000) / ms) % names.length];
     switch (this.mood) {
-      case 'eat': tilt = 0.1 + Math.abs(Math.sin(t * 9)) * 0.08; bob = Math.abs(Math.sin(t * 9)) * 3; break;
-      case 'brush': tilt = Math.sin(t * 18) * 0.06; break;
-      case 'pet': tilt = Math.sin(t * 7) * 0.05; breathe = 1 + Math.abs(Math.sin(t * 7)) * 0.03; break;
-      case 'sleep': breathe = 1 + Math.sin(t * 1.4) * 0.025; break;
-      default: break;
+      case 'walk': {
+        const n = Math.floor(t * 9.5) % 6 + 1;
+        if (this.walkKind === 'front') this.showFrame(`wf_${n}`);
+        else if (this.walkKind === 'back') this.showFrame(`wb_${n}`);
+        else this.showFrame(`walk_${n}`);
+        break;
+      }
+      case 'eat': this.showFrame(fr(['eat_1', 'eat_2'], 280)); break;
+      case 'pet': this.showFrame(fr(['pet_1', 'pet_2'], 260)); break;
+      case 'brush': this.showRig('happy'); this.tail.rotation = Math.sin(t * 20) * 0.4; break;
+      case 'sleep': this.showFrame(fr(['sleep_1', 'sleep_2'], 1100)); break;
+      default: {
+        // 쉬기: 숨쉬기(몸) → 머리가 한 박자 늦게, 꼬리 살랑, 가끔 깜빡
+        const face = t < this.blinkUntil ? 'blink' : (sleepy ? 'sleepy' : 'neutral');
+        this.showRig(face);
+        this.torso.setScale(1, 1 + Math.sin(t * 2.4) * 0.012);
+        this.head.y = this.rig.pivots.neck[1] - this.gy + Math.sin(t * 2.4 - 0.9) * 2.2;
+        this.tail.rotation = Math.sin(t * 5) * 0.12;
+      }
     }
-    if (!this.scene.tweens.isTweening(this.img)) {
-      this.img.y = bob;
-      this.img.setScale(this.baseScale * this.facing * (2 - breathe), this.baseScale * breathe);
-    } else {
-      this.img.scaleX = Math.abs(this.img.scaleX) * this.facing;
+    // 폴짝 (모든 모습 위에 얹어요)
+    if (this.hopT >= 0) {
+      this.hopT += dt;
+      const k = this.hopT / 0.5;
+      if (k >= 1) this.hopT = -1;
+      else {
+        this.view.y = -Math.sin(Math.PI * k) * (this.hopBig ? 60 : 34);
+        if (this.mood === 'idle') this.showFrame('cheer');
+      }
     }
-    this.img.rotation = tilt * this.facing;
-    this.shadow.setScale(1 + bob / 60, 1);
+    this.shadow.setScale(1 + this.view.y / 120, 1);
     // 밤엔 침대에서 쿨쿨
     this.zzz.setVisible(this.mood === 'sleep');
     if (this.mood === 'sleep') {
-      this.zzz.setPosition(this.facing * 30, this.headY + 10 - Math.sin(t * 1.4) * 4);
+      this.zzz.setPosition(this.facing * 30, this.headY + 30 - Math.sin(t * 1.4) * 4);
       this.zzz.setAlpha(0.6 + Math.sin(t * 2) * 0.4);
     }
     this.drawNeeds(t);
     this.setDepth(this.y);
-    void sleepy;
   }
 
   private drawNeeds(t: number) {
