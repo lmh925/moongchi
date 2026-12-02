@@ -18,6 +18,7 @@ import { Shops } from './shops.js';
 import { Forest } from './forest.js';
 import { Defense } from './defense.js';
 import { installDevApi } from './devapi.js';
+import { loadSettings } from './settings.js';
 import { CoopHub } from './coop/index.js';
 import { Progress } from './progress.js';
 import { Trades } from './trades.js';
@@ -642,7 +643,10 @@ function buildId(dirs) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 3000;
-  const { server } = createServer();
+  // NAS 데이터 폴더의 settings.txt (운영자 코드·개발 열쇠)
+  const dbFile = process.env.DB_FILE ?? path.join(root, 'data', 'meongmung.db');
+  loadSettings(path.dirname(dbFile));
+  const { server } = createServer({ dbFile });
   server.listen(port, () => {
     console.log(`🐶 멍뭉고치 서버가 http://localhost:${port} 에서 열렸어요! (GAME_SPEED=${Number(process.env.GAME_SPEED) || 1})`);
   });
