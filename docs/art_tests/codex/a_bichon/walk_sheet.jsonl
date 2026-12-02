@@ -1,0 +1,3 @@
+{"type":"thread.started","thread_id":"01a2340b-850e-7600-9816-d911f3758dac"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’m using the imagegen skill in built-in mode to create the six-frame walk cycle from your reference."}}

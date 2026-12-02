@@ -1,0 +1,3 @@
+{"type":"thread.started","thread_id":"01a2340b-85c7-7b03-a007-633f2079a124"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’ll use the imagegen skill’s built-in tool with your reference to create the six front-facing expressions."}}
