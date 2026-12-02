@@ -1,0 +1,170 @@
+<title>멍뭉 세계 그림 검수</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a kids' game art review, warm and playful
+   IDEA a game build's art check-in: the art running as it will in the game
+   PICTURE the 멍뭉런 stage running live with the corgi, tap to jump
+   COLOUR cream ground, cocoa ink, strawberry pink + grass green, butter accent
+   TYPE Jua display + Gowun Dodum text
+   LAYOUT laptop: title row, wide runner stage, then room + notes side by side; phone: stacked, stage first */
+:root{color-scheme:light dark;--bg:light-dark(#fff6e8,#1f1714);--card:light-dark(#fffdf8,#2a201c);--ink:light-dark(#4a3330,#f6e7da);--soft:light-dark(#8a6a60,#c9ab9c);--pink:#ff8fab;--green:#7cc46f;--butter:#ffd34d;--line:light-dark(#ead7c3,#4a3a33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1,h2{font-family:Jua,system-ui,sans-serif;font-weight:400;letter-spacing:-.01em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:8px}
+.lede{color:var(--soft);margin:6px 0 0}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{font:inherit;font-family:Jua,sans-serif;font-size:17px;min-height:44px;padding:6px 16px;border-radius:999px;border:3px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--butter);color:#4a3330}
+.stage{position:relative;margin-top:16px;border:4px solid #4a3330;border-radius:20px;overflow:hidden;aspect-ratio:16/8;background:#cde;touch-action:manipulation;cursor:pointer}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hint{position:absolute;left:12px;bottom:10px;background:rgba(255,253,248,.92);color:#4a3330;border:2px solid #4a3330;border-radius:999px;padding:4px 12px;font-size:14px}
+.score{position:absolute;right:12px;top:10px;background:rgba(255,253,248,.92);color:#4a3330;border:2px solid #4a3330;border-radius:999px;padding:4px 12px;font-family:Jua,sans-serif;font-size:18px}
+.grid2{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+.room{position:relative;width:100%;aspect-ratio:9/16;border:4px solid #4a3330;border-radius:24px;overflow:hidden;background:#f3d9c0}
+.room img{position:absolute;pointer-events:none}
+.room .bg{inset:0;width:100%;height:100%;object-fit:cover}
+.room .dog{transition:left .9s ease-in-out}
+.notes{display:grid;gap:14px}
+.note{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.note b{font-family:Jua,sans-serif;font-weight:400;font-size:19px}
+.note ul{margin:6px 0 0;padding-left:20px}
+.ok{color:#3f8f3a}.todo{color:#c85a6e}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px;margin-top:12px}
+.icons div{background:var(--card);border:2px solid var(--line);border-radius:14px;aspect-ratio:1;display:grid;place-items:center;padding:8px}
+.icons img{max-width:100%;max-height:100%}
+.ui{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:12px}
+.ui div{background:repeating-conic-gradient(#e9e2da 0 25%,#f7f2ec 0 50%) 0 0/16px 16px;border-radius:14px;display:grid;place-items:center;padding:10px;min-height:110px}
+.ui img{max-height:130px;max-width:100%}
+img{max-width:100%}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:12px}
+.sheets figure{margin:0;background:repeating-conic-gradient(#e9e2da 0 25%,#f7f2ec 0 50%) 0 0/16px 16px;border-radius:14px;overflow:hidden}
+.sheets figcaption{background:var(--card);padding:4px 10px;font-size:13px;color:var(--soft)}
+details summary{cursor:pointer;font-family:Jua,sans-serif;font-size:20px}
+@media(max-width:720px){.grid2{grid-template-columns:minmax(0,1fr)}.room{max-width:340px;margin:0 auto}.stage{aspect-ratio:4/3}}
+@media(prefers-reduced-motion:reduce){.room .dog{transition:none}}
+</style>
+
+<section class="band">
+  <div class="head">
+    <div><h1>멍뭉 세계 그림 1차 검수</h1><p class="lede">Codex로 만든 25장을 게임처럼 움직여 봤어요. 그림을 누르면 코기가 점프해요.</p></div>
+    <div class="tabs" id="maps"></div>
+  </div>
+  <div class="stage" id="stage"><canvas id="cv"></canvas><span class="score" id="score">🦴 0</span><span class="hint">누르거나 스페이스: 점프 · 아래 화살표: 엎드리기</span></div>
+</section>
+
+<section class="band grid2">
+  <div>
+    <div class="tabs" id="roomTabs"><button aria-pressed="true" data-t="day">☀️ 낮</button><button aria-pressed="false" data-t="night">🌙 밤</button></div>
+    <div class="room" id="room" style="margin-top:12px"></div>
+  </div>
+  <div class="notes">
+    <h2>집 방과 확인할 점</h2>
+    <div class="note"><b class="ok">잘 된 것</b><ul>
+      <li>A안 강아지와 선 굵기·색감이 같아요. 코기를 올려도 한 그림처럼 보여요.</li>
+      <li>멍뭉런 4맵 모두 먼 배경·가까운 풍경·땅·장애물이 따로 나와서 겹쳐 움직일 수 있어요.</li>
+      <li>밤 방은 낮 방과 구도가 똑같아서 바로 바꿔 끼울 수 있어요.</li>
+      <li>가구 16개, 아이콘 32개, UI 조각이 모두 투명 배경이에요.</li>
+    </ul></div>
+    <div class="note"><b class="todo">손볼 것</b><ul>
+      <li>땅 그림이 16:9로 와서 아래 띠만 잘라 썼어요. 다음엔 처음부터 띠로 요청해요.</li>
+      <li>배경을 끊김 없이 이으려고 양 끝을 섞었더니, 가까이 보면 섞인 자리에 살짝 겹친 흔적이 있어요.</li>
+      <li>가구는 정면에 가깝게 그려져서 방 바닥 원근과 조금 달라요. 실제 배치할 때 크기와 위치를 맞춰야 해요.</li>
+      <li>방 그림은 세로 9:16이라 휴대폰 화면에 맞아요. 태블릿에서는 양옆을 늘려 그려야 해요.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>아이콘 · 멍뭉런 아이템</h2>
+  <div class="icons" id="icons"></div>
+  <h2 style="margin-top:28px">UI 조각</h2>
+  <div class="ui" id="ui"></div>
+</section>
+
+<section class="band">
+  <details><summary>원본 시트 25장 보기</summary><div class="sheets" id="sheets"></div></details>
+</section>
+
+<script>
+{
+const D = /*DATA*/null;
+const img = (o) => { const i = new Image(); i.src = o.src; return i; };
+const $ = (s) => document.querySelector(s);
+// ---------- 멍뭉런 ----------
+const cv = $('#cv'); const ctx = cv.getContext('2d');
+const maps = Object.keys(D.maps);
+let cur = 'meadow'; let L = {};
+const corgi = {}; for (const [k, v] of Object.entries(D.corgi)) corgi[k] = img(v);
+const load = (m) => { const M = D.maps[m]; L = { far: img(M.far), near: img(M.near), ground: img(M.ground), obj: {} }; for (const [k, v] of Object.entries(M.obj)) L.obj[k] = img(v); objs = []; t0 = performance.now(); };
+$('#maps').innerHTML = maps.map((m) => `<button data-m="${m}" aria-pressed="${m === cur}">${D.maps[m].name}</button>`).join('');
+$('#maps').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cur = b.dataset.m; document.querySelectorAll('#maps button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); load(cur); });
+let objs = []; let t0 = performance.now(); let last = performance.now(); let x = 0; let spawnIn = 1; let score = 0;
+const dog = { y: 0, vy: 0, slide: 0 };
+const jump = () => { if (dog.y === 0) dog.vy = 1.55; };
+$('#stage').addEventListener('pointerdown', jump);
+addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump(); } if (e.code === 'ArrowDown') { e.preventDefault(); dog.slide = 0.8; } });
+const tile = (im, y, h, speed) => { if (!im.complete || !im.naturalWidth) return; const w = im.naturalWidth * h / im.naturalHeight; let ox = -((x * speed) % w); for (; ox < cv.width; ox += w) ctx.drawImage(im, Math.floor(ox), y, Math.ceil(w) + 1, h); };
+const kinds = ['low', 'blocks', 'crates', 'coin', 'coin', 'line', 'bird'];
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const r = cv.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  const Wc = cv.width; const Hc = cv.height; const speed = Hc * 0.55;
+  x += speed * dt;
+  const gh = Hc * 0.2; const gy = Hc - gh;
+  ctx.clearRect(0, 0, Wc, Hc);
+  tile(L.far, 0, Hc, 0.15);
+  tile(L.near, gy - Hc * 0.55 + Hc * 0.04, Hc * 0.55, 0.45);
+  tile(L.ground, gy - gh * 0.12, gh * 1.12, 1);
+  spawnIn -= dt;
+  if (spawnIn <= 0) { const k = kinds[Math.floor(Math.random() * kinds.length)]; objs.push({ k, x: Wc + 40, t: 0, got: false }); spawnIn = 0.9 + Math.random() * 1.1; }
+  const dh = Hc * 0.3; const dx = Wc * 0.18;
+  dog.vy -= dt * 4.2; dog.y = Math.max(0, dog.y + dog.vy * dt * Hc * 0.55); if (dog.y === 0) dog.vy = Math.max(0, dog.vy);
+  dog.slide = Math.max(0, dog.slide - dt);
+  for (const o of objs) {
+    o.x -= speed * dt; o.t += dt;
+    const key = o.k === 'bird' ? (Math.floor(o.t * 6) % 2 ? 'bird1' : 'bird2') : o.k;
+    const im = L.obj[key]; if (!im || !im.complete) continue;
+    const h = { low: 0.17, blocks: 0.3, crates: 0.22, coin: 0.09, line: 0.3, bird: 0.12 }[o.k] * Hc;
+    const w = im.naturalWidth * h / im.naturalHeight;
+    const y = o.k === 'coin' ? gy - Hc * 0.33 : o.k === 'bird' ? gy - Hc * 0.55 : gy - h + 4;
+    if (o.k === 'coin' && !o.got && Math.abs(o.x + w / 2 - (dx + dh * 0.6)) < w && dog.y > Hc * 0.1) { o.got = true; score++; $('#score').textContent = `🦴 ${score}`; }
+    if (!o.got) ctx.drawImage(im, o.x, y, w, h);
+  }
+  objs = objs.filter((o) => o.x > -400);
+  const run = ['run_1', 'run_2', 'run_3', 'run_4', 'run_5', 'run_6'];
+  let f = run[Math.floor(now / 70) % 6];
+  if (dog.y > 0) f = dog.vy > 0.6 ? 'j_up' : dog.vy > -0.4 ? 'j_peak' : 'j_fall';
+  else if (dog.slide > 0) f = Math.floor(now / 120) % 2 ? 'slide_1' : 'slide_2';
+  const ci = corgi[f] || corgi.run_1;
+  if (ci && ci.complete && ci.naturalWidth) { const w = ci.naturalWidth * dh / ci.naturalHeight; ctx.drawImage(ci, dx, gy - dh + dh * 0.06 - dog.y, w, dh); }
+  requestAnimationFrame(frame);
+}
+load(cur); requestAnimationFrame(frame);
+// ---------- 집 방 ----------
+const room = $('#room');
+const F = D.furni;
+// [가구 번호, 왼쪽%, 아래쪽%, 너비%] — 바닥 가구는 아래 기준, 벽 장식은 위 기준
+const place = [[4, 22, 14, 44, 'floor'], [3, 2, 44, 20, 'floor'], [2, 70, 44, 30, 'floor'], [0, 6, 22, 34, 'floor'], [1, 62, 20, 30, 'floor'], [7, 58, 31, 22, 'floor'], [8, 72, 8, 18, 'wall'], [9, 74, 22, 14, 'wall']];
+const bgImg = document.createElement('img'); bgImg.className = 'bg'; bgImg.alt = '';
+room.append(bgImg);
+for (const [i, l, b, w, kind] of place) { if (!F[i]) continue; const e = document.createElement('img'); e.src = F[i].src; e.alt = ''; e.style.left = `${l}%`; e.style.width = `${w}%`; if (kind === 'floor') e.style.bottom = `${b}%`; else e.style.top = `${b}%`; room.append(e); }
+const dogEl = document.createElement('img'); dogEl.className = 'dog'; dogEl.alt = '코기'; dogEl.src = (D.corgi.pose_front || D.corgi.pose_sit || D.corgi.run_1).src;
+Object.assign(dogEl.style, { left: '36%', bottom: '17%', width: '30%' }); room.append(dogEl);
+const setRoom = (t) => { bgImg.src = D.room[t].src; document.querySelectorAll('#roomTabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === t))); };
+$('#roomTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setRoom(b.dataset.t); });
+setRoom('day');
+room.addEventListener('pointerdown', (e) => { const r = room.getBoundingClientRect(); const p = ((e.clientX - r.left) / r.width) * 100 - 15; dogEl.style.left = `${Math.max(0, Math.min(70, p))}%`; });
+// ---------- 아이콘 · UI · 시트 ----------
+$('#icons').innerHTML = [...D.icons, ...D.items].map((o) => `<div><img src="${o.src}" alt=""></div>`).join('');
+$('#ui').innerHTML = [...D.ui, ...D.finish].map((o) => `<div><img src="${o.src}" alt=""></div>`).join('');
+$('#sheets').innerHTML = D.sheets.map((o) => `<figure><img src="${o.src}" alt="" loading="lazy"><figcaption>${o.name.replace(/[<>&"]/g, '')}</figcaption></figure>`).join('');
+}
+</script>

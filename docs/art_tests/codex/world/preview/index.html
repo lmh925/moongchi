@@ -1,0 +1,170 @@
+<title>멍뭉 세계 그림 검수</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a kids' game art review, warm and playful
+   IDEA a game build's art check-in: the art running as it will in the game
+   PICTURE the 멍뭉런 stage running live with the corgi, tap to jump
+   COLOUR cream ground, cocoa ink, strawberry pink + grass green, butter accent
+   TYPE Jua display + Gowun Dodum text
+   LAYOUT laptop: title row, wide runner stage, then room + notes side by side; phone: stacked, stage first */
+:root{color-scheme:light dark;--bg:light-dark(#fff6e8,#1f1714);--card:light-dark(#fffdf8,#2a201c);--ink:light-dark(#4a3330,#f6e7da);--soft:light-dark(#8a6a60,#c9ab9c);--pink:#ff8fab;--green:#7cc46f;--butter:#ffd34d;--line:light-dark(#ead7c3,#4a3a33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1,h2{font-family:Jua,system-ui,sans-serif;font-weight:400;letter-spacing:-.01em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:8px}
+.lede{color:var(--soft);margin:6px 0 0}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{font:inherit;font-family:Jua,sans-serif;font-size:17px;min-height:44px;padding:6px 16px;border-radius:999px;border:3px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--butter);color:#4a3330}
+.stage{position:relative;margin-top:16px;border:4px solid #4a3330;border-radius:20px;overflow:hidden;aspect-ratio:16/8;background:#cde;touch-action:manipulation;cursor:pointer}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hint{position:absolute;left:12px;bottom:10px;background:rgba(255,253,248,.92);color:#4a3330;border:2px solid #4a3330;border-radius:999px;padding:4px 12px;font-size:14px}
+.score{position:absolute;right:12px;top:10px;background:rgba(255,253,248,.92);color:#4a3330;border:2px solid #4a3330;border-radius:999px;padding:4px 12px;font-family:Jua,sans-serif;font-size:18px}
+.grid2{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+.room{position:relative;width:100%;aspect-ratio:9/16;border:4px solid #4a3330;border-radius:24px;overflow:hidden;background:#f3d9c0}
+.room img{position:absolute;pointer-events:none}
+.room .bg{inset:0;width:100%;height:100%;object-fit:cover}
+.room .dog{transition:left .9s ease-in-out}
+.notes{display:grid;gap:14px}
+.note{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.note b{font-family:Jua,sans-serif;font-weight:400;font-size:19px}
+.note ul{margin:6px 0 0;padding-left:20px}
+.ok{color:#3f8f3a}.todo{color:#c85a6e}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px;margin-top:12px}
+.icons div{background:var(--card);border:2px solid var(--line);border-radius:14px;aspect-ratio:1;display:grid;place-items:center;padding:8px}
+.icons img{max-width:100%;max-height:100%}
+.ui{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:12px}
+.ui div{background:repeating-conic-gradient(#e9e2da 0 25%,#f7f2ec 0 50%) 0 0/16px 16px;border-radius:14px;display:grid;place-items:center;padding:10px;min-height:110px}
+.ui img{max-height:130px;max-width:100%}
+img{max-width:100%}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:12px}
+.sheets figure{margin:0;background:repeating-conic-gradient(#e9e2da 0 25%,#f7f2ec 0 50%) 0 0/16px 16px;border-radius:14px;overflow:hidden}
+.sheets figcaption{background:var(--card);padding:4px 10px;font-size:13px;color:var(--soft)}
+details summary{cursor:pointer;font-family:Jua,sans-serif;font-size:20px}
+@media(max-width:720px){.grid2{grid-template-columns:minmax(0,1fr)}.room{max-width:340px;margin:0 auto}.stage{aspect-ratio:4/3}}
+@media(prefers-reduced-motion:reduce){.room .dog{transition:none}}
+</style>
+
+<section class="band">
+  <div class="head">
+    <div><h1>멍뭉 세계 그림 1차 검수</h1><p class="lede">Codex로 만든 25장을 게임처럼 움직여 봤어요. 그림을 누르면 코기가 점프해요.</p></div>
+    <div class="tabs" id="maps"></div>
+  </div>
+  <div class="stage" id="stage"><canvas id="cv"></canvas><span class="score" id="score">🦴 0</span><span class="hint">누르거나 스페이스: 점프 · 아래 화살표: 엎드리기</span></div>
+</section>
+
+<section class="band grid2">
+  <div>
+    <div class="tabs" id="roomTabs"><button aria-pressed="true" data-t="day">☀️ 낮</button><button aria-pressed="false" data-t="night">🌙 밤</button></div>
+    <div class="room" id="room" style="margin-top:12px"></div>
+  </div>
+  <div class="notes">
+    <h2>집 방과 확인할 점</h2>
+    <div class="note"><b class="ok">잘 된 것</b><ul>
+      <li>A안 강아지와 선 굵기·색감이 같아요. 코기를 올려도 한 그림처럼 보여요.</li>
+      <li>멍뭉런 4맵 모두 먼 배경·가까운 풍경·땅·장애물이 따로 나와서 겹쳐 움직일 수 있어요.</li>
+      <li>밤 방은 낮 방과 구도가 똑같아서 바로 바꿔 끼울 수 있어요.</li>
+      <li>가구 16개, 아이콘 32개, UI 조각이 모두 투명 배경이에요.</li>
+    </ul></div>
+    <div class="note"><b class="todo">손볼 것</b><ul>
+      <li>땅 그림이 16:9로 와서 아래 띠만 잘라 썼어요. 다음엔 처음부터 띠로 요청해요.</li>
+      <li>배경을 끊김 없이 이으려고 양 끝을 섞었더니, 가까이 보면 섞인 자리에 살짝 겹친 흔적이 있어요.</li>
+      <li>가구는 정면에 가깝게 그려져서 방 바닥 원근과 조금 달라요. 실제 배치할 때 크기와 위치를 맞춰야 해요.</li>
+      <li>방 그림은 세로 9:16이라 휴대폰 화면에 맞아요. 태블릿에서는 양옆을 늘려 그려야 해요.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>아이콘 · 멍뭉런 아이템</h2>
+  <div class="icons" id="icons"></div>
+  <h2 style="margin-top:28px">UI 조각</h2>
+  <div class="ui" id="ui"></div>
+</section>
+
+<section class="band">
+  <details><summary>원본 시트 25장 보기</summary><div class="sheets" id="sheets"></div></details>
+</section>
+
+<script>
+{
+const D = {"maps": {"meadow": {"name": "초록 들판", "far": {"src": "assets/meadow_far.webp", "w": 563, "h": 360}, "near": {"src": "assets/meadow_near.webp", "w": 563, "h": 360}, "ground": {"src": "assets/meadow_ground.webp", "w": 661, "h": 110}, "obj": {"low": {"src": "assets/meadow_low.webp", "w": 186, "h": 220}, "blocks": {"src": "assets/meadow_blocks.webp", "w": 106, "h": 220}, "crates": {"src": "assets/meadow_crates.webp", "w": 212, "h": 220}, "line": {"src": "assets/meadow_line.webp", "w": 220, "h": 101}, "bird1": {"src": "assets/meadow_bird1.webp", "w": 220, "h": 162}, "bird2": {"src": "assets/meadow_bird2.webp", "w": 220, "h": 161}, "plat": {"src": "assets/meadow_plat.webp", "w": 220, "h": 72}, "coin": {"src": "assets/meadow_coin.webp", "w": 189, "h": 122}, "holeL": {"src": "assets/meadow_holeL.webp", "w": 214, "h": 195}, "holeR": {"src": "assets/meadow_holeR.webp", "w": 215, "h": 197}}}, "beach": {"name": "햇살 바닷가", "far": {"src": "assets/beach_far.webp", "w": 563, "h": 360}, "near": {"src": "assets/beach_near.webp", "w": 563, "h": 360}, "ground": {"src": "assets/beach_ground.webp", "w": 604, "h": 110}, "obj": {"low": {"src": "assets/beach_low.webp", "w": 220, "h": 157}, "blocks": {"src": "assets/beach_blocks.webp", "w": 112, "h": 220}, "crates": {"src": "assets/beach_crates.webp", "w": 187, "h": 220}, "line": {"src": "assets/beach_line.webp", "w": 220, "h": 106}, "bird1": {"src": "assets/beach_bird1.webp", "w": 220, "h": 188}, "bird2": {"src": "assets/beach_bird2.webp", "w": 220, "h": 190}, "plat": {"src": "assets/beach_plat.webp", "w": 220, "h": 76}, "coin": {"src": "assets/beach_coin.webp", "w": 195, "h": 164}, "holeL": {"src": "assets/beach_holeL.webp", "w": 220, "h": 137}, "holeR": {"src": "assets/beach_holeR.webp", "w": 220, "h": 122}}}, "snow": {"name": "눈꽃 마을", "far": {"src": "assets/snow_far.webp", "w": 563, "h": 360}, "near": {"src": "assets/snow_near.webp", "w": 563, "h": 360}, "ground": {"src": "assets/snow_ground.webp", "w": 618, "h": 110}, "obj": {"low": {"src": "assets/snow_low.webp", "w": 213, "h": 220}, "blocks": {"src": "assets/snow_blocks.webp", "w": 105, "h": 220}, "crates": {"src": "assets/snow_crates.webp", "w": 185, "h": 220}, "line": {"src": "assets/snow_line.webp", "w": 220, "h": 101}, "bird1": {"src": "assets/snow_bird1.webp", "w": 220, "h": 189}, "bird2": {"src": "assets/snow_bird2.webp", "w": 220, "h": 160}, "plat": {"src": "assets/snow_plat.webp", "w": 220, "h": 69}, "coin": {"src": "assets/snow_coin.webp", "w": 205, "h": 159}, "holeL": {"src": "assets/snow_holeL.webp", "w": 220, "h": 128}, "holeR": {"src": "assets/snow_holeR.webp", "w": 220, "h": 129}}}, "candy": {"name": "사탕 나라", "far": {"src": "assets/candy_far.webp", "w": 563, "h": 360}, "near": {"src": "assets/candy_near.webp", "w": 563, "h": 360}, "ground": {"src": "assets/candy_ground.webp", "w": 713, "h": 110}, "obj": {"low": {"src": "assets/candy_low.webp", "w": 177, "h": 220}, "blocks": {"src": "assets/candy_blocks.webp", "w": 102, "h": 220}, "crates": {"src": "assets/candy_crates.webp", "w": 156, "h": 220}, "line": {"src": "assets/candy_line.webp", "w": 220, "h": 129}, "bird1": {"src": "assets/candy_bird1.webp", "w": 220, "h": 162}, "bird2": {"src": "assets/candy_bird2.webp", "w": 220, "h": 188}, "plat": {"src": "assets/candy_plat.webp", "w": 220, "h": 48}, "coin": {"src": "assets/candy_coin.webp", "w": 220, "h": 131}, "holeL": {"src": "assets/candy_holeL.webp", "w": 220, "h": 92}, "holeR": {"src": "assets/candy_holeR.webp", "w": 220, "h": 76}}}}, "corgi": {"run_1": {"src": "assets/corgi_run_1.webp", "w": 270, "h": 200}, "run_2": {"src": "assets/corgi_run_2.webp", "w": 252, "h": 200}, "run_3": {"src": "assets/corgi_run_3.webp", "w": 225, "h": 200}, "run_4": {"src": "assets/corgi_run_4.webp", "w": 224, "h": 200}, "run_5": {"src": "assets/corgi_run_5.webp", "w": 212, "h": 200}, "run_6": {"src": "assets/corgi_run_6.webp", "w": 257, "h": 200}, "j_up": {"src": "assets/corgi_j_up.webp", "w": 153, "h": 200}, "j_peak": {"src": "assets/corgi_j_peak.webp", "w": 163, "h": 200}, "j_fall": {"src": "assets/corgi_j_fall.webp", "w": 183, "h": 200}, "j_land": {"src": "assets/corgi_j_land.webp", "w": 250, "h": 200}, "slide_1": {"src": "assets/corgi_slide_1.webp", "w": 325, "h": 200}, "slide_2": {"src": "assets/corgi_slide_2.webp", "w": 316, "h": 200}, "pose_sit": {"src": "assets/corgi_pose_sit.webp", "w": 189, "h": 200}, "pose_front": {"src": "assets/corgi_pose_front.webp", "w": 123, "h": 200}}, "room": {"day": {"src": "assets/room_day.webp", "w": 507, "h": 900}, "night": {"src": "assets/room_night.webp", "w": 507, "h": 900}}, "furni": [{"src": "assets/furniture_1_0.webp", "w": 296, "h": 240}, {"src": "assets/furniture_1_1.webp", "w": 300, "h": 105}, {"src": "assets/furniture_1_2.webp", "w": 262, "h": 240}, {"src": "assets/furniture_1_3.webp", "w": 199, "h": 240}, {"src": "assets/furniture_1_4.webp", "w": 300, "h": 206}, {"src": "assets/furniture_1_5.webp", "w": 300, "h": 216}, {"src": "assets/furniture_1_6.webp", "w": 113, "h": 240}, {"src": "assets/furniture_1_7.webp", "w": 292, "h": 240}, {"src": "assets/furniture_2_0.webp", "w": 229, "h": 240}, {"src": "assets/furniture_2_1.webp", "w": 228, "h": 240}, {"src": "assets/furniture_2_2.webp", "w": 300, "h": 235}, {"src": "assets/furniture_2_3.webp", "w": 258, "h": 240}, {"src": "assets/furniture_2_4.webp", "w": 147, "h": 240}, {"src": "assets/furniture_2_5.webp", "w": 235, "h": 240}, {"src": "assets/furniture_2_6.webp", "w": 225, "h": 240}, {"src": "assets/furniture_2_7.webp", "w": 277, "h": 240}], "icons": [{"src": "assets/ui_icons_1_0.webp", "w": 128, "h": 128}, {"src": "assets/ui_icons_1_1.webp", "w": 128, "h": 128}, {"src": "assets/ui_icons_1_2.webp", "w": 128, "h": 128}, {"src": "assets/ui_icons_1_3.webp", "w": 128, "h": 128}, {"src": "assets/ui_icons_1_4.webp", "w": 128, "h": 128}, {"src": "assets/ui_icons_1_5.webp", "w": 128, "h": 128}, {"src": "assets/ui_icons_1_6.webp", "w": 128, "h": 128}, {"src": "assets/ui_icons_1_7.webp", "w": 128, "h": 127}, {"src": "assets/ui_icons_1_8.webp", "w": 128, "h": 125}, {"src": "assets/ui_icons_1_9.webp", "w": 128, "h": 126}, {"src": "assets/ui_icons_1_10.webp", "w": 128, "h": 126}, {"src": "assets/ui_icons_1_11.webp", "w": 128, "h": 125}, {"src": "assets/ui_icons_1_12.webp", "w": 128, "h": 127}, {"src": "assets/ui_icons_1_13.webp", "w": 128, "h": 128}, {"src": "assets/ui_icons_1_14.webp", "w": 128, "h": 128}, {"src": "assets/ui_icons_1_15.webp", "w": 128, "h": 127}, {"src": "assets/ui_icons_2_0.webp", "w": 128, "h": 109}, {"src": "assets/ui_icons_2_1.webp", "w": 128, "h": 113}, {"src": "assets/ui_icons_2_2.webp", "w": 128, "h": 105}, {"src": "assets/ui_icons_2_3.webp", "w": 128, "h": 87}, {"src": "assets/ui_icons_2_4.webp", "w": 114, "h": 128}, {"src": "assets/ui_icons_2_5.webp", "w": 128, "h": 118}, {"src": "assets/ui_icons_2_6.webp", "w": 114, "h": 128}, {"src": "assets/ui_icons_2_7.webp", "w": 128, "h": 96}, {"src": "assets/ui_icons_2_8.webp", "w": 128, "h": 111}, {"src": "assets/ui_icons_2_9.webp", "w": 128, "h": 82}, {"src": "assets/ui_icons_2_10.webp", "w": 83, "h": 62}, {"src": "assets/ui_icons_2_11.webp", "w": 128, "h": 124}, {"src": "assets/ui_icons_2_12.webp", "w": 98, "h": 128}, {"src": "assets/ui_icons_2_13.webp", "w": 79, "h": 128}, {"src": "assets/ui_icons_2_14.webp", "w": 127, "h": 128}, {"src": "assets/ui_icons_2_15.webp", "w": 110, "h": 128}, {"src": "assets/ui_icons_2_16.webp", "w": 128, "h": 106}, {"src": "assets/ui_icons_2_17.webp", "w": 128, "h": 127}], "ui": [{"src": "assets/ui_panels_0.webp", "w": 560, "h": 129}, {"src": "assets/ui_panels_1.webp", "w": 441, "h": 260}, {"src": "assets/ui_panels_2.webp", "w": 560, "h": 147}, {"src": "assets/ui_panels_3.webp", "w": 560, "h": 144}, {"src": "assets/ui_panels_4.webp", "w": 240, "h": 247}, {"src": "assets/ui_panels_5.webp", "w": 58, "h": 58}, {"src": "assets/ui_panels_6.webp", "w": 506, "h": 104}, {"src": "assets/ui_panels_7.webp", "w": 471, "h": 58}, {"src": "assets/ui_panels_8.webp", "w": 320, "h": 258}, {"src": "assets/ui_panels_9.webp", "w": 271, "h": 260}, {"src": "assets/ui_panels_10.webp", "w": 560, "h": 66}], "items": [{"src": "assets/items_0.webp", "w": 128, "h": 123}, {"src": "assets/items_1.webp", "w": 128, "h": 111}, {"src": "assets/items_2.webp", "w": 84, "h": 128}, {"src": "assets/items_3.webp", "w": 120, "h": 128}, {"src": "assets/items_4.webp", "w": 128, "h": 80}, {"src": "assets/items_5.webp", "w": 125, "h": 128}, {"src": "assets/items_6.webp", "w": 128, "h": 76}, {"src": "assets/items_7.webp", "w": 123, "h": 128}, {"src": "assets/items_8.webp", "w": 128, "h": 99}, {"src": "assets/items_9.webp", "w": 78, "h": 89}, {"src": "assets/items_10.webp", "w": 63, "h": 72}, {"src": "assets/items_11.webp", "w": 118, "h": 128}, {"src": "assets/items_12.webp", "w": 74, "h": 85}, {"src": "assets/items_13.webp", "w": 64, "h": 72}, {"src": "assets/items_14.webp", "w": 128, "h": 127}, {"src": "assets/items_15.webp", "w": 128, "h": 126}], "finish": [{"src": "assets/finish_0.webp", "w": 520, "h": 418}, {"src": "assets/finish_1.webp", "w": 347, "h": 408}, {"src": "assets/finish_2.webp", "w": 76, "h": 75}, {"src": "assets/finish_3.webp", "w": 520, "h": 53}, {"src": "assets/finish_4.webp", "w": 188, "h": 225}, {"src": "assets/finish_5.webp", "w": 78, "h": 70}, {"src": "assets/finish_6.webp", "w": 71, "h": 63}, {"src": "assets/finish_7.webp", "w": 68, "h": 61}, {"src": "assets/finish_8.webp", "w": 163, "h": 209}, {"src": "assets/finish_9.webp", "w": 77, "h": 71}], "sheets": [{"name": "furniture_1", "src": "assets/sheet_furniture_1.webp", "w": 640, "h": 427}, {"name": "furniture_2", "src": "assets/sheet_furniture_2.webp", "w": 640, "h": 427}, {"name": "room_day", "src": "assets/sheet_room_day.webp", "w": 640, "h": 1137}, {"name": "room_night", "src": "assets/sheet_room_night.webp", "w": 640, "h": 1137}, {"name": "run_beach_far", "src": "assets/sheet_run_beach_far.webp", "w": 640, "h": 360}, {"name": "run_beach_ground", "src": "assets/sheet_run_beach_ground.webp", "w": 640, "h": 103}, {"name": "run_beach_near", "src": "assets/sheet_run_beach_near.webp", "w": 640, "h": 360}, {"name": "run_beach_objects", "src": "assets/sheet_run_beach_objects.webp", "w": 640, "h": 427}, {"name": "run_candy_far", "src": "assets/sheet_run_candy_far.webp", "w": 640, "h": 360}, {"name": "run_candy_ground", "src": "assets/sheet_run_candy_ground.webp", "w": 640, "h": 87}, {"name": "run_candy_near", "src": "assets/sheet_run_candy_near.webp", "w": 640, "h": 360}, {"name": "run_candy_objects", "src": "assets/sheet_run_candy_objects.webp", "w": 640, "h": 427}, {"name": "run_finish", "src": "assets/sheet_run_finish.webp", "w": 640, "h": 427}, {"name": "run_items", "src": "assets/sheet_run_items.webp", "w": 640, "h": 427}, {"name": "run_meadow_far", "src": "assets/sheet_run_meadow_far.webp", "w": 640, "h": 360}, {"name": "run_meadow_ground", "src": "assets/sheet_run_meadow_ground.webp", "w": 640, "h": 94}, {"name": "run_meadow_near", "src": "assets/sheet_run_meadow_near.webp", "w": 640, "h": 360}, {"name": "run_meadow_objects", "src": "assets/sheet_run_meadow_objects.webp", "w": 640, "h": 427}, {"name": "run_snow_far", "src": "assets/sheet_run_snow_far.webp", "w": 640, "h": 360}, {"name": "run_snow_ground", "src": "assets/sheet_run_snow_ground.webp", "w": 640, "h": 100}, {"name": "run_snow_near", "src": "assets/sheet_run_snow_near.webp", "w": 640, "h": 360}, {"name": "run_snow_objects", "src": "assets/sheet_run_snow_objects.webp", "w": 640, "h": 427}, {"name": "ui_icons_1", "src": "assets/sheet_ui_icons_1.webp", "w": 640, "h": 640}, {"name": "ui_icons_2", "src": "assets/sheet_ui_icons_2.webp", "w": 640, "h": 640}, {"name": "ui_panels", "src": "assets/sheet_ui_panels.webp", "w": 640, "h": 427}]};
+const img = (o) => { const i = new Image(); i.src = o.src; return i; };
+const $ = (s) => document.querySelector(s);
+// ---------- 멍뭉런 ----------
+const cv = $('#cv'); const ctx = cv.getContext('2d');
+const maps = Object.keys(D.maps);
+let cur = 'meadow'; let L = {};
+const corgi = {}; for (const [k, v] of Object.entries(D.corgi)) corgi[k] = img(v);
+const load = (m) => { const M = D.maps[m]; L = { far: img(M.far), near: img(M.near), ground: img(M.ground), obj: {} }; for (const [k, v] of Object.entries(M.obj)) L.obj[k] = img(v); objs = []; t0 = performance.now(); };
+$('#maps').innerHTML = maps.map((m) => `<button data-m="${m}" aria-pressed="${m === cur}">${D.maps[m].name}</button>`).join('');
+$('#maps').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cur = b.dataset.m; document.querySelectorAll('#maps button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); load(cur); });
+let objs = []; let t0 = performance.now(); let last = performance.now(); let x = 0; let spawnIn = 1; let score = 0;
+const dog = { y: 0, vy: 0, slide: 0 };
+const jump = () => { if (dog.y === 0) dog.vy = 1.55; };
+$('#stage').addEventListener('pointerdown', jump);
+addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump(); } if (e.code === 'ArrowDown') { e.preventDefault(); dog.slide = 0.8; } });
+const tile = (im, y, h, speed) => { if (!im.complete || !im.naturalWidth) return; const w = im.naturalWidth * h / im.naturalHeight; let ox = -((x * speed) % w); for (; ox < cv.width; ox += w) ctx.drawImage(im, Math.floor(ox), y, Math.ceil(w) + 1, h); };
+const kinds = ['low', 'blocks', 'crates', 'coin', 'coin', 'line', 'bird'];
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const r = cv.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  const Wc = cv.width; const Hc = cv.height; const speed = Hc * 0.55;
+  x += speed * dt;
+  const gh = Hc * 0.2; const gy = Hc - gh;
+  ctx.clearRect(0, 0, Wc, Hc);
+  tile(L.far, 0, Hc, 0.15);
+  tile(L.near, gy - Hc * 0.55 + Hc * 0.04, Hc * 0.55, 0.45);
+  tile(L.ground, gy - gh * 0.12, gh * 1.12, 1);
+  spawnIn -= dt;
+  if (spawnIn <= 0) { const k = kinds[Math.floor(Math.random() * kinds.length)]; objs.push({ k, x: Wc + 40, t: 0, got: false }); spawnIn = 0.9 + Math.random() * 1.1; }
+  const dh = Hc * 0.3; const dx = Wc * 0.18;
+  dog.vy -= dt * 4.2; dog.y = Math.max(0, dog.y + dog.vy * dt * Hc * 0.55); if (dog.y === 0) dog.vy = Math.max(0, dog.vy);
+  dog.slide = Math.max(0, dog.slide - dt);
+  for (const o of objs) {
+    o.x -= speed * dt; o.t += dt;
+    const key = o.k === 'bird' ? (Math.floor(o.t * 6) % 2 ? 'bird1' : 'bird2') : o.k;
+    const im = L.obj[key]; if (!im || !im.complete) continue;
+    const h = { low: 0.17, blocks: 0.3, crates: 0.22, coin: 0.09, line: 0.3, bird: 0.12 }[o.k] * Hc;
+    const w = im.naturalWidth * h / im.naturalHeight;
+    const y = o.k === 'coin' ? gy - Hc * 0.33 : o.k === 'bird' ? gy - Hc * 0.55 : gy - h + 4;
+    if (o.k === 'coin' && !o.got && Math.abs(o.x + w / 2 - (dx + dh * 0.6)) < w && dog.y > Hc * 0.1) { o.got = true; score++; $('#score').textContent = `🦴 ${score}`; }
+    if (!o.got) ctx.drawImage(im, o.x, y, w, h);
+  }
+  objs = objs.filter((o) => o.x > -400);
+  const run = ['run_1', 'run_2', 'run_3', 'run_4', 'run_5', 'run_6'];
+  let f = run[Math.floor(now / 70) % 6];
+  if (dog.y > 0) f = dog.vy > 0.6 ? 'j_up' : dog.vy > -0.4 ? 'j_peak' : 'j_fall';
+  else if (dog.slide > 0) f = Math.floor(now / 120) % 2 ? 'slide_1' : 'slide_2';
+  const ci = corgi[f] || corgi.run_1;
+  if (ci && ci.complete && ci.naturalWidth) { const w = ci.naturalWidth * dh / ci.naturalHeight; ctx.drawImage(ci, dx, gy - dh + dh * 0.06 - dog.y, w, dh); }
+  requestAnimationFrame(frame);
+}
+load(cur); requestAnimationFrame(frame);
+// ---------- 집 방 ----------
+const room = $('#room');
+const F = D.furni;
+// [가구 번호, 왼쪽%, 아래쪽%, 너비%] — 바닥 가구는 아래 기준, 벽 장식은 위 기준
+const place = [[4, 22, 14, 44, 'floor'], [3, 2, 44, 20, 'floor'], [2, 70, 44, 30, 'floor'], [0, 6, 22, 34, 'floor'], [1, 62, 20, 30, 'floor'], [7, 58, 31, 22, 'floor'], [8, 72, 8, 18, 'wall'], [9, 74, 22, 14, 'wall']];
+const bgImg = document.createElement('img'); bgImg.className = 'bg'; bgImg.alt = '';
+room.append(bgImg);
+for (const [i, l, b, w, kind] of place) { if (!F[i]) continue; const e = document.createElement('img'); e.src = F[i].src; e.alt = ''; e.style.left = `${l}%`; e.style.width = `${w}%`; if (kind === 'floor') e.style.bottom = `${b}%`; else e.style.top = `${b}%`; room.append(e); }
+const dogEl = document.createElement('img'); dogEl.className = 'dog'; dogEl.alt = '코기'; dogEl.src = (D.corgi.pose_front || D.corgi.pose_sit || D.corgi.run_1).src;
+Object.assign(dogEl.style, { left: '36%', bottom: '17%', width: '30%' }); room.append(dogEl);
+const setRoom = (t) => { bgImg.src = D.room[t].src; document.querySelectorAll('#roomTabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === t))); };
+$('#roomTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setRoom(b.dataset.t); });
+setRoom('day');
+room.addEventListener('pointerdown', (e) => { const r = room.getBoundingClientRect(); const p = ((e.clientX - r.left) / r.width) * 100 - 15; dogEl.style.left = `${Math.max(0, Math.min(70, p))}%`; });
+// ---------- 아이콘 · UI · 시트 ----------
+$('#icons').innerHTML = [...D.icons, ...D.items].map((o) => `<div><img src="${o.src}" alt=""></div>`).join('');
+$('#ui').innerHTML = [...D.ui, ...D.finish].map((o) => `<div><img src="${o.src}" alt=""></div>`).join('');
+$('#sheets').innerHTML = D.sheets.map((o) => `<figure><img src="${o.src}" alt="" loading="lazy"><figcaption>${o.name.replace(/[<>&"]/g, '')}</figcaption></figure>`).join('');
+}
+</script>
