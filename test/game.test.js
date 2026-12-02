@@ -286,3 +286,33 @@ test('캡슐 뽑기 천장과 확률표: 10번째엔 레어 이상, 30번째엔 
   assert.equal(sp.complete, true);
   assert.equal(game.getUser(userId).coins, coins + sp.refund);
 });
+
+test('이달의 시리즈 기계: 그 시리즈 아이템만, 천장은 따로, 다 모으면 선물', async () => {
+  const { currentSeries, machineOdds } = await import('../shared/rules.js');
+  const { GACHA, GACHA_SERIES, ITEMS } = await import('../shared/data.js');
+  const { auth, game, db } = setup();
+  const { userId } = auth.signup('시리즈', '1111');
+  game.createDog(userId, { name: '콩', breed: 'bichon', personality: 'sweet' });
+  db.prepare('UPDATE users SET coins = 100000 WHERE id = ?').run(userId);
+  const s = currentSeries(game.now());
+  assert.ok(GACHA_SERIES[s.id]);
+  const r = game.gacha(userId, { machine: 'series' });
+  assert.ok(s.items.includes(r.itemId), '시리즈 아이템만 나와요');
+  const u = game.getUser(userId);
+  assert.equal(u.gachaSince.series.id, s.id);
+  assert.equal(u.gachaSince.rare ?? 0, 0, '기본 기계 천장은 그대로');
+  // 하나만 남기고 다 가지고 있으면 → 마지막 뽑기로 완성 선물
+  const rest = s.items.filter((id) => id !== s.items[0]);
+  db.prepare('UPDATE users SET owned = ? WHERE id = ?').run(JSON.stringify(rest), userId);
+  const coins = game.getUser(userId).coins;
+  const last = game.gacha(userId, { machine: 'series' });
+  assert.equal(last.itemId, s.items[0]);
+  assert.equal(last.seriesComplete.coins, GACHA.seriesGift.coins);
+  assert.equal(game.getUser(userId).coins, coins - GACHA.price + GACHA.seriesGift.coins);
+  assert.ok(last.events.some((e) => e.type === 'seriesComplete'));
+  assert.equal(machineOdds(game.getUser(userId), 'series', game.now()).complete, true);
+  assert.throws(() => game.gacha(userId, { machine: 'series' }), /다 모았어요/);
+  // 기본 기계는 계속 돼요 (다른 시리즈 아이템)
+  const b = game.gacha(userId, { machine: 'basic' });
+  assert.ok(ITEMS[b.itemId] && !s.items.includes(b.itemId));
+});

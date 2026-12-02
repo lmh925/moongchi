@@ -1913,3 +1913,19 @@ body:has(#modal-root .modal-wrap) .toast.show { transform: translate(-50%, 0); }
 .odds-item img { width: 40px; height: 40px; object-fit: contain; }
 .odds-item small { font-size: 10px; line-height: 1.1; word-break: keep-all; }
 .gacha-coins { font-size: 44px; }
+/* 🎁 뽑기 기계 고르기 */
+.machines { display: grid; gap: 10px; }
+.machine-card { border: 3px solid var(--ink); border-radius: 14px; padding: 10px 12px; background: #fff; display: grid; gap: 6px; box-shadow: 0 3px 0 var(--ink); }
+.machine-card.series { background: linear-gradient(180deg, #fff3c4, #ffe6ee); }
+.machine-head { display: flex; gap: 10px; align-items: center; }
+.machine-head b { display: block; font-size: 15px; }
+.machine-head small { color: var(--ink-soft); font-size: 12px; }
+.machine-emoji { font-size: 30px; }
+.machine-bar { height: 10px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; overflow: hidden; }
+.machine-bar > i { display: block; height: 100%; background: var(--pink); }
+.machine-peek { display: flex; flex-wrap: wrap; gap: 4px; }
+.machine-peek img { width: 30px; height: 30px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 6px; opacity: .35; filter: grayscale(1); }
+.machine-peek img.got { opacity: 1; filter: none; }
+.machine-card .pity { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.machine-card .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.machine-card .row .btn { flex: 1 1 0; white-space: nowrap; font-size: 15px; padding-inline: 8px; }

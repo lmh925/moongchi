@@ -371,7 +371,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   }));
 
   api.post('/gacha', authed, wrap((req) => {
-    const result = game.gacha(req.userId);
+    const result = game.gacha(req.userId, { machine: req.body?.machine === 'series' ? 'series' : 'basic' });
     return { ...me(req.userId, { events: result.events }), result };
   }));
 

@@ -545,7 +545,20 @@ export const GACHA = {
   // 천장: 이만큼 뽑는 동안 안 나오면 꼭 나와요 (10번째에 레어 이상, 30번째에 전설)
   pity: { rare: 10, epic: 30 },
   // 이미 가진 아이템은 나오지 않아요 (모두 모으면 뽑기 기계가 쉬어요)
+  seriesGift: { coins: 100, hearts: 3 }, // 이달의 시리즈를 다 모으면
 };
+
+// 🎁 이달의 시리즈 뽑기 기계: 테마 하나만 모아요 (기본 기계에는 모든 아이템이 그대로 있어요)
+export const GACHA_SERIES = {
+  night: { name: '별밤·구름', emoji: '🌙', items: ['star_glasses', 'halo', 'wall_night', 'wall_sky', 'floor_star', 'floor_cloud', 'rug_star', 'rug_rainbow', 'deco_lights', 'bed_cloud', 'toy_rocket', 'body_angel', 'round_glasses'] },
+  royal: { name: '공주·왕자', emoji: '👑', items: ['crown', 'body_princess', 'bed_castle', 'furni_wardrobe', 'body_tuxedo', 'bowtie', 'body_tutu', 'floor_marble', 'deco_neon', 'wall_heart', 'heart_glasses', 'rug_heart', 'floor_pink', 'rug_round', 'furni_piano', 'body_hanbok'] },
+  flower: { name: '꽃·과일', emoji: '🌸', items: ['ribbon', 'sprout', 'strawberry', 'flower', 'straw_hat', 'body_hoodie', 'body_dress', 'wall_pink', 'wall_lemon', 'floor_grass', 'rug_grass', 'furni_plant', 'toy_cactus', 'body_bee', 'body_ladybug', 'wall_forest'] },
+  costume: { name: '코스튬 놀이', emoji: '🦖', items: ['cat_ears', 'bunny_ears', 'wizard', 'body_dino', 'body_hero', 'body_witch', 'toy_dino', 'toy_robot', 'furni_arcade', 'bed_car', 'deco_poster', 'wall_candy', 'floor_candy', 'body_overall', 'deco_bunting'] },
+  ocean: { name: '바닷속', emoji: '🌊', items: ['pirate', 'pearl', 'body_shark', 'body_raincoat', 'wall_ocean', 'rug_ocean', 'bed_shell', 'furni_fishtank', 'toy_duck', 'sunglasses', 'bandana', 'body_stripe'] },
+  cozy: { name: '포근한 겨울집', emoji: '🏡', items: ['bear_hat', 'bib', 'bell', 'santa', 'body_santa', 'body_sweater', 'scarf', 'rug_check', 'rug_paw', 'floor_tile', 'furni_sofa', 'furni_bookcase', 'furni_lamp', 'deco_clock', 'bed_cushion', 'bed_house', 'bed_tent', 'toy_ball', 'toy_bone', 'toy_bear', 'toy_blocks', 'toy_yarn', 'wall_brick', 'wall_mint', 'deco_medals', 'medal'] },
+};
+// 달마다 바뀌는 시리즈 (한국 시간 기준 1월~12월)
+export const GACHA_SERIES_MONTHS = ['night', 'royal', 'flower', 'costume', 'ocean', 'cozy', 'ocean', 'night', 'royal', 'costume', 'flower', 'cozy'];
 
 export const DOG_SLOTS = ['head', 'neck', 'face', 'body'];
 export const ROOM_SLOTS = ['wallpaper', 'floor', 'deco', 'rug', 'bed', 'furni', 'toy'];

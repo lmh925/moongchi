@@ -9,7 +9,7 @@ import {
   applyDecay, computeStage, applyAction, learnableTricks, schoolDurationMs, kstDate, growthProgress, mood,
   specialForName, seasonActive, levelInfo, levelFromExp, levelRewards, talentStage, talentStages, talentEffects, unlockedTitles, unlockedEmotes, frameTier, runnerLevel, runnerMaps, runnerEnergy, useRunnerEnergy, expFor, trainLevel, recommendedCourse, examFor,
   zodiacOf, birthFlower, daysUntilBirthday,
-  gachaOdds, rollGacha,
+  gachaOdds, rollGacha, machineOdds,
 } from '../shared/rules.js';
 import { tx } from './db.js';
 import { tasteOf } from './village.js';
@@ -914,13 +914,16 @@ export class Game {
 
   // ---------- 캡슐 뽑기 ----------
   // special: 도장판 특별 캡슐 (공짜, 희귀 이상만, 오늘 무료 뽑기와 상관없어요)
-  gacha(userId, { special = false } = {}) {
+  // machine: 'basic' 모든 아이템 기계 | 'series' 이달의 시리즈 기계 (천장은 기계마다 따로 세요)
+  gacha(userId, { special = false, machine = 'basic' } = {}) {
     const run = () => {
       const user = this.getUser(userId);
       const today = kstDate(this.now());
-      const odds = gachaOdds(user.owned, user.gachaSince, { special });
+      const isSeries = !special && machine === 'series';
+      const odds = special ? gachaOdds(user.owned, {}, { special }) : machineOdds(user, isSeries ? 'series' : 'basic', this.now());
       // 모두 모았어요: 코인을 헛되이 쓰지 않게 기계가 쉬어요 (도장판 특별 캡슐은 코인으로 바꿔 줘요)
       if (odds.complete) {
+        if (isSeries) throw new GameError(`${odds.series.name} 시리즈를 다 모았어요! 다음 달 새 시리즈를 기다려요.`);
         if (!special) throw new GameError('캡슐 속 아이템을 모두 모았어요! 새 아이템이 나오면 다시 열려요.');
         const refund = RARITY.epic.refund;
         this.db.prepare('UPDATE users SET coins = coins + ? WHERE id = ?').run(refund, userId);
@@ -932,19 +935,25 @@ export class Game {
       const got = rollGacha(odds, this.rng);
       const { id: itemId, rarity } = got;
       user.owned.push(itemId);
-      // 천장 세기 (특별 캡슐은 세지 않아요)
-      const since = { rare: user.gachaSince.rare ?? 0, epic: user.gachaSince.epic ?? 0 };
-      if (!special) {
-        since.rare = rarity === 'common' ? since.rare + 1 : 0;
-        since.epic = rarity === 'epic' ? 0 : since.epic + 1;
+      // 천장 세기 (특별 캡슐은 세지 않아요, 시리즈 기계는 따로)
+      const since = { ...user.gachaSince };
+      const bump = (c = {}) => ({ ...c, rare: rarity === 'common' ? (c.rare ?? 0) + 1 : 0, epic: rarity === 'epic' ? 0 : (c.epic ?? 0) + 1 });
+      if (isSeries) since.series = bump(since.series?.id === odds.series.id ? since.series : { id: odds.series.id });
+      else if (!special) Object.assign(since, bump(since));
+      // 이달의 시리즈를 다 모으면 선물
+      let seriesComplete = null;
+      if (isSeries && odds.have + 1 === odds.total) {
+        seriesComplete = { id: odds.series.id, name: odds.series.name, ...GACHA.seriesGift };
       }
-      this.db.prepare('UPDATE users SET coins = coins - ?, owned = ?, gacha_date = ?, gacha_tickets = gacha_tickets - ?, gacha_since = ? WHERE id = ?')
-        .run(free || ticket || special ? 0 : GACHA.price, JSON.stringify(user.owned), special ? user.gachaDate : today, ticket ? 1 : 0, JSON.stringify(since), userId);
+      this.db.prepare('UPDATE users SET coins = coins - ? + ?, owned = ?, gacha_date = ?, gacha_tickets = gacha_tickets - ?, gacha_since = ? WHERE id = ?')
+        .run(free || ticket || special ? 0 : GACHA.price, seriesComplete ? seriesComplete.coins : 0, JSON.stringify(user.owned), special ? user.gachaDate : today, ticket ? 1 : 0, JSON.stringify(since), userId);
+      if (seriesComplete) this.asks?.addHearts(userId, seriesComplete.hearts);
       let events = [];
       const dog = this.loadDog(userId);
       if (dog) { events = this.addTalents(dog, TALENT_GAINS.gacha); this.saveDog(dog); }
       events.push(...this.track(userId, 'gacha'));
-      return { itemId, rarity, duplicate: false, refund: 0, free, ticket, special, guaranteed: odds.guaranteed, events };
+      if (seriesComplete) events.push({ type: 'seriesComplete', ...seriesComplete });
+      return { itemId, rarity, duplicate: false, refund: 0, free, ticket, special, machine: isSeries ? 'series' : 'basic', guaranteed: odds.guaranteed, seriesComplete, events };
     };
     return special ? run() : tx(this.db, run);
   }

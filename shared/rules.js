@@ -2,7 +2,7 @@
 import {
   RUNNER, SPECIAL_PERKS, TRAIN_COURSES, TRAIN_LEVEL,
   STAGES, PERSONALITIES, QUIZ, RULES, TRICKS, SCHOOL_COURSES, BREEDS, BOND_LEVELS,
-  LEVEL, EMOTES, TALENTS, ITEMS, RARITY, GACHA, SPECIAL_CAPSULE, TALENT_STEPS, TITLES, TRAINING, TREASURE, BOOST_RULES, SPECIALS, POOP, ZODIAC, BIRTH_FLOWERS, SEASONS, FASHION,
+  LEVEL, EMOTES, TALENTS, ITEMS, RARITY, GACHA, SPECIAL_CAPSULE, GACHA_SERIES, GACHA_SERIES_MONTHS, TALENT_STEPS, TITLES, TRAINING, TREASURE, BOOST_RULES, SPECIALS, POOP, ZODIAC, BIRTH_FLOWERS, SEASONS, FASHION,
 } from './data.js';
 
 export const MINUTE = 60_000;
@@ -364,11 +364,12 @@ export function daysUntilBirthday(mmdd, now) {
 // - 이미 가진 아이템은 나오지 않아요. 한 등급을 다 모으면 남은 등급끼리 비율대로 나눠요.
 // - 천장: pity.rare번째 뽑기까지 레어 이상이 없으면 레어 이상만, pity.epic번째까지 전설이 없으면 전설만 나와요.
 // owned: 가진 아이템 id 목록, since: { rare, epic } 마지막 레어 이상·전설 뒤로 뽑은 횟수, special: 도장판 특별 캡슐
-export function gachaOdds(owned = [], since = {}, { special = false } = {}) {
+export function gachaOdds(owned = [], since = {}, { special = false, pool = null } = {}) {
   const have = new Set(owned);
   const left = {};
+  const only = pool ? new Set(pool) : null;
   for (const [id, it] of Object.entries(ITEMS)) {
-    if (it.gacha === false || have.has(id)) continue;
+    if (it.gacha === false || have.has(id) || (only && !only.has(id))) continue;
     (left[it.rarity] ??= []).push(id);
   }
   const base = special ? SPECIAL_CAPSULE : Object.fromEntries(Object.entries(RARITY).map(([k, r]) => [k, r.weight]));
@@ -398,4 +399,22 @@ export function rollGacha(odds, rng = Math.random) {
   let r = rng();
   for (const it of odds.items) { if (r < it.p) return it; r -= it.p; }
   return odds.items[odds.items.length - 1] ?? null;
+}
+
+// 이달의 시리즈 (한국 시간 기준 달)
+export function currentSeries(now = Date.now()) {
+  const month = new Date(now + 9 * HOUR).getUTCMonth();
+  const id = GACHA_SERIES_MONTHS[month];
+  return { id, ...GACHA_SERIES[id], month: month + 1 };
+}
+
+// 뽑기 기계 하나의 확률표: machine = 'basic'(모든 아이템) | 'series'(이달의 시리즈)
+export function machineOdds(user, machine = 'basic', now = Date.now()) {
+  const since = user.gachaSince ?? {};
+  if (machine !== 'series') return gachaOdds(user.owned, since);
+  const s = currentSeries(now);
+  const ss = since.series?.id === s.id ? since.series : {};
+  const o = gachaOdds(user.owned, ss, { pool: s.items });
+  const have = new Set(user.owned);
+  return { ...o, series: s, have: s.items.filter((id) => have.has(id)).length, total: s.items.length };
 }

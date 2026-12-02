@@ -3,7 +3,7 @@ import {
   BREEDS, PERSONALITIES, QUIZ, STAGES, TRICKS, ITEMS, DOG_SLOTS, ROOM_SLOTS, SCHOOL_COURSES,
   STICKERS, PHRASES, EMOTES, FASHION, SHOW_WARDROBE, SEASONS, RUNNER, CERTS, TASTES, CAFE_GUESTS, RUN_BOOSTERS, RUN_REVIVE, BIRTHDAY, ASK_RULES, JOURNAL, FOOD, TREATS, POOP, BABY, SCHOOL_BOOSTS, BOOST_RULES, SPECIALS, SPECIAL_TRICKS, RENAME_PRICE, REPORT_SUBJECTS, RULES, BOND_LEVELS, RARITY, GACHA, TRAINING, PLAZA, PLAZA_SPOTS, COOP_GAMES, TAG, TREASURE, SOCCER,
 } from '../shared/data.js';
-import { applyDecay, quizResult, breedOf, runnerLevel, runnerMaps, runnerEnergy, kstDate, daysUntilBirthday, seasonActive, gachaOdds } from '../shared/rules.js';
+import { applyDecay, quizResult, breedOf, runnerLevel, runnerMaps, runnerEnergy, kstDate, daysUntilBirthday, seasonActive, gachaOdds, machineOdds } from '../shared/rules.js';
 import { api, post, getToken, setToken } from './api.js';
 import { $, el, toast, modal, closeAllModals, pinPad, fmtDuration } from './ui.js';
 import { dogSprite, dogPortrait, iconURL, accessoryURL, DOG_W, DOG_H } from './sprites.js';
@@ -1245,6 +1245,7 @@ async function handleEvents(events = []) {
     if (ev.type === 'placeOpen') { sfx.cheer(); await waitModal({ title: '🗺️ 새로운 곳!', className: 'celebrate', body: placeOpenBody(ev), buttons: [{ label: '가 보자!', onClick: () => setTimeout(() => visitPlace(ev.id), 200) }] }); }
     if (ev.type === 'cafeLevel') { sfx.cheer(); toast(`☕ 카페 Lv ${ev.level}! 새 메뉴와 새 손님이 생겼어요!`, 'good'); }
     if (ev.type === 'cafePair') { sfx.love(); toast(`🤝 ${CAFE_GUESTS[ev.a].name} 💕 ${CAFE_GUESTS[ev.b].name} 단짝이 됐어요! 💗+${ev.hearts}`, 'good'); }
+    if (ev.type === 'seriesComplete') { sfx.cheer(); await waitModal({ title: '🎉 시리즈를 다 모았어요!', className: 'celebrate', body: el('div', { class: 'center' }, el('div', { class: 'place-big' }, '🎁'), el('p', {}, `${ev.name} 시리즈 완성! 뼈다귀 코인 ${ev.coins}개와 💗 ${ev.hearts}개를 받았어요.`), el('p', { class: 'hint' }, '다음 달에는 새 시리즈가 나와요.')), buttons: [{ label: '최고야!' }] }); }
     if (ev.type === 'setDone') { sfx.cheer(); await waitModal({ title: '가구 세트 완성!', className: 'celebrate', body: setDoneBody(ev), buttons: [{ label: '멋지다!' }] }); }
     if (ev.type === 'askDone') {
       sfx.love();
@@ -2164,11 +2165,11 @@ function closetPanel() {
         el('button', { class: dogTab ? 'on' : '', onclick: () => { state.closetTab = 'dog'; renderPanel(); } }, '🐶 강아지'),
         el('button', { class: !dogTab ? 'on' : '', onclick: () => { state.closetTab = 'room'; renderPanel(); } }, '🏠 방')),
       (() => {
-        const o = gachaOdds(user.owned, user.gachaSince);
-        return el('button', { class: 'btn primary gacha-mini', onclick: doGacha, disabled: o.complete },
-          el('span', {}, o.complete ? '🎉 다 모음' : '🎁 뽑기'),
-          el('small', {}, o.complete ? '새 아이템을 기다려요' : free ? '오늘 무료!' : user.gachaTickets > 0 ? `뽑기권 ${user.gachaTickets}장` : `코인 ${GACHA.price}`),
-          o.complete ? null : el('small', { class: 'pity' }, o.guaranteed ? `${o.guaranteed === 'epic' ? '전설' : '레어'} 보장!` : `전설까지 ${o.untilEpic}번`));
+        const so = machineOdds(user, 'series', serverNow());
+        return el('button', { class: 'btn primary gacha-mini', onclick: () => openGachaMachines() },
+          el('span', {}, `🎁 뽑기`),
+          el('small', {}, free ? '오늘 무료!' : user.gachaTickets > 0 ? `뽑기권 ${user.gachaTickets}장` : `코인 ${GACHA.price}`),
+          el('small', { class: 'pity' }, `${so.series.emoji} ${so.have}/${so.total}`));
       })()),
     el('div', { class: 'cat-chips', role: 'tablist' }, cats.map((c) => el('button', {
       type: 'button', role: 'tab', class: `chip-btn ${c === cat ? 'on' : ''}`, 'aria-selected': String(c === cat),
@@ -2179,7 +2180,7 @@ function closetPanel() {
         type: 'button', class: `chip-btn ${filter === k ? 'on' : ''}`, 'aria-pressed': String(filter === k),
         onclick: () => { sfx.tab(); state.closetFilter = k; renderPanel(); },
       }, label)),
-      el('span', { class: 'closet-count' }, `모은 것 ${ownedCount}/${totalCount} · `, el('button', { class: 'link', onclick: showOdds }, '뽑기 확률'))),
+      el('span', { class: 'closet-count' }, `모은 것 ${ownedCount}/${totalCount} · `, el('button', { class: 'link', onclick: () => showOdds('basic') }, '뽑기 확률'))),
     season ? el('p', { class: 'hint' }, `${season.name} 한정 · ${season.to[0]}월 ${season.to[1]}일까지`) : null,
     ids.length ? el('div', { class: 'items' }, ids.map(itemNode))
       : el('p', { class: 'empty-state' }, filter === 'owned' ? '아직 가진 게 없어요. 뽑기나 가게에서 골라 봐요!' : filter === 'buy' ? '지금 코인으로 살 수 있는 게 없어요. 돌봄과 놀이로 코인을 모아 봐요!' : '아직 준비 중이에요.'));
@@ -2192,13 +2193,13 @@ function itemThumb(id) {
 }
 
 // 🎁 뽑기 확률표: 서버가 뽑는 확률과 똑같은 표를 그림으로 보여 줘요 (가진 아이템은 안 나와요)
-function showOdds() {
+function showOdds(machine = 'basic') {
   const { user } = state.me;
-  const o = gachaOdds(user.owned, user.gachaSince);
+  const o = machineOdds(user, machine, serverNow());
   const pct = (p) => (p >= 0.01 ? `${(p * 100).toFixed(1)}%` : `${(p * 100).toFixed(2)}%`);
-  const owned = Object.values(ITEMS).filter((i) => i.gacha !== false).length - o.items.length;
+  const owned = (o.series ? o.total : Object.values(ITEMS).filter((i) => i.gacha !== false).length) - o.items.length;
   modal({
-    title: '🎁 뽑기 확률',
+    title: o.series ? `${o.series.emoji} ${o.series.name} 시리즈 확률` : '🎁 기본 기계 확률',
     className: 'odds-modal',
     body: o.complete ? el('p', { class: 'center' }, '캡슐 아이템을 모두 모았어요! 새 아이템이 나오면 다시 열려요.') : el('div', {},
       el('div', { class: 'odds-pity' },
@@ -2213,15 +2214,46 @@ function showOdds() {
   });
 }
 
-async function doGacha() {
+async function doGacha(machine) {
+  if (!machine) return openGachaMachines();
   try {
-    const res = await post('/gacha');
+    const res = await post('/gacha', { machine });
     applyMe(res);
     const again = await playGacha(res.result, itemThumb);
     await handleEvents(res.events);
     renderPanel();
-    if (again) doGacha();
+    if (again) doGacha(machine);
   } catch (err) { sfx.error(); toast(err.message, 'bad'); }
+}
+
+// 🎁 뽑기 기계 고르기: 이달의 시리즈 / 기본 기계
+function openGachaMachines() {
+  const { user } = state.me;
+  const today = kstToday();
+  const free = user.gachaDate !== today;
+  const cost = free ? '오늘 무료!' : user.gachaTickets > 0 ? `뽑기권 ${user.gachaTickets}장 중 1장` : `코인 ${GACHA.price}`;
+  const card = (machine) => {
+    const o = machineOdds(user, machine, serverNow());
+    const s = o.series;
+    return el('div', { class: `machine-card ${machine}` },
+      el('div', { class: 'machine-head' },
+        el('span', { class: 'machine-emoji' }, s ? s.emoji : '🎁'),
+        el('div', {},
+          el('b', {}, s ? `이달의 시리즈 · ${s.name}` : '기본 기계 · 모든 아이템'),
+          el('small', {}, s ? `${o.have}/${o.total} 모음 · 다 모으면 코인 ${GACHA.seriesGift.coins} + 💗${GACHA.seriesGift.hearts}` : `남은 아이템 ${o.items.length}개`))),
+      s ? el('div', { class: 'machine-bar' }, el('i', { style: { width: `${Math.round((o.have / o.total) * 100)}%` } })) : null,
+      s ? el('div', { class: 'machine-peek' }, s.items.map((id) => el('img', { class: `pixel ${user.owned.includes(id) ? 'got' : ''}`, src: itemThumb(id), alt: ITEMS[id].name, title: ITEMS[id].name }))) : null,
+      el('small', { class: 'pity' }, o.complete ? '다 모았어요!' : o.guaranteed ? `이번엔 ${o.guaranteed === 'epic' ? '전설' : '레어 이상'} 보장!` : `레어 이상까지 ${o.untilRare}번 · 전설까지 ${o.untilEpic}번`),
+      el('div', { class: 'row' },
+        el('button', { class: 'btn small', onclick: () => { m.close(); showOdds(machine); } }, '확률 보기'),
+        el('button', { class: 'btn primary', disabled: o.complete, onclick: () => { m.close(); doGacha(machine); } }, o.complete ? '다 모음' : `뽑기 (${cost})`)));
+  };
+  const m = modal({
+    title: '🎁 캡슐 뽑기', className: 'machines-modal',
+    body: el('div', { class: 'machines' }, card('series'), card('basic'),
+      el('p', { class: 'hint' }, '가진 아이템은 나오지 않아요. 천장은 기계마다 따로 세요. 뽑기는 게임 코인으로만 해요.')),
+    buttons: [{ label: '닫기', kind: 'secondary' }],
+  });
 }
 
 async function itemClick(id, { owned, on, locked }) {
