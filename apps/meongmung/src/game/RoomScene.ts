@@ -4,7 +4,8 @@ import { envAt, sfx, device, type Env } from '@platform';
 import { bus } from '../bus';
 import { Dog, preloadDog } from './Dog';
 import { layout, drawRoom, drawSky, drawBowl, type RoomLayout } from './room';
-import { artBreed, artFor, type Care, type CareResult } from '../state';
+import { artBreed, artFor, getMe, applyMe, loadMe, serverNow, type Care, type CareResult } from '../state';
+import { post } from '../net/api';
 
 export const UI = { top: 64, bottom: 236 }; // 화면 위아래를 HTML 메뉴가 덮는 높이 (CSS px)
 
@@ -21,6 +22,8 @@ export class RoomScene extends Phaser.Scene {
   weather: { o: Phaser.GameObjects.Shape; vx: number; vy: number; ph: number }[] = [];
   nextWander = 3;
   bowlFullUntil = 0;
+  bowlImg: Phaser.GameObjects.Image | null = null;
+  syncBowl() { this.bowlImg?.setAlpha(this.visit || (getMe()?.food?.n ?? 1) > 0 ? 1 : 0.45); }
   off: (() => void)[] = [];
   breed = 'corgi';
 
@@ -36,6 +39,7 @@ export class RoomScene extends Phaser.Scene {
     const vb = this.visit?.dog?.breed;
     this.breed = vb ? artFor(vb) : (new URLSearchParams(location.search).get('breed') ?? artBreed());
     preloadDog(this, this.breed);
+    for (const n of ['kibble', 'poop']) if (!this.textures.exists(`food:${n}`)) this.load.image(`food:${n}`, `assets/food/${n}.webp`);
   }
 
   create() {
@@ -51,6 +55,17 @@ export class RoomScene extends Phaser.Scene {
     this.bowl = this.add.graphics();
     this.bowl.setDepth(this.L.bowl.y);
     drawBowl(this.bowl, this.L, false);
+    // 사료 그릇 그림이 있으면 그걸로 (사료가 다 떨어지면 흐리게)
+    if (this.textures.exists('food:kibble')) {
+      this.bowl.setVisible(false);
+      this.bowlImg = this.add.image(this.L.bowl.x, this.L.bowl.y + 12, 'food:kibble').setOrigin(0.5, 1).setDepth(this.L.bowl.y);
+      this.bowlImg.setScale(78 / this.bowlImg.width);
+      this.syncBowl();
+      if (!this.visit) this.off.push(bus.on('me:applied', () => this.syncBowl()));
+    }
+    // 밥그릇을 누르면 🥣 밥·간식 창
+    const bz = this.add.zone(this.L.bowl.x, this.L.bowl.y - 6, 84, 50).setInteractive().setDepth(this.L.bowl.y + 1);
+    bz.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev.stopPropagation(); if (!this.visit) { sfx.tap(); bus.emit('bowl:tap'); } });
 
     const h = Phaser.Math.Clamp(H * 0.2, 130, 210);
     const { walk } = this.L;
@@ -82,6 +97,12 @@ export class RoomScene extends Phaser.Scene {
     this.off.push(bus.on('care', (d) => this.doCare(d as { kind: Care; result: CareResult })));
     this.off.push(bus.on('needs', (n) => this.dog.setNeeds(n as never)));
     this.off.push(bus.on('trick', (d) => this.doTrick(d as { id: string; name: string })));
+    this.off.push(bus.on('treat', (d) => this.doTreat(d as { name: string; rating: number; fav: boolean })));
+    if (!this.visit) {
+      this.off.push(bus.on('me:applied', () => this.syncPoops()));
+      this.syncPoops();
+    }
+    this.events.once('shutdown', () => clearTimeout(this.poopTimer));
     this.events.once('shutdown', () => this.off.forEach((f) => f()));
     if (this.visit) bus.emit('visiting', this.visit);
     bus.emit('scene:ready');
@@ -143,6 +164,72 @@ export class RoomScene extends Phaser.Scene {
     return { left: b.x / dpr, top: b.y / dpr, width: b.width / dpr, height: b.height / dpr };
   }
 
+  // ---------- 💩 똥 치우기 ----------
+  poops = new Map<string, Phaser.GameObjects.Container>();
+  poopTimer = 0;
+  syncPoops() {
+    const dog = getMe()?.dog;
+    const list: { id: string; x: number; y: number }[] = dog?.school ? [] : dog?.poop?.list ?? [];
+    const { walk } = this.L;
+    const keep = new Set(list.map((p) => p.id));
+    for (const [id, o] of this.poops) if (!keep.has(id)) { o.destroy(); this.poops.delete(id); }
+    let fresh = false;
+    for (const p of list) {
+      if (this.poops.has(p.id)) continue;
+      const x = walk.x0 + p.x * (walk.x1 - walk.x0); const y = walk.y0 + p.y * (walk.y1 - walk.y0);
+      const img = this.textures.exists('food:poop') ? this.add.image(0, 0, 'food:poop').setDisplaySize(44, 44).setOrigin(0.5, 0.85) : this.add.text(0, 0, '💩', { fontSize: '34px', resolution: this.dpr }).setOrigin(0.5, 0.85);
+      const flies = this.add.text(14, -40, '〰', { fontSize: '16px', color: '#8fae5a', resolution: this.dpr }).setOrigin(0.5);
+      const o = this.add.container(x, y, [img, flies]).setDepth(y - 2).setSize(56, 56).setInteractive();
+      this.tweens.add({ targets: flies, y: -46, alpha: { from: 0.9, to: 0.3 }, duration: 700, yoyo: true, repeat: -1 });
+      o.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev.stopPropagation(); void this.cleanPoop(p.id, o); });
+      this.poops.set(p.id, o);
+      fresh = true;
+    }
+    if (fresh && this.poopsShown) { this.say('앗, 응가했어요!'); sfx.tap(); }
+    this.poopsShown = true;
+    // 곧 응가할 예정이면 그때 서버에 다시 물어봐요
+    clearTimeout(this.poopTimer);
+    const pending = dog?.poop?.pending;
+    if (pending) this.poopTimer = window.setTimeout(() => void loadMe().catch(() => {}), Math.min(2 ** 31 - 1, Math.max(800, pending - serverNow() + 800)));
+  }
+  poopsShown = false;
+
+  async cleanPoop(id: string, o: Phaser.GameObjects.Container) {
+    if (!o.active || o.getData('busy')) return;
+    o.setData('busy', true);
+    try {
+      const res = await post('/dog/clean', { id });
+      sfx.brush(); device.haptic('good');
+      for (let i = 0; i < 6; i++) {
+        const t = this.add.text(o.x, o.y - 16, '✨', { fontSize: '20px', resolution: this.dpr }).setOrigin(0.5).setDepth(2e6);
+        const a = (i / 6) * Math.PI * 2;
+        this.tweens.add({ targets: t, x: o.x + Math.cos(a) * 46, y: o.y - 16 + Math.sin(a) * 30, alpha: 0, duration: 600, onComplete: () => t.destroy() });
+      }
+      this.tweens.add({ targets: o, scale: 0, duration: 220, onComplete: () => { o.destroy(); } });
+      this.poops.delete(id);
+      const c = this.text(o.x, o.y - 40, `🦴+${res.result?.coins ?? 1}`, 18, '#c78a3a', '#ffffff', 5).setDepth(2e6);
+      this.tweens.add({ targets: c, y: c.y - 40, alpha: 0, duration: 1100, onComplete: () => c.destroy() });
+      applyMe(res);
+      bus.emit('events', res.events ?? []);
+      if (this.poops.size === 0) this.time.delayedCall(500, () => { this.dog.hop(); this.say('깨끗해졌다!'); });
+    } catch (err) {
+      o.setData('busy', false);
+      bus.emit('toast', (err as Error).message);
+      void loadMe().catch(() => {});
+    }
+  }
+
+  /** 🍪 간식 먹기 */
+  doTreat({ rating, fav }: { name: string; rating: number; fav: boolean }) {
+    const d = this.dog;
+    d.walkTo(this.L.bowl.x - 70, this.L.bowl.y + 6, () => {
+      d.facing = 1; d.act('eat', 1800); sfx.eat();
+      const say = rating === 3 ? '😍 최고야!!' : rating === 2 ? '😊 냠냠 맛있다!' : rating === 1 ? '😐 음… 먹을 만해' : '😖 퉤! 이건 별로…';
+      this.time.delayedCall(900, () => { this.say(say); if (rating >= 3 || fav) { sfx.pet(); this.burst('💗', 5); } });
+    });
+    this.nextWander = 6;
+  }
+
   tapDog() {
     sfx.bark(1.05);
     device.haptic('tap');
@@ -160,6 +247,7 @@ export class RoomScene extends Phaser.Scene {
     };
     if (kind === 'feed') {
       drawBowl(this.bowl, this.L, true);
+      if (this.bowlImg) { const s0 = this.bowlImg.scale; this.tweens.add({ targets: this.bowlImg, scale: s0 * 1.15, duration: 140, yoyo: true }); }
       this.bowlFullUntil = this.time.now + 4000;
       d.walkTo(this.L.bowl.x - 70, this.L.bowl.y + 6, () => {
         d.facing = 1;

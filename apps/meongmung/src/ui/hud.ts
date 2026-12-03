@@ -11,6 +11,7 @@ import { runTutorial, tutorialRunning } from './tutorial';
 import type Phaser from 'phaser';
 import { dogCard, trickList } from './dogcard';
 import { handleEvents } from './events';
+import { foodSheet, foodImg } from './food';
 import { getMe } from '../state';
 // @ts-ignore — 서버와 함께 쓰는 견종 목록
 import { BREEDS } from '@shared/data.js';
@@ -31,7 +32,7 @@ const $ = (s: string) => document.querySelector(s) as HTMLElement;
 
 export const homeTrack = () => (envAt().night ? 'home_night' : 'home_day');
 
-const STATS: [Stat, string, string][] = [['fullness', '🍖', '포만감'], ['cleanliness', '🫧', '청결도'], ['affection', '💗', '애정도']];
+const STATS: [Stat, string, string][] = [['fullness', '🥣', '포만감'], ['cleanliness', '🫧', '청결도'], ['affection', '💗', '애정도']];
 let prev: Record<string, number> = {};
 let toastTimer = 0;
 
@@ -63,9 +64,11 @@ export function buildHud(root: HTMLElement) {
       h('button', { class: 'puff', onclick: () => openSheet('shop') }, '🛒', h('span', {}, '상점'))),
     h('section', { class: 'dock' },
       h('div', { class: 'gauges' }, ...STATS.map(([k, ic, label]) => h('div', { class: `gauge puff ${k}`, 'aria-label': label },
-        h('span', { class: 'ic' }, ic), h('div', { class: 'bar' }, h('i', { id: `bar-${k}` }))))),
+        h('span', { class: 'ic' }, ic === '🥣' ? foodImg('kibble') : ic), h('div', { class: 'bar' }, h('i', { id: `bar-${k}` }))))),
       h('div', { class: 'care' },
-        careBtn('feed', '🍖', '밥'), careBtn('brush', '🫧', '빗질'), careBtn('pet', '💕', '쓰담'),
+        careBtn('feed', foodImg('kibble'), '밥'),
+        h('button', { class: 'puff treat', 'aria-label': '간식', onclick: () => openSheet('food') }, foodImg('cookie'), h('small', {}, '간식')),
+        careBtn('brush', '🫧', '빗질'), careBtn('pet', '💕', '쓰담'),
         h('button', { class: 'puff play', onclick: () => openSheet('tricks') }, '🎪', h('small', {}, '개인기'))),
       h('nav', { class: 'tabs', 'aria-label': '메뉴' },
         tab('home', '🏠', '집'), tab('village', '🗺️', '마을'), tab('closet', '👗', '꾸미기'), tab('play', '🎮', '놀이'), tab('diary', '📔', '다이어리'))),
@@ -81,6 +84,8 @@ export function buildHud(root: HTMLElement) {
   bus.on('dog:tap', () => { /* 나중에: 강아지 카드 열기 등 */ });
   bus.on('toast', (m) => toast(String(m)));
   bus.on('me:changed', () => refresh());
+  bus.on('events', (ev) => void handleEvents(ev as never[]));
+  bus.on('bowl:tap', () => openSheet('food'));
   installCafeUi({ toast, openPanel, closePanel: closeSheet });
   installForestUi({ toast, openPanel, closePanel: closeSheet });
   installDefenseUi({ toast, openPanel, closePanel: closeSheet });
@@ -93,7 +98,7 @@ export function buildHud(root: HTMLElement) {
   root.append(h('button', { class: 'go-home puff', onclick: () => { sfx.tab(); closeSheet(); bus.emit('goto', 'town'); setTab('village'); } }, '🏘️ 마을로 돌아가기'));
 }
 
-function careBtn(kind: Care, icon: string, label: string) {
+function careBtn(kind: Care, icon: string | Node, label: string) {
   return h('button', {
     class: `puff ${kind}`, 'aria-label': label,
     onclick: async (ev: Event) => {
@@ -103,12 +108,16 @@ function careBtn(kind: Care, icon: string, label: string) {
       btn.disabled = true;
       const result = await care(kind);
       btn.disabled = false;
-      if (!result.ok) { toast(result.reason ?? '지금은 못 해요.'); return; }
+      if (!result.ok) {
+        toast(result.reason ?? '지금은 못 해요.');
+        if (kind === 'feed' && result.reason?.includes('사료')) setTimeout(() => openSheet('food'), 600);
+        return;
+      }
       bus.emit('care', { kind, result });
       if (result.events?.length) setTimeout(() => void handleEvents(result.events), 900);
       refresh();
     },
-  }, icon, h('small', {}, label));
+  }, icon, h('small', {}, label), kind === 'feed' ? h('i', { class: 'badge kb', id: 'kibble-badge' }) : null);
 }
 
 function tab(id: string, icon: string, label: string) {
@@ -140,6 +149,9 @@ export function refresh() {
     if (prev[k] !== undefined && v - prev[k] >= 3) { g.classList.remove('up'); void (g as HTMLElement).offsetWidth; g.classList.add('up'); }
     prev[k] = v;
   }
+  const kb = $('#kibble-badge');
+  const kn = getMe()?.food?.n;
+  if (kb) { kb.textContent = String(kn ?? ''); kb.hidden = kn == null; kb.classList.toggle('empty', kn === 0); }
   ($('#gift-badge') as HTMLElement).hidden = !(getMe()?.user?.levelGifts?.length);
   const left = getQuests().filter((q) => !q.done).length;
   const qb = $('#quest-badge');
@@ -240,6 +252,7 @@ const SHEETS: Record<string, () => { title: string; body: HTMLElement } | null> 
   }),
   mail: () => ({ title: '✉️ 우편함', body: h('div', {}, card('💌', `${getPet().name}의 편지`, '"오늘도 놀아 줘서 고마워! 내일 또 와 줄 거지?" 🎁 코인 10')) }),
   dog: () => ({ title: '🐶 우리 강아지 카드', body: dogCard({ toast, close: closeSheet, reopen: () => { const b = $('#sheet-body'); const y = b.scrollTop; openSheet('dog', true); b.scrollTop = y; } }) }),
+  food: () => ({ title: '🥣 밥과 간식', body: foodSheet({ toast, close: closeSheet, reopen: () => { const b = $('#sheet-body'); const y = b.scrollTop; openSheet('food', true); b.scrollTop = y; } }) }),
   tricks: () => ({ title: `🎪 ${getPet().name}의 개인기`, body: trickList({ toast, close: closeSheet }) }),
   settings: () => {
     const v = getVolume();
@@ -318,8 +331,8 @@ export function startTutorial(name = getPet().name) {
     { text: '먼저 반갑게 💕 쓰담을 눌러 봐요!', target: q('.care .pet'), wait: 'click', after: 1500 },
     { text: '털이 보송보송해지게 🫧 빗질도 해 줘요!', target: q('.care .brush'), wait: 'click', after: 1500 },
     { text: `${name}${josa(name, '을', '를')} 손가락으로 콕! 눌러 보세요. 바닥을 누르면 그리로 걸어가요.`, target: dogRect, wait: 'bus:dog:tap', canvas: true, after: 1200 },
-    { text: '이 막대는 🍖 포만감 · 🫧 청결도 · 💗 애정도예요. 줄어들면 테두리가 빨개지고 콩닥콩닥 알려 줘요!', target: q('.gauges'), wait: 'next' },
-    { text: '배고플 땐 🍖 밥! 눌러서 밥을 줘 봐요.', target: q('.care .feed'), wait: 'click', after: 1800 },
+    { text: '이 막대는 🥣 포만감 · 🫧 청결도 · 💗 애정도예요. 줄어들면 테두리가 빨개지고 콩닥콩닥 알려 줘요!', target: q('.gauges'), wait: 'next' },
+    { text: '배고플 땐 🥣 밥! 눌러서 사료를 줘 봐요. 옆의 🍪 간식에서는 간식을 사고 줄 수 있어요.', target: q('.care .feed'), wait: 'click', after: 1800 },
     { text: '📋 할 일에는 오늘의 약속 3가지가 있어요. 눌러 봐요!', target: q('.quick button'), wait: 'click', after: 700 },
     { text: '셋 다 하면 도장 1개! 다 봤으면 ✕를 눌러 닫아요.', target: q('.sheet.open header button'), wait: 'click', after: 500 },
     { text: '🗺️ 마을에는 친구들의 집과 카페·디펜스가 있어요. 이제 마음껏 놀아요!', target: q('.tabs [data-tab="village"]'), wait: 'next' },

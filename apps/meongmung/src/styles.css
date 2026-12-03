@@ -83,14 +83,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes beat { 50% { transform: scale(1.35); } }
 @keyframes flash { 30% { transform: scale(1.08); box-shadow: 0 3px 0 var(--ink), 0 0 0 4px var(--butter); } }
 
-.care { display: flex; justify-content: center; gap: 12px; margin-bottom: 10px; }
+.care { display: flex; justify-content: center; gap: 9px; margin-bottom: 10px; }
 .care button {
   width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; align-content: center; gap: 0;
   font-size: 28px; padding: 0; background: var(--paper);
 }
 .care button small { font-size: 12px; margin-top: -2px; }
 .care button.feed { background: #ffe6c7; } .care button.brush { background: #dff2ff; }
-.care button.pet { background: #ffe1e8; } .care button.play { background: #fff1b8; }
+.care button.pet { background: #ffe1e8; } .care button.play { background: #fff1b8; } .care button.treat { background: #ffe9f0; }
 .care button:disabled { opacity: .5; }
 
 .tabs {
@@ -168,7 +168,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .pill { padding: 4px 8px 4px 5px; font-size: 15px; }
   .round { width: 44px; height: 44px; font-size: 17px; }
   .profile { padding-right: 8px; }
-  .care button { width: 62px; height: 62px; font-size: 25px; }
+  .care button { width: 60px; height: 60px; font-size: 24px; }
+  .care { gap: 6px; }
 }
 
 /* 🔑 타이틀 화면 (시작하기 · 빠른 로그인 · 가입 · 강아지 데려오기) */
@@ -615,3 +616,28 @@ button.ad-chip.on { background: var(--butter); }
 .dog-card .link { background: none; border: 0; color: var(--ink-soft); text-decoration: underline; font-size: 15px; padding: 6px; }
 @media (prefers-reduced-motion: reduce) { .lvup-stage .rays, .lvup-stage img, .dc-gift, .profile .badge.gift { animation: none; } .pop-confetti { display: none; } }
 .badge[hidden] { display: none; }
+
+/* 🥣 밥과 간식 */
+.care button { position: relative; }
+.care button .food-img { width: 36px; height: 30px; object-fit: contain; margin-top: 2px; }
+.care .badge.kb { top: -4px; right: -4px; background: #fff; color: var(--ink); border-color: var(--ink); }
+.care .badge.kb.empty { background: var(--red); color: #fff; border-color: #fff; }
+.gauge .ic .food-img { width: 20px; height: 18px; object-fit: contain; display: block; }
+.food h3 { margin: 14px 0 8px; font-size: 18px; font-weight: 400; display: flex; align-items: center; gap: 8px; }
+.food h3 small { font-size: 14px; padding: 2px 8px; border-radius: 999px; background: #fff3c4; border: 2px solid var(--ink); }
+.kibble-box { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 20px; background: #fff6ea; border: 3px solid var(--ink); }
+.kibble-box .food-img.big { width: 96px; height: 80px; object-fit: contain; flex-shrink: 0; }
+.kb-info { display: grid; gap: 4px; flex: 1; min-width: 0; justify-items: start; }
+.kb-info b { font-size: 17px; font-weight: 400; }
+.kb-info small { font-size: 12px; color: var(--ink-soft); }
+.kb-dots { display: flex; gap: 4px; }
+.kb-dots i { width: 14px; height: 14px; border-radius: 50%; background: #ead8c4; border: 2px solid var(--ink); }
+.kb-dots i.on { background: #c98a4b; }
+.kb-info button { margin-top: 2px; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--pink); color: #fff; font-size: 16px; }
+.kb-info button:disabled { opacity: .45; }
+.treat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.treat-grid .treat { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 16px; background: #fff; }
+.treat-grid .treat .food-img { width: 56px; height: 52px; object-fit: contain; }
+.treat-grid .treat b { font-size: 14px; font-weight: 400; }
+.treat-grid .treat small { font-size: 11px; color: var(--ink-soft); }
+.treat-grid .treat .price { font-size: 13px; padding: 1px 8px; border-radius: 999px; background: #fff3c4; border: 2px solid var(--ink); }

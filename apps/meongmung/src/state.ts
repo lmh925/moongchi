@@ -4,6 +4,7 @@
 // @ts-ignore — 서버와 함께 쓰는 순수 JS 규칙
 import { applyDecay } from '@shared/rules.js';
 import { api, post } from './net/api';
+import { bus } from './bus';
 
 export type Stat = 'fullness' | 'cleanliness' | 'affection';
 export type Care = 'feed' | 'brush' | 'pet';
@@ -27,7 +28,7 @@ export interface Pet {
 export interface Quest { id: string; text: string; emoji: string; done: boolean }
 
 // 앱에 그림이 있는 견종 (없으면 코기 그림을 잠깐 써요)
-export const ART_BREEDS = ['corgi', 'bichon', 'pomeranian', 'poodle', 'maltese', 'shiba', 'jindo', 'jindo_hwang', 'yorkie', 'border_collie', 'samoyed'];
+export const ART_BREEDS = ['corgi', 'bichon', 'pomeranian', 'poodle', 'maltese', 'shiba', 'jindo', 'jindo_hwang', 'yorkie', 'border_collie', 'samoyed', 'bipoo'];
 // 입양으로 고를 수 있는 견종 (그림이 있고, 스페셜 전용이 아닌 견종 — 요크셔는 스페셜 친구 바탕 그림이에요)
 const ADOPTABLE = new Set(['corgi', 'bichon', 'pomeranian', 'poodle', 'maltese', 'shiba', 'jindo', 'jindo_hwang', 'border_collie', 'samoyed']);
 export const ADOPT_BREEDS = ART_BREEDS.filter((b) => ADOPTABLE.has(b));
@@ -44,6 +45,7 @@ export function applyMe(res: any) {
   me = res;
   if (res.speed) speed = res.speed;
   if (res.serverNow) offset = res.serverNow - Date.now();
+  bus.emit('me:applied', res);
 }
 
 export async function loadMe() {

@@ -73,6 +73,7 @@ export class Dog extends Phaser.GameObjects.Container {
   shadow: Phaser.GameObjects.Ellipse;
   bubble: Phaser.GameObjects.Container;
   bubbleIcon: Phaser.GameObjects.Text;
+  bubbleImg: Phaser.GameObjects.Image | null;
   zzz: Phaser.GameObjects.Text;
   stink: Phaser.GameObjects.Graphics;
   mood: DogMood = 'idle';
@@ -123,15 +124,16 @@ export class Dog extends Phaser.GameObjects.Container {
     const bw = (R.bodyBox[1] - R.bodyBox[0]) * this.baseScale;
     this.shadow = scene.add.ellipse(0, 0, bw * 0.8, 22, 0x5a3a28, 0.18);
     this.stink = scene.add.graphics();
-    // 생각 풍선 (배고파요 🍖 / 심심해요 💗)
+    // 생각 풍선 (배고파요 🥣 / 심심해요 💗)
     const r = 24;
     const bg = scene.add.graphics();
     bg.fillStyle(0xffffff).fillCircle(0, 0, r).lineStyle(3, INK).strokeCircle(0, 0, r);
     bg.fillStyle(0xffffff).fillCircle(-20, 26, 7).lineStyle(3, INK).strokeCircle(-20, 26, 7);
     bg.fillStyle(0xffffff).fillCircle(-30, 38, 4).lineStyle(2, INK).strokeCircle(-30, 38, 4);
     const res = scene.game.registry.get('dpr') ?? 1;
-    this.bubbleIcon = scene.add.text(0, 1, '🍖', { fontSize: '26px', resolution: res }).setOrigin(0.5);
-    this.bubble = scene.add.container(0, 0, [bg, this.bubbleIcon]).setVisible(false);
+    this.bubbleIcon = scene.add.text(0, 1, '🥣', { fontSize: '26px', resolution: res }).setOrigin(0.5);
+    this.bubbleImg = scene.textures.exists('food:kibble') ? scene.add.image(0, 0, 'food:kibble').setDisplaySize(34, 34).setVisible(false) : null;
+    this.bubble = scene.add.container(0, 0, [bg, this.bubbleIcon, ...(this.bubbleImg ? [this.bubbleImg] : [])]).setVisible(false);
     this.zzz = scene.add.text(0, 0, 'z z z', { fontFamily: 'Jua', fontSize: '22px', color: '#5a6ab0', stroke: '#ffffff', strokeThickness: 5, resolution: res }).setOrigin(0, 1).setVisible(false);
     // 누르기 판정: 몸 전체를 덮는 보이지 않는 사각형
     this.img = scene.add.rectangle(0, -height / 2, bw * 0.95, height, 0xffffff, 0.001);
@@ -313,11 +315,13 @@ export class Dog extends Phaser.GameObjects.Container {
       this.stink.fillStyle(0x3a2f36).fillCircle(fx, fy, 3.5);
       this.stink.fillStyle(0xdfeeff, 0.9).fillEllipse(fx - 2, fy - 4, 6, 4).fillEllipse(fx + 2, fy - 4, 6, 4);
     }
-    const icon = n.fullness < NEED_AT ? '🍖' : n.affection < NEED_AT ? '💗' : null;
+    const icon = n.fullness < NEED_AT ? '🥣' : n.affection < NEED_AT ? '💗' : null;
     const show = !!icon && this.mood !== 'sleep' && this.mood !== 'eat' && Math.floor((t + 1) / 4) % 2 === 0;
     this.bubble.setVisible(show);
     if (show) {
-      this.bubbleIcon.setText(icon!);
+      const kib = icon === '🥣' && !!this.bubbleImg;
+      this.bubbleImg?.setVisible(kib);
+      this.bubbleIcon.setText(kib ? '' : icon!);
       this.bubble.setPosition(this.facing * 64, this.headY - 20 + Math.sin(t * 3) * 3);
     }
   }
