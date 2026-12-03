@@ -154,6 +154,8 @@ export class Defense {
     });
     if (r.thanked) this.bonds?.add(userId, r.thanked.id, 'help');
     r.events = r.exp ? this.game.grant(userId, { exp: r.exp, talents: DEFENSE.talentGain }) : [];
+    r.events.push(...this.game.track(userId, 'defense'));
+    r.challenge = r.cleared ? this.game.claimChallenge(userId, { type: 'defense', stage: r.stage, stars: r.stars }) : null;
     r.view = this.view(userId);
     return r;
   }

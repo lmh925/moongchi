@@ -982,7 +982,9 @@ export const QUESTS = {
   school: { text: '학교 보내기', n: 1, group: 'play' },
   train: { text: '훈련 수업 1번', n: 1, group: 'play' },
   run: { text: '멍뭉런 1판', n: 1, group: 'play' },
-  catch: { text: '간식 받기 놀이 1판', n: 1, group: 'play' },
+  catch: { text: '간식 받기 놀이 1판', n: 1, group: 'play', retired: true }, // 새 앱에 없는 놀이라 더는 뽑지 않아요 (이미 받은 날은 그대로)
+  defense: { text: '멍뭉 디펜스 1판', n: 1, group: 'play' },
+  cafe: { text: '멍뭉 카페 손님 받기', n: 1, group: 'play' },
   plaza: { text: '놀이터 놀러 가기', n: 1, group: 'out' },
   dig: { text: '보물 모래밭 3번 파 보기', n: 3, group: 'out' },
   visit: { text: '친구 집 놀러 가기', n: 1, group: 'out', needFriend: true },
@@ -1006,7 +1008,7 @@ export const BADGES = {
   scholar: { name: '모범생', desc: '학교 10번 다녀오기', icon: 'star', color: '#5b8cff', stat: ['school'], n: 10 },
   trainer: { name: '훈련 대장', desc: '훈련 수업 20번', icon: 'star', color: '#3fb58a', stat: ['train'], n: 20 },
   runner: { name: '멍뭉런 달인', desc: '멍뭉런 10판', icon: 'paw', color: '#ff8a5c', stat: ['run'], n: 10 },
-  catcher: { name: '간식 사냥꾼', desc: '간식 받기 놀이 10판', icon: 'food', color: '#ffb84d', stat: ['catch'], n: 10 },
+  catcher: { name: '간식 사냥꾼', desc: '간식 받기 놀이 10판', icon: 'food', color: '#ffb84d', stat: ['catch'], n: 10, retired: true }, // 이미 받은 친구만 가져요
   digger: { name: '보물 사냥꾼', desc: '보물 10개 찾기', icon: 'coin', color: '#d9a400', stat: ['treasure'], n: 10 },
   teamwork: { name: '환상의 짝꿍', desc: '협동 게임 10번 성공', icon: 'heart', color: '#ff5d7a', stat: ['coop'], n: 10 },
   coopAll: { name: '협동 마스터', desc: '협동 게임 5종 모두 성공', icon: 'sparkle', color: '#b07cff', special: 'coopAll', n: 5 },
@@ -1273,8 +1275,8 @@ export const CONTEST = {
     { key: 'champion', name: '챔피언', emoji: '👑', coins: 100, tickets: 2 },
   ],
   // 등급마다 넘어야 하는 한 판 점수 (동 · 은 · 금 · 챔피언)
-  targets: { run: [60, 120, 200, 300], catch: [20, 40, 60, 80], rope: [10, 25, 50, 80] },
-  contests: { run: '어질리티 대회', catch: '간식 받기 대회', rope: '줄넘기 대회' },
+  targets: { run: [60, 120, 200, 300], rope: [10, 25, 50, 80] }, // 간식 받기 대회는 없앴어요 (2026-12-03)
+  contests: { run: '어질리티 대회', rope: '줄넘기 대회' },
 };
 
 // ---------- ⭐ 놀이 단계와 별 ----------
@@ -1293,11 +1295,11 @@ export const MINI_STAGES = {
 // ---------- 📅 오늘의 도전 (하루 하나, 뽑기권 1장) ----------
 export const DAILY_CHALLENGES = [
   { type: 'run', score: 50, text: '멍뭉런에서 간식 50개 모으기' },
-  { type: 'catch', score: 20, text: '간식 받기에서 20개 받기' },
+  { type: 'defense', stars: 3, text: '멍뭉 디펜스 아무 단계에서 별 3개' },
   { type: 'run', stars: 3, text: '멍뭉런 아무 단계에서 별 3개' },
-  { type: 'catch', stars: 3, text: '간식 받기 아무 단계에서 별 3개' },
+  { type: 'defense', stage: 3, text: '멍뭉 디펜스 3단계 이상 깨기' },
   { type: 'run', score: 90, text: '멍뭉런에서 간식 90개 모으기' },
-  { type: 'catch', score: 30, text: '간식 받기에서 30개 받기' },
+  { type: 'defense', stars: 2, text: '멍뭉 디펜스에서 별 2개 이상' },
   { type: 'run', stage: 3, text: '멍뭉런 3단계 이상에서 별 1개' },
 ];
 

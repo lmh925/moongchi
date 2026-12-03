@@ -1103,12 +1103,19 @@ export class Game {
     for (let i = 0; i < list.length; i++) list[i] ??= 0;
     all[type] = list;
     const reward = { coins: newStars * MINI_STAGES.coinsPerStar, tickets: stars === 3 && before < 3 && MINI_STAGES.ticketStages.includes(stage) ? 1 : 0 };
-    const ch = dailyChallenge(this.now());
-    const challenge = user.challengeDay !== ch.id && challengeMet(ch, { type, score, stage, stars }) ? { ...ch, tickets: 1 } : null;
-    const tickets = reward.tickets + (challenge ? 1 : 0);
-    this.db.prepare('UPDATE users SET stage_stars = ?, coins = coins + ?, gacha_tickets = gacha_tickets + ?, challenge_day = COALESCE(?, challenge_day) WHERE id = ?')
-      .run(JSON.stringify(all), reward.coins, tickets, challenge ? ch.id : null, userId);
+    this.db.prepare('UPDATE users SET stage_stars = ?, coins = coins + ?, gacha_tickets = gacha_tickets + ? WHERE id = ?')
+      .run(JSON.stringify(all), reward.coins, reward.tickets, userId);
+    const challenge = this.claimChallenge(userId, { type, score, stage, stars });
     return { stage, stars, newStars, starReward: reward, challenge, unlocked: unlockedStage(list) };
+  }
+
+  // 📅 오늘의 도전: 맞으면 뽑기권 1장 (하루 한 번). 멍뭉런·디펜스가 끝날 때 불러요
+  claimChallenge(userId, { type, score = 0, stage = 1, stars = 0 }) {
+    const user = this.getUser(userId);
+    const ch = dailyChallenge(this.now());
+    if (user.challengeDay === ch.id || !challengeMet(ch, { type, score, stage, stars })) return null;
+    this.db.prepare('UPDATE users SET gacha_tickets = gacha_tickets + 1, challenge_day = ? WHERE id = ?').run(ch.id, userId);
+    return { ...ch, tickets: 1 };
   }
 
   // 멍뭉런 레벨: 한 판마다 + 모은 간식만큼 런 경험치. 레벨이 오르거나 최고 기록을 넘으면 새 맵이 열려요

@@ -64,8 +64,8 @@ export function badgeBoard(progress, { onShowcase }) {
         ? el('span', { class: 'showcase-slot' }, badgeIcon(showcase[i], { size: 3 }), el('small', {}, BADGES[showcase[i]].name))
         : el('span', { class: 'showcase-slot empty' }, '?'))),
       el('p', { class: 'hint' }, '얻은 배지를 누르면 대표 배지로 달거나 뗄 수 있어요. 친구가 강아지 카드에서 볼 수 있어요.'),
-      el('div', { class: 'section-title' }, `배지 모음 ${got} / ${Object.keys(BADGES).length}`),
-      el('div', { class: 'badge-grid' }, Object.entries(BADGES).map(([id, b]) => {
+      el('div', { class: 'section-title' }, `배지 모음 ${got} / ${Object.keys(BADGES).filter((id) => !BADGES[id].retired || progress.badges.includes(id)).length}`),
+      el('div', { class: 'badge-grid' }, Object.entries(BADGES).filter(([id, b]) => !b.retired || progress.badges.includes(id)).map(([id, b]) => {
         const has = progress.badges.includes(id);
         const pr = progress.badgeProgress?.[id] ?? { have: 0, n: 1 };
         const on = showcase.includes(id);

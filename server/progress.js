@@ -46,7 +46,7 @@ export class Progress {
     const rnd = seeded(`${userId}:${today}`);
     const hasFriend = this.friends ? this.friends.list(userId).friends.length > 0 : false;
     const ids = ['care', 'play', 'out'].map((g) => {
-      const pool = Object.keys(QUESTS).filter((k) => QUESTS[k].group === g && (!QUESTS[k].needFriend || hasFriend));
+      const pool = Object.keys(QUESTS).filter((k) => QUESTS[k].group === g && !QUESTS[k].retired && (!QUESTS[k].needFriend || hasFriend));
       return pool[Math.floor(rnd() * pool.length)];
     });
     p.quest = { date: today, ids, progress: {}, done: [], stamped: false };
@@ -142,7 +142,7 @@ export class Progress {
     if (!p) return [];
     const dog = this.game.loadDog(userId);
     const prog = this.badgeProgress(p, dog);
-    const fresh = Object.keys(BADGES).filter((id) => !p.badges.includes(id) && prog[id].have >= prog[id].n);
+    const fresh = Object.keys(BADGES).filter((id) => !BADGES[id].retired && !p.badges.includes(id) && prog[id].have >= prog[id].n);
     if (!fresh.length) return [];
     p.badges.push(...fresh);
     // 처음 얻은 배지 3개까지는 자동으로 대표 배지에 달아 줘요

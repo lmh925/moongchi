@@ -212,6 +212,7 @@ async function finish(rep: DefenseReport) {
         : h('p', { class: 'note' }, r.rewarded ? '다음엔 별을 받아 봐요!' : '오늘 보상은 다 받았어요. 처음 받는 별 보너스는 언제나 받아요!'),
       r.thanked ? h('p', {}, `📣 ${r.thanked.nickname}에게 고마움 편지를 보냈어요 (🦴+${r.thanked.coins}) · 친밀도가 올랐어요`) : null,
       r.next ? h('p', { class: 'lvup' }, `🔓 ${r.next}단계가 열렸어요!`) : null,
+      r.challenge ? h('p', { class: 'lvup' }, '📅 오늘의 도전 성공! 뽑기권 +1') : null,
       h('div', { class: 'row-btns' },
         r.next ? h('button', { class: 'cafe-btn primary', onclick: () => { closePanel(); void start(r.next); } }, `▶ ${r.next}단계`) : null,
         h('button', { class: r.next ? 'cafe-btn' : 'cafe-btn primary', onclick: () => { closePanel(); void start(r.stage); } }, '🔁 다시'),

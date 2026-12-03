@@ -76,19 +76,20 @@ test('배지: 조건을 채우면 코인과 함께 얻고, 대표 배지는 3개
   const ev = progress.track(userId, 'run', 10);
   assert.ok(ev.some((e) => e.type === 'badge' && e.id === 'runner'));
   assert.ok(game.getUser(userId).coins >= coins0 + BADGE_COINS);
-  progress.track(userId, 'catch', 10);
+  assert.ok(!progress.track(userId, 'catch', 10).some((e) => e.id === 'catcher'), '간식 사냥꾼은 이제 새로 얻을 수 없어요');
+  progress.track(userId, 'tag', 10);
   progress.track(userId, 'train', 20);
   progress.track(userId, 'school', 10);
   const v = progress.view(userId);
   assert.equal(v.showcase.length, SHOWCASE_MAX, '처음 3개는 자동으로 달아요');
-  assert.deepEqual(progress.setShowcase(userId, ['scholar', 'legend', 'runner', 'catcher', 'trainer']), ['scholar', 'runner', 'catcher']);
+  assert.deepEqual(progress.setShowcase(userId, ['scholar', 'legend', 'runner', 'tagger', 'trainer']), ['scholar', 'runner', 'tagger']);
   // 협동 마스터: 5종 모두
   for (const g of ['ribbon', 'jumprope', 'cushion', 'bakery']) progress.track(userId, 'coop', 1, { game: g });
   assert.ok(!progress.view(userId).badges.includes('coopAll'));
   assert.ok(progress.track(userId, 'coop', 1, { game: 'tidy' }).some((e) => e.id === 'coopAll'));
   // 친구는 대표 배지를 볼 수 있어요 (놀이터에는 안 보여요)
   const dog = game.loadDog(userId);
-  assert.deepEqual(game.publicDog(dog).showcase, ['scholar', 'runner', 'catcher']);
+  assert.deepEqual(game.publicDog(dog).showcase, ['scholar', 'runner', 'tagger']);
   assert.equal(game.plazaDog(dog).showcase, undefined);
 });
 

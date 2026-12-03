@@ -79,18 +79,18 @@ test('대회 등급: 목표 점수를 넘으면 누구나 올라가고, 내려�
   assert.equal(r.tier, 3);
   assert.equal(r.promoted.length, 0);
   assert.equal(lb.tiers(a).run.tier, 3);
-  assert.equal(lb.tiers(a).catch.tier, 0, '놀이마다 따로');
+  assert.equal(lb.tiers(a).rope.tier, 0, '놀이마다 따로');
 });
 
 test('다음 주에는 기록이 새로 시작하고, 1~3등 선물은 더 주지 않아요', () => {
   const { lb, user, clock, progress } = setup();
   const ids = ['하나', '두리'].map(user);
-  ids.forEach((id, i) => lb.submit(id, 'catch', 100 - i));
+  ids.forEach((id, i) => lb.submit(id, 'rope', 100 - i));
   clock.advance(7 * DAY);
-  assert.equal(lb.board(ids[0], 'catch').entries.length, 0, '새 주는 비어 있어요');
+  assert.equal(lb.board(ids[0], 'rope').entries.length, 0, '새 주는 비어 있어요');
   assert.equal(lb.rewardLastWeek(ids[0]).length, 0);
   assert.equal(progress.listMail(ids[0]).filter((m) => m.from === '멍뭉 운동회').length, 0);
-  assert.equal(lb.tiers(ids[0]).catch.tier, 4, '등급은 다음 주에도 그대로');
+  assert.equal(lb.tiers(ids[0]).rope.tier, 4, '등급은 다음 주에도 그대로');
 });
 
 test('합동 줄넘기 콤보는 논 시간만큼만 인정해요', () => {
