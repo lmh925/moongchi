@@ -1,0 +1,3 @@
+Reading additional input from stdin...
+2026-12-03T06:10:50.481271Z ERROR codex_models_manager::manager: failed to load models cache: EOF while parsing a value at line 1 column 0
+2026-12-03T06:10:51.278527Z ERROR codex_models_manager::manager: failed to load models cache: EOF while parsing a value at line 1 column 0
