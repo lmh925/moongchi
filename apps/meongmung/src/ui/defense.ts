@@ -164,7 +164,7 @@ function buildHud(r: DefenseRun) {
 function drawHud(d: Hud) {
   if (!els) return;
   coinsNow = d.coins;
-  els.top.replaceChildren(h('b', {}, `🍖 ${d.lives}`), h('span', {}, `🦴 ${d.coins}`), h('span', {}, `🌊 ${d.wave}/${d.waves}`), ...(d.state === 'wave' ? [h('span', {}, `👾 ${d.left}`)] : []));
+  els.top.replaceChildren(h('b', { class: 'def-lives' }, h('img', { src: 'assets/food/cookie.webp', alt: '간식' }), ` ${d.lives}`), h('span', {}, `🦴 ${d.coins}`), h('span', {}, `🌊 ${d.wave}/${d.waves}`), ...(d.state === 'wave' ? [h('span', {}, `👾 ${d.left}`)] : []));
   els.speed.textContent = d.speed > 1 ? '⏩ ×2' : '▶ ×1';
   els.speed.classList.toggle('on', d.speed > 1);
   const w = els.wave;
@@ -206,7 +206,7 @@ async function finish(rep: DefenseReport) {
     const fr = Object.entries(r.friends as Record<string, number>);
     openPanel(r.cleared ? '🛡️ 창고를 지켰어요!' : rep.reason === 'quit' ? '🛡️ 그만했어요' : '😢 간식을 다 먹혔어요', h('div', { class: 'serve-result forest-result' },
       h('div', { class: 'stars' }, '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars)),
-      h('p', { class: 'big' }, `${r.stage}단계 · 웨이브 ${r.waves}/${r.total} · 남은 간식 🍖${r.lives}`),
+      h('p', { class: 'big' }, `${r.stage}단계 · 웨이브 ${r.waves}/${r.total} · 남은 간식 🍪${r.lives}`),
       fr.length ? h('div', { class: 'f-friends' }, ...fr.map(([id, n]) => h('span', {}, `${LOOK[id]?.emoji ?? '❓'} ×${n}`))) : null,
       r.coins ? h('div', { class: 'tip-box' }, h('b', {}, `🦴 +${r.coins}`), h('small', {}, [r.play ? `판 보상 ${r.play}` : '', r.bonus ? `처음 별 보너스 ${r.bonus}` : ''].filter(Boolean).join(' · ')), r.exp ? h('small', {}, `강아지 경험치 +${r.exp} · 똑똑·튼튼 재능이 자랐어요`) : null)
         : h('p', { class: 'note' }, r.rewarded ? '다음엔 별을 받아 봐요!' : '오늘 보상은 다 받았어요. 처음 받는 별 보너스는 언제나 받아요!'),

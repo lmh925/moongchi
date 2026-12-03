@@ -14,6 +14,8 @@ import { DEFENSE, FOREST } from '@shared/data.js';
 // @ts-ignore
 import { defenseStage, defenseStars } from '@shared/rules.js';
 
+const PILE_FOOD = ['cookie', 'bone', 'jerky', 'kibble'];
+
 type MDef = { hp: number; speed: number; eat: number; coins: number; split?: number; fly?: boolean; heal?: number; dash?: boolean; armor?: number; boss?: boolean };
 type TDef = { name: string; kind: string; cost: number; unlock: number; dmg?: number[]; range?: number[]; rate?: number[]; slow?: number[]; splash?: number; coins?: number[]; stun?: number[]; boost?: number[]; desc: string };
 const MD = DEFENSE.monsters as Record<string, MDef>;
@@ -60,7 +62,7 @@ export class DefenseScene extends Phaser.Scene {
   layer!: Phaser.GameObjects.Container;
   nextId = 1; hudT = 0; helperUsed = false;
   gates: { box: Phaser.GameObjects.Container; warn: Phaser.GameObjects.Text; x: number; y: number }[] = [];
-  pile: Phaser.GameObjects.Text[] = [];
+  pile: Phaser.GameObjects.Image[] = [];
   storeBox!: Phaser.GameObjects.Container;
   store = { x: 0, y: 0 };
   off: (() => void)[] = [];
@@ -81,6 +83,7 @@ export class DefenseScene extends Phaser.Scene {
     const b = artBreed();
     preloadDog(this, b);
     for (const k of Object.keys(TD)) this.load.image(`tw_${k}`, `assets/dogs/${k}/pose_sit.webp`);
+    for (const f of PILE_FOOD) if (!this.textures.exists(`food:${f}`)) this.load.image(`food:${f}`, `assets/food/${f}.webp`);
     if (this.run.helper) this.load.image('hp_img', `assets/dogs/${artFor(this.run.helper.breed)}/pose_sit.webp`);
   }
 
@@ -250,7 +253,13 @@ export class DefenseScene extends Phaser.Scene {
     sg.fillStyle(0xffd34d).fillCircle(sx + T * 0.22, sy - T * 0.38, 2.5);
     sg.fillStyle(0xbfe3ff).fillRect(sx - T * 1.05, sy - T * 0.85, T * 0.45, T * 0.38).fillRect(sx + T * 0.6, sy - T * 0.85, T * 0.45, T * 0.38);
     const ssign = this.txt(sx, sy - T * 1.38, '간식 창고', Math.round(T * 0.28), { color: '#ffffff', backgroundColor: '#6b4a3a', padding: { x: 4, y: 1 } });
-    this.pile = [0, 1, 2, 3, 4].map((i) => this.txt(sx - T * 1.45 + (i % 3) * T * 0.3 - (i > 2 ? -T * 0.15 : 0), sy - T * 0.12 - (i > 2 ? T * 0.25 : 0), i % 2 ? '🦴' : '🍖', Math.round(T * 0.34)));
+    // 간식 더미: 창고 양옆에 쿠키·개껌·육포·사료를 쌓아요 (아랫줄 먼저, 남은 간식이 줄면 위에서부터 사라져요)
+    const spots: [number, number][] = [[-1.62, 0], [1.62, 0], [-1.98, 0.02], [1.98, 0.02], [-1.8, -0.3], [1.8, -0.3], [-1.72, -0.58], [1.72, -0.58]];
+    this.pile = spots.map(([dx, dy], i) => {
+      const im = this.add.image(sx + dx * T, sy - T * 0.18 + dy * T, `food:${PILE_FOOD[i % PILE_FOOD.length]}`);
+      im.setScale((T * 0.58) / Math.max(im.width, im.height)).setAngle(((i * 37) % 30) - 15);
+      return im;
+    });
     this.storeBox = this.add.container(0, 0, [sg, ssign, ...this.pile]).setDepth(sy);
     this.store = { x: sx, y: sy };
     this.layer.addAt(g, 0); // 땅은 맨 아래 (꾸밈·자리·창고가 그 위에)
@@ -479,7 +488,8 @@ export class DefenseScene extends Phaser.Scene {
       if (m.d >= p.total) {
         m.dead = true;
         this.lives = Math.max(0, this.lives - m.def.eat);
-        this.float(this.store.x, this.store.y - T * 2.1, `냠! 🍖-${m.def.eat}`, '#ff8aa0', 18);
+        this.float(this.store.x, this.store.y - T * 2.1, `냠! 간식 -${m.def.eat}`, '#ff8aa0', 18);
+        this.snatch(m.x, m.y);
         this.tweens.add({ targets: this.storeBox, x: 3, duration: 50, yoyo: true, repeat: 3, onComplete: () => this.storeBox.setX(0) });
         this.updatePile();
         sfx.error?.(); device.haptic('light'); this.cameras.main.shake(120, 0.003);
@@ -672,6 +682,16 @@ export class DefenseScene extends Phaser.Scene {
   updatePile() {
     const n = Math.ceil((this.lives / DEFENSE.lives) * this.pile.length);
     this.pile.forEach((t, i) => t.setVisible(i < n));
+  }
+
+  /** 몬스터가 간식을 하나 집어 가요: 쿠키가 창고에서 몬스터 쪽으로 휙 날아가 사라져요 */
+  snatch(mx: number, my: number) {
+    const T = this.T;
+    const im = this.add.image(this.store.x, this.store.y - T * 0.6, 'food:cookie').setDepth(2.4e5);
+    im.setScale((T * 0.55) / Math.max(im.width, im.height));
+    const s0 = im.scale;
+    this.tweens.add({ targets: im, x: mx, y: my - T * 0.9, angle: 200, scale: s0 * 0.6, duration: 420, ease: 'Quad.easeOut',
+      onComplete: () => this.tweens.add({ targets: im, alpha: 0, scale: s0 * 0.2, duration: 220, onComplete: () => im.destroy() }) });
   }
 
   // 굴 위 알림: 기다리는 동안엔 다음 웨이브 몬스터, 나오는 중엔 ⚠️
