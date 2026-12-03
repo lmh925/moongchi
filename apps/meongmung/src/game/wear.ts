@@ -18,7 +18,7 @@ const hat = (w: number, ay = 0.88, sw = w): WearArt => ({ slot: 'head', cover: t
 /** 귀 사이에 얹는 작은 모자 (머리 밖으로 나간 곳은 머리 뒤로) */
 const topper = (w: number, ay = 0.9, sw = w): WearArt => ({ ...hat(w, ay, sw), cover: false });
 const band = (w: number, ay: number, sw: number): WearArt => ({ slot: 'head', f: { a: [0.5, ay], w }, s: { a: [0.5, ay], w: sw } });
-const pin = (w: number): WearArt => ({ slot: 'head', f: { a: [0.5, 0.6], w, off: [0.26, 0.08] }, s: { a: [0.5, 0.55], w: w * 0.6, off: [-0.08, 0.1] } });
+const pin = (w: number): WearArt => ({ slot: 'head', f: { a: [0.5, 0.6], w, off: [0.26, 0.08] }, s: { a: [0.5, 0.55], w: w * 0.8, off: [-0.02, 0.16] } });
 const neck = (w: number, ay: number, sw = w): WearArt => ({ slot: 'neck', f: { a: [0.5, ay], w }, s: { a: [0.5, ay + 0.05], w: sw } });
 export const WEAR_ART: Record<string, WearArt> = {
   // 모자
@@ -30,13 +30,15 @@ export const WEAR_ART: Record<string, WearArt> = {
   cat_ears: band(1.15, 0.85, 0.45), bunny_ears: band(0.95, 0.9, 0.35), flower: band(1.1, 0.7, 0.9), xm_antlers: band(1.25, 0.9, 0.5),
   tr_headband: band(1.1, 0.6, 1.0), halo: band(0.8, 0.95, 0.7),
   // 머리핀
-  ribbon: { slot: 'head', f: { a: [0.5, 0.6], w: 0.62, off: [0.26, 0.08] }, s: { a: [0.5, 0.55], w: 0.3, off: [-0.08, 0.1] } },
+  ribbon: { slot: 'head', f: { a: [0.5, 0.6], w: 0.62, off: [0.26, 0.08] }, s: { a: [0.5, 0.5], w: 0.24, off: [-0.02, 0.16] } },
   sprout: { slot: 'head', f: { a: [0.5, 0.92], w: 0.22 }, s: { a: [0.5, 0.92], w: 0.2 } },
   clover: pin(0.34), sp_cloud_pin: pin(0.45), sp_jelly_pin: pin(0.34),
   // 목
   bandana: neck(1.1, 0.18, 1.15), bib: neck(1.0, 0.12), bell: neck(1.0, 0.3), scarf: neck(1.2, 0.2), pearl: neck(1.0, 0.25),
   bowtie: neck(0.7, 0.4, 0.4), medal: neck(0.9, 0.08), hw_bat_bow: neck(0.8, 0.4, 0.45), xm_holly: neck(1.0, 0.25), xm_bell: neck(1.0, 0.3),
-  tr_heart_scarf: neck(1.2, 0.2), tr_rainbow_medal: neck(0.9, 0.08), sp_heart_locket: neck(0.9, 0.08),
+  tr_heart_scarf: neck(1.2, 0.2),
+  // 옆 그림이 길쭉한 목걸이: 옆에서는 좁게 (길이가 너무 길어지지 않게)
+  tr_rainbow_medal: neck(0.9, 0.08, 0.22), sp_heart_locket: neck(0.9, 0.08, 0.18),
 };
 /** 같은 그림을 쓰는 아이템 */
 const ART_ALIAS: Record<string, string> = { xm_santa_hat: 'santa', tr_star_crown: 'crown' };
