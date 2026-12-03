@@ -188,4 +188,11 @@ export const sfx = {
     tone({ f: N('C4'), dur: 0.5, vol: 0.24, at: 0.32 });
   },
   error() { if (ready()) tone({ type: 'square', f: 220, to: 180, dur: 0.15, vol: 0.12 }); },
+  // 🏃 달리기 놀이
+  jump(n = 1) { if (ready()) tone({ type: 'square', f: n > 1 ? 520 : 380, to: n > 1 ? 1040 : 760, dur: 0.12, vol: 0.12 }); },
+  land() { if (ready()) noise({ dur: 0.06, vol: 0.25, f: 500, q: 1 }); },
+  slide() { if (ready()) noise({ dur: 0.22, vol: 0.22, f: 1400, sweep: 600, q: 0.8 }); },
+  bone() { if (ready()) tone({ type: 'square', f: N('E6'), to: N('A6'), dur: 0.06, vol: 0.08 }); },
+  hurt() { if (ready()) { tone({ type: 'sawtooth', f: 300, to: 140, dur: 0.22, vol: 0.14 }); noise({ dur: 0.08, vol: 0.2, f: 700 }); } },
+  over() { if (ready()) ['G4', 'E4', 'C4'].forEach((n, i) => tone({ type: 'triangle', f: N(n), dur: 0.22, vol: 0.2, at: i * 0.16 })); },
 };

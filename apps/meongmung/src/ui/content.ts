@@ -7,16 +7,11 @@ export const PLACES = [
   { em: '🏛️', name: '박물관', desc: '주운 것들을 기증하면 전시돼요', hearts: 70, lock: true },
 ];
 
-export const GAMES = [
-  { em: '🏃', name: '멍뭉런', desc: '들판 · 바닷가 · 눈꽃 마을 · 사탕 나라를 달려요', tag: '들어 보기', music: 'run_meadow' },
-  { em: '🏖️', name: '멍뭉런: 바닷가', desc: '스테이지 2 배경음', tag: '들어 보기', music: 'run_beach' },
-  { em: '❄️', name: '멍뭉런: 눈꽃 마을', desc: '스테이지 3 배경음', tag: '들어 보기', music: 'run_snow' },
-  { em: '🍭', name: '멍뭉런: 사탕 나라', desc: '스테이지 4 배경음', tag: '들어 보기', music: 'run_candy' },
-  { em: '🍪', name: '간식 받기', desc: '혼자 또는 친구와 떨어지는 간식 받기', tag: '들어 보기', music: 'minigame' },
-  { em: '🎓', name: '훈련 수업', desc: '선생님 말에 맞춰 개인기 배우기', tag: '들어 보기', music: 'school' },
-  { em: '🛝', name: '멍뭉 놀이터', desc: '친구들과 술래잡기 · 협동 놀이', tag: '들어 보기', music: 'plaza' },
-  { em: '🌙', name: '자장가', desc: '밤 9시 이후 우리집 배경음', tag: '들어 보기', music: 'home_night' },
-  { em: '🎼', name: '타이틀', desc: '처음 화면 배경음', tag: '들어 보기', music: 'title' },
+export const GAMES: { em: string; name: string; desc: string; tag: string; music?: string; open?: string }[] = [
+  { em: '🏃', name: '멍뭉런', desc: '들판 · 바닷가 · 눈꽃 마을 · 사탕 나라를 가로로 달려요', tag: '달리기', open: 'run:open' },
+  { em: '🍪', name: '간식 받기', desc: '떨어지는 간식 받기', tag: '곧 열려요', music: 'minigame' },
+  { em: '🎓', name: '훈련 수업', desc: '선생님 말에 맞춰 개인기 배우기', tag: '곧 열려요', music: 'school' },
+  { em: '🛝', name: '멍뭉 놀이터', desc: '친구들과 술래잡기 · 협동 놀이', tag: '곧 열려요', music: 'plaza' },
 ];
 
 export const DIARY = [

@@ -6,6 +6,7 @@ import { api, getSocket } from '../net/api';
 import { installCafeUi } from './cafe';
 import { installForestUi } from './forest';
 import { installDefenseUi } from './defense';
+import { installRunnerUi } from './runner';
 import { SHOP, CLOSET, GAMES, PLACES, DIARY } from './content';
 import { runTutorial, tutorialRunning } from './tutorial';
 import type Phaser from 'phaser';
@@ -93,6 +94,7 @@ export function buildHud(root: HTMLElement) {
   installCafeUi({ toast, openPanel, closePanel: closeSheet });
   installForestUi({ toast, openPanel, closePanel: closeSheet });
   installDefenseUi({ toast, openPanel, closePanel: closeSheet });
+  installRunnerUi({ toast, openPanel, closePanel: closeSheet });
   bus.on('town:dog', (d) => void townDog(d as TownMember));
   bus.on('town:house', (d) => townHouse(d as { userId: number; nickname: string; mine: boolean }));
   bus.on('visiting', (v) => {
@@ -231,7 +233,10 @@ const SHEETS: Record<string, () => { title: string; body: HTMLElement } | null> 
   },
   play: () => ({
     title: '🎮 놀이',
-    body: h('div', {}, ...GAMES.map((g) => card(g.em, g.name, g.desc, h('span', { class: 'tag' }, g.tag), () => { if (g.music) void playBgm(g.music); toast(`${g.name}: ${g.music ? '배경음 미리 듣기 중 🎵' : '곧 만나요!'}`); }))),
+    body: h('div', {}, ...GAMES.map((g) => card(g.em, g.name, g.desc, h('span', { class: 'tag' }, g.tag), () => {
+      if (g.open) { bus.emit(g.open); return; }
+      if (g.music) void playBgm(g.music); toast(`${g.name}: ${g.music ? '배경음 미리 듣기 중 🎵' : '곧 만나요!'}`);
+    }))),
   }),
   diary: () => ({
     title: '📔 추억 다이어리',

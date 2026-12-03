@@ -11,6 +11,7 @@ import { TownScene } from './game/TownScene';
 import { CafeScene } from './game/CafeScene';
 import { ForestScene } from './game/ForestScene';
 import { DefenseScene } from './game/DefenseScene';
+import { RunScene } from './game/RunScene';
 import { leaveCafe } from './ui/cafe';
 import { buildHud, homeTrack, startTutorial } from './ui/hud';
 import { justAdopted } from './ui/adopt';
@@ -66,6 +67,7 @@ async function boot() {
   game.scene.add('cafe', CafeScene, false);
   game.scene.add('forest', ForestScene, false);
   game.scene.add('defense', DefenseScene, false);
+  game.scene.add('run', RunScene, false);
   // 🏘️ 장면 바꾸기: 우리집 ↔ 마을 ↔ 친구 집 구경
   let current = 'room';
   bus.on('goto', (d) => {
@@ -89,7 +91,7 @@ async function boot() {
       const n = size();
       game.scale.resize(n.w, n.h);
       game.scale.setZoom(1 / dpr);
-      game.scene.getScene(current)?.scene.restart();
+      if (current !== 'run') game.scene.getScene(current)?.scene.restart(); // 멍뭉런은 돌려도 이어서 (스스로 다시 배치해요)
     }, 150);
   });
 
