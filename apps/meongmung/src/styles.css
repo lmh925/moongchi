@@ -641,3 +641,27 @@ button.ad-chip.on { background: var(--butter); }
 .treat-grid .treat b { font-size: 14px; font-weight: 400; }
 .treat-grid .treat small { font-size: 11px; color: var(--ink-soft); }
 .treat-grid .treat .price { font-size: 13px; padding: 1px 8px; border-radius: 999px; background: #fff3c4; border: 2px solid var(--ink); }
+
+/* ✉️ 우편함 · 편지 */
+.mailbox { display: grid; gap: 8px; }
+.mail-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 18px; text-align: left; width: 100%; }
+.mail-item.new { background: #fff6e6; }
+.mail-item .mail-img { width: 46px; height: 40px; object-fit: contain; flex-shrink: 0; }
+.mail-item .mail-em { font-size: 30px; width: 46px; text-align: center; flex-shrink: 0; }
+.mail-item .tx { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.mail-item .tx b { font-size: 16px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mail-item .tx small { font-size: 12px; color: var(--ink-soft); }
+.tag.new { background: var(--pink); color: #fff; }
+.pop-card.letter { background: #fffaf0; }
+.letter .paper { position: relative; padding: 14px 14px 10px; border-radius: 16px; text-align: left;
+  background: repeating-linear-gradient(#fffdf6 0 29px, #f3e1c6 29px 30px); border: 2px dashed #e6c9a6; }
+.letter .letter-dog { float: right; width: 84px; height: 84px; object-fit: contain; margin: -4px -4px 4px 8px; }
+.letter .letter-em { float: right; font-size: 44px; margin-left: 8px; }
+.letter .body { margin: 0; font-size: 18px; line-height: 30px; white-space: pre-line; }
+.letter .sign { clear: both; margin: 8px 0 0; text-align: right; color: var(--ink-soft); font-size: 15px; }
+.letter .gifts { margin-top: 10px; text-align: center; }
+.letter .gifts small { color: var(--orange-d); }
+.lvup-stage .capsule-pop { position: relative; width: 120px; margin-bottom: 18px; animation: lv-hop .5s ease-in-out 4 alternate; }
+.hd-mail { width: 28px; height: 22px; object-fit: contain; display: block; }
+.mail-empty { display: grid; justify-items: center; padding: 12px 0; }
+.mail-empty .mail-img { width: 110px; }

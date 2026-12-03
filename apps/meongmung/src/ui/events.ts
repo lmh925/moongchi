@@ -31,6 +31,7 @@ function merge(events: Ev[]) {
 
 export async function handleEvents(events: Ev[] = []) {
   for (const ev of merge(events)) {
+    if (ev.type === 'mail') { sfx.open(); toast(`💌 ${ev.from}${josa(ev.from ?? '', '이가', '가')} 편지를 남겼어요! ✉️ 우편함을 열어 보세요.`); bus.emit('me:changed'); }
     if (ev.type === 'questDone') { sfx.cheer(); toast(`📋 약속 완료! "${ev.text}" 🦴+${ev.coins ?? 0}${ev.hearts ? ` 💗+${ev.hearts}` : ''}`); }
     if (ev.type === 'levelUp') { await levelUp(ev); await pickLevelGifts(); }
     if (ev.type === 'talentUp') await talentUp(ev);

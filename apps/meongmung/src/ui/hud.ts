@@ -12,6 +12,7 @@ import type Phaser from 'phaser';
 import { dogCard, trickList } from './dogcard';
 import { handleEvents } from './events';
 import { foodSheet, foodImg } from './food';
+import { mailSheet } from './mail';
 import { getMe } from '../state';
 // @ts-ignore — 서버와 함께 쓰는 견종 목록
 import { BREEDS } from '@shared/data.js';
@@ -56,7 +57,7 @@ export function buildHud(root: HTMLElement) {
       h('div', { class: 'right' },
         h('span', { class: 'pill puff', title: '뼈다귀 코인' }, h('span', { class: 'ic' }, '🦴'), h('span', { id: 'coins' })),
         h('span', { class: 'pill puff', title: '하트' }, h('span', { class: 'ic' }, '💗'), h('span', { id: 'hearts' })),
-        h('button', { class: 'round puff', 'aria-label': '우편함', onclick: () => openSheet('mail') }, '✉️', h('i', { class: 'badge' }, '1')),
+        h('button', { class: 'round puff', 'aria-label': '우편함', onclick: () => openSheet('mail') }, h('img', { class: 'hd-mail', src: 'assets/mail/closed.webp', alt: '' }), h('i', { class: 'badge', id: 'mail-badge', hidden: true })),
         h('button', { class: 'round puff', 'aria-label': '설정', onclick: () => openSheet('settings') }, '⚙️'))),
     h('aside', { class: 'quick' },
       h('button', { class: 'puff', onclick: () => openSheet('quests') }, '📋', h('span', {}, '할 일'), h('i', { class: 'badge', id: 'quest-badge' })),
@@ -149,6 +150,8 @@ export function refresh() {
     if (prev[k] !== undefined && v - prev[k] >= 3) { g.classList.remove('up'); void (g as HTMLElement).offsetWidth; g.classList.add('up'); }
     prev[k] = v;
   }
+  const unread = getMe()?.progress?.unreadMail ?? 0;
+  const mb = $('#mail-badge'); mb.hidden = !unread; mb.textContent = String(unread);
   const kb = $('#kibble-badge');
   const kn = getMe()?.food?.n;
   if (kb) { kb.textContent = String(kn ?? ''); kb.hidden = kn == null; kb.classList.toggle('empty', kn === 0); }
@@ -250,7 +253,7 @@ const SHEETS: Record<string, () => { title: string; body: HTMLElement } | null> 
         if (await device.showRewardedAd('coins')) { sfx.coin(); toast('🦴 +20 받았어요!'); }
       })),
   }),
-  mail: () => ({ title: '✉️ 우편함', body: h('div', {}, card('💌', `${getPet().name}의 편지`, '"오늘도 놀아 줘서 고마워! 내일 또 와 줄 거지?" 🎁 코인 10')) }),
+  mail: () => ({ title: '✉️ 우편함', body: mailSheet({ toast, close: closeSheet }) }),
   dog: () => ({ title: '🐶 우리 강아지 카드', body: dogCard({ toast, close: closeSheet, reopen: () => { const b = $('#sheet-body'); const y = b.scrollTop; openSheet('dog', true); b.scrollTop = y; } }) }),
   food: () => ({ title: '🥣 밥과 간식', body: foodSheet({ toast, close: closeSheet, reopen: () => { const b = $('#sheet-body'); const y = b.scrollTop; openSheet('food', true); b.scrollTop = y; } }) }),
   tricks: () => ({ title: `🎪 ${getPet().name}의 개인기`, body: trickList({ toast, close: closeSheet }) }),

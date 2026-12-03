@@ -14,9 +14,10 @@ import { DefenseScene } from './game/DefenseScene';
 import { leaveCafe } from './ui/cafe';
 import { buildHud, homeTrack, startTutorial } from './ui/hud';
 import { justAdopted } from './ui/adopt';
+import { handleEvents } from './ui/events';
 import { bus } from './bus';
 import { getToken, setToken, connectSocket, type ApiError } from './net/api';
-import { loadMe } from './state';
+import { loadMe, getMe } from './state';
 import { showLogin } from './ui/login';
 
 // 앱(안드로이드)에서는 진짜 진동 모터를 써요. 웹에서는 기본(navigator.vibrate)
@@ -44,7 +45,7 @@ async function boot() {
   await document.fonts.load('20px Jua').catch(() => {});
   await signIn();
   connectSocket();
-  setInterval(() => { void loadMe().catch(() => {}); }, 60_000); // 1분마다 서버 상태 맞추기
+  setInterval(() => { void loadMe().then((me) => { if (me?.events?.length) void handleEvents(me.events); }).catch(() => {}); }, 60_000); // 1분마다 서버 상태 맞추기 (새 편지·성장 알림)
   const ui = document.getElementById('ui')!;
   buildHud(ui);
 
@@ -99,6 +100,8 @@ async function boot() {
   window.addEventListener('pointerdown', start, { once: true, capture: true });
   setInterval(() => { if (!document.querySelector('.sheet.open')) void playBgm(homeTrack()); }, 60_000);
   bus.on('scene:ready', () => document.body.classList.add('ready'));
+  // 들어올 때 서버가 알려 준 일 (오랜만에 온 날의 편지·성장 등). 따라하기 중이면 건너뛰어요
+  if (!justAdopted) { const ev = getMe()?.events ?? []; if (ev.length) { const off = bus.on('scene:ready', () => { off(); setTimeout(() => void handleEvents(ev), 1200); }); } }
   // 👉 처음 온 날: 방이 다 그려지면 따라하기
   if (justAdopted) {
     const off = bus.on('scene:ready', () => { off(); setTimeout(() => startTutorial(), 900); });
