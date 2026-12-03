@@ -6,7 +6,7 @@
 import Phaser from 'phaser';
 import { INK } from './room';
 import { OUTFITS, hasOutfit, paintTorso, torsoLines } from './clothes';
-import { WEAR_ART, artId, SLOT_ORDER, placeWear, wearTex, wearUrl, hasWearArt, type WearData, type WearSlot, type Mat } from './wear';
+import { WEAR_ART, artId, SLOT_ORDER, placeWear, wearLayers, wearTex, wearUrl, hasWearArt, type WearData, type WearSlot, type Mat } from './wear';
 
 export type DogMood = 'idle' | 'walk' | 'eat' | 'brush' | 'pet' | 'hop' | 'sleep' | 'trick';
 
@@ -101,6 +101,8 @@ export class Dog extends Phaser.GameObjects.Container {
   equip: Record<string, string> = {};
   wear: WearData | null;
   accs: Record<WearSlot, Phaser.GameObjects.Image>;
+  /** 아이템 통 그림 (강아지 뒤): 머리·목 뒤로 숨는 부분은 강아지 그림이 덮어요 */
+  accsBack: Record<WearSlot, Phaser.GameObjects.Image>;
   /** 몸 옷 (쉬기 리그 몸 위 / 프레임 그림 위) */
   clothRig: Phaser.GameObjects.Image;
   clothFrame: Phaser.GameObjects.Image;
@@ -134,9 +136,11 @@ export class Dog extends Phaser.GameObjects.Container {
     this.wear = (scene.cache.json.get(`${breed}:wear`) as WearData | undefined) ?? null;
     const acc = () => scene.add.image(0, 0, '__DEFAULT').setVisible(false);
     this.accs = { body: acc(), neck: acc(), face: acc(), head: acc() };
+    this.accsBack = { body: acc(), neck: acc(), face: acc(), head: acc() };
     this.clothRig = acc(); this.clothFrame = acc();
-    // 순서: 꼬리·몸·몸옷·(프레임·몸옷)·목·머리·안경·모자 — 쉬는 자세에선 목걸이가 머리 밑으로 가요
-    this.view = scene.add.container(0, 0, [this.tail, this.torso, this.clothRig, this.frame, this.clothFrame, this.accs.neck, this.head, this.accs.body, this.accs.face, this.accs.head]).setScale(this.baseScale);
+    // 순서: 아이템 뒤 조각·꼬리·몸·몸옷·(프레임·몸옷)·목·머리·안경·모자 — 쉬는 자세에선 목걸이가 머리 밑으로 가요
+    const B = this.accsBack;
+    this.view = scene.add.container(0, 0, [B.body, B.neck, B.face, B.head, this.tail, this.torso, this.clothRig, this.frame, this.clothFrame, this.accs.neck, this.head, this.accs.body, this.accs.face, this.accs.head]).setScale(this.baseScale);
 
     const bw = (R.bodyBox[1] - R.bodyBox[0]) * this.baseScale;
     this.shadow = scene.add.ellipse(0, 0, bw * 0.8, 22, 0x5a3a28, 0.18);
@@ -319,7 +323,7 @@ export class Dog extends Phaser.GameObjects.Container {
 
   /** 옷 아이템을 지금 모습(쉬기 리그 또는 프레임 그림)의 머리 자리에 맞춰요 */
   syncWear() {
-    for (const a of Object.values(this.accs)) a.setVisible(false);
+    for (const a of [...Object.values(this.accs), ...Object.values(this.accsBack)]) a.setVisible(false);
     this.clothRig.setVisible(false); this.clothFrame.setVisible(false);
     if (!this.wear) return;
     this.syncCloth();
@@ -340,10 +344,20 @@ export class Dog extends Phaser.GameObjects.Container {
       const size = (v: 'f' | 's') => { const src = tex.get(wearTex(id, v)).getSourceImage() as { width: number; height: number }; return { w: src.width, h: src.height }; };
       const p = placeWear(this.wear, view, m, id, size);
       if (!p || !tex.exists(wearTex(id, p.v))) continue;
-      const img = this.accs[slot];
-      img.setTexture(wearTex(id, p.v)).setOrigin(0.5).setPosition(ox + p.x, oy + p.y).setRotation(p.rot);
-      const k = p.w / img.width;
-      img.setScale(p.flip ? -k : k, k).setVisible(true);
+      // 뒤: 통 그림 / 앞: 머리 앞에 보이는 조각만
+      const hv = view === 's' ? 's' : 'f'; // 머리 그림 방향 (3/4 옆모습 안경은 정면 그림을 써요)
+      const key = `wear:${this.breed}:${hv}${p.v}:${artId(id)}`;
+      if (!tex.exists(`${key}:f`)) {
+        const head = `${this.breed}:${hv === 's' ? 'head_neutral' : 'hf_neutral'}`;
+        if (!tex.exists(head)) continue;
+        const src = (k: string) => tex.get(k).getSourceImage() as HTMLImageElement;
+        const L = wearLayers(this.wear, hv, id, src(wearTex(id, p.v)), src(head));
+        tex.addCanvas(`${key}:b`, L.back); tex.addCanvas(`${key}:f`, L.front);
+      }
+      const k = p.w / tex.get(`${key}:f`).getSourceImage().width;
+      for (const [img, layer] of [[this.accsBack[slot], 'b'], [this.accs[slot], 'f']] as const) {
+        img.setTexture(`${key}:${layer}`).setOrigin(0.5).setPosition(ox + p.x, oy + p.y).setRotation(p.rot).setScale(p.flip ? -k : k, k).setVisible(true);
+      }
     }
   }
 

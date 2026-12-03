@@ -1,0 +1,50 @@
+// 👒 옷 아이템 미리 보기 (게임 코드 그대로): 견종 × 프레임 × 아이템을 한 장에 그려요
+//   (앱 개발 서버가 켜져 있어야 해요: apps/meongmung 에서 npx vite --port 5179)
+//   node tools/art/wear_grid.cjs <out.png> <견종,견종..> <프레임,프레임..> <아이템,아이템..> [칸 크기=200]
+// 그리는 순서는 게임과 같아요: 아이템 뒤 조각 → 강아지 그림 → 아이템 앞 조각
+const { chromium } = require('playwright');
+const fs = require('fs');
+const [out, breeds, frames, items, cell = '200'] = process.argv.slice(2);
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage();
+  p.on('pageerror', (e) => console.error(e.message));
+  await p.goto('http://localhost:5179/assets/wear/crown_f.webp');
+  const url = await p.evaluate(async ({ breeds, frames, items, cell }) => {
+    const W = await import('/src/game/wear.ts');
+    const load = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+    const rows = [];
+    for (const breed of breeds) {
+      const wear = await (await fetch(`/assets/dogs/${breed}/wear.json`)).json();
+      const heads = { s: await load(`/assets/dogs/${breed}/head_neutral.webp`), f: await load(`/assets/dogs/${breed}/hf_neutral.webp`) };
+      for (const fr of frames) {
+        const f = wear.frames[fr]; const dog = await load(`/assets/dogs/${breed}/${fr}.webp`);
+        if (!f || !dog) continue;
+        const row = [];
+        for (const id of items) {
+          const pad = Math.round(dog.height * 0.25); const c = document.createElement('canvas'); c.width = dog.width; c.height = dog.height + pad;
+          const g = c.getContext('2d'); g.fillStyle = '#f6ead8'; g.fillRect(0, 0, c.width, c.height); g.translate(0, pad);
+          const v = f[0] === 's' ? 's' : 'f';
+          const arts = { f: await load(`/${W.wearUrl(id, 'f')}`), s: await load(`/${W.wearUrl(id, 's')}`) };
+          const p = arts[v] && W.placeWear(wear, f[0], f.slice(1), id, (u) => ({ w: arts[u].width, h: arts[u].height }));
+          const art = p && arts[p.v];
+          const hv = f[0] === 's' ? 's' : 'f'; const L = p && W.wearLayers(wear, hv, id, art, heads[hv]);
+          const put = (im) => { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); const k = p.w / im.width; g.scale(p.flip ? -k : k, k); g.drawImage(im, -im.width / 2, -im.height / 2); g.restore(); };
+          if (L) put(L.back);
+          g.drawImage(dog, 0, 0);
+          if (L) put(L.front);
+          g.fillStyle = '#000'; g.font = '28px sans-serif'; g.fillText(`${breed} ${fr} ${id}`, 6, 30 - pad);
+          row.push(c);
+        }
+        rows.push(row);
+      }
+    }
+    const n = Math.max(...rows.map((r) => r.length));
+    const out = document.createElement('canvas'); out.width = n * cell; out.height = rows.length * cell;
+    const g = out.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, out.width, out.height);
+    rows.forEach((r, y) => r.forEach((c, x) => { const k = Math.min(cell / c.width, cell / c.height); g.drawImage(c, x * cell, y * cell, c.width * k, c.height * k); }));
+    return out.toDataURL('image/png');
+  }, { breeds: breeds.split(','), frames: frames.split(','), items: items.split(','), cell: +cell });
+  fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
+  await b.close();
+})();

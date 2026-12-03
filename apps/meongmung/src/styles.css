@@ -688,8 +688,8 @@ button.ad-chip.on { background: var(--butter); }
 /* 👗 꾸미기: 강아지 미리 보기 + 입을 것 */
 .closet-stage { display: grid; place-items: center; min-height: 190px; background: radial-gradient(circle at 50% 60%, #fff6e0 0 55%, transparent 56%), #fdeedd; border-radius: 22px; margin-bottom: 10px; }
 .dressed { position: relative; width: 150px; }
-.dressed > img { display: block; width: 100%; }
-.dressed > img.acc { position: absolute; pointer-events: none; }
+.dressed > img { display: block; width: 100%; position: relative; }
+.dressed > .acc { position: absolute; pointer-events: none; height: auto; }
 .wear-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .wear-cell { position: relative; display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 16px; min-height: 96px; }
 .wear-cell img { width: 54px; height: 46px; object-fit: contain; }

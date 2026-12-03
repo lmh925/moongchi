@@ -13,6 +13,7 @@ FRONT_ONLY = ('wf_', 'pose_front', 't_front')
 BOTH = ('t_q_front', 'pose_tilt', 'shake_', 'wet', 'towel', 'beg_front', 'catch_front')
 BACK = {'t_back': 't_front', 't_q_back': 't_q_front', **{f'wb_{i}': f'wf_{i}' for i in range(1, 7)}}
 MIN_SCORE = float(os.environ.get('MIN_SCORE', 0.42))
+CAND = os.path.join(os.path.dirname(__file__), '../../docs/art_tests/codex/wear/anchors')  # 프레임별 점수 (기준을 바꿔 다시 만들 때)
 K = 0.5  # 빠르게: 절반 크기로 맞춰 봐요
 
 def rgba(path):
@@ -57,30 +58,40 @@ def best_match(frame, tpls):
 
 def run(root, breed, check=None):
     d = f'{root}/{breed}'
-    side = [rgba(f'{d}/head_{e}.webp') for e in ('neutral', 'happy', 'surprised')]
-    front = [rgba(f'{d}/hf_{e}.webp') for e in ('neutral', 'happy', 'surprised')]
+    tpl = lambda pre: [t for t in (rgba(f'{d}/{pre}_{e}.webp') for e in ('neutral', 'happy', 'surprised')) if t is not None]  # 없는 표정은 빼요
+    side, front = tpl('head'), tpl('hf')
     names = sorted(n[:-5] for n in os.listdir(d) if n.endswith('.webp') and not n.startswith(SKIP))
-    frames, scores, vis = {}, {}, []
+    cand, vis = {}, []
     for n in names:
         if n in BACK: continue
         F = [('f', t) for t in front]; S = [('s', t) for t in side]
         tpls = F if n.startswith(FRONT_ONLY) else F + S if n.startswith(BOTH) else S
         im = rgba(f'{d}/{n}.webp')
         m = best_match(im, tpls)
-        if m is None: scores[n] = 0; continue
+        if m is None: continue
         sc, view, M, flip = m
-        scores[n] = round(float(sc), 4)
-        if sc >= MIN_SCORE:
-            frames[n] = [view] + [round(float(x), 3) for x in M[:2].ravel()]
+        cand[n] = [round(float(sc), 4), view] + [round(float(x), 3) for x in M[:2].ravel()]
         if check: vis.append((n, im, sc, view, M))
+    os.makedirs(CAND, exist_ok=True)
+    json.dump(cand, open(f'{CAND}/{breed}.json', 'w'))
+    finalize(root, breed)
+    if check: draw(check, breed, vis, points(root, breed), threshold(cand))
+
+def threshold(cand):
+    """견종마다 기준이 달라요: 걷기 프레임이 맞은 점수의 70% (적어도 0.42)"""
+    walk = sorted(c[0] for n, c in cand.items() if n.startswith(('walk_', 'wf_')))
+    return max(MIN_SCORE, 0.7 * walk[len(walk) // 2]) if walk else MIN_SCORE
+
+def finalize(root, breed):
+    d = f'{root}/{breed}'
+    cand = json.load(open(f'{CAND}/{breed}.json'))
+    th = threshold(cand)
+    frames = {n: c[1:] for n, c in cand.items() if c[0] >= th}
     for b, f in BACK.items():
         if f in frames and os.path.exists(f'{d}/{b}.webp'): frames[b] = ['b'] + frames[f][1:]
     fill_walk(d, frames)
-    pts = points(root, breed)
-    json.dump({'pts': pts, 'frames': frames}, open(f'{d}/wear.json', 'w'), separators=(',', ':'))
-    if check: draw(check, breed, vis, pts)
-    bad = [n for n, s in scores.items() if s < MIN_SCORE]
-    print(breed, len(frames), 'frames', 'missed:', ' '.join(bad))
+    json.dump({'pts': points(root, breed), 'frames': frames}, open(f'{d}/wear.json', 'w'), separators=(',', ':'))
+    print(breed, f'th={th:.3f}', len(frames), 'frames', 'missed:', ' '.join(n for n in cand if n not in frames))
 
 def fill_walk(d, frames):
     """옆으로 걷기 프레임을 못 찾으면 리그 자리(쉬기 머리 위치)로 채워요. 찾은 걷기 프레임이 있으면 그 평균만큼 고쳐요."""
@@ -92,13 +103,13 @@ def fill_walk(d, frames):
     for i, (bx, by) in base.items():
         if f'walk_{i}' not in frames: frames[f'walk_{i}'] = ['s', round(sc, 3), 0, round(bx + dx, 1), 0, round(sc, 3), round(by + dy, 1)]
 
-def draw(out, breed, vis, pts):
+def draw(out, breed, vis, pts, th):
     tiles = []
     for n, im, sc, view, M in vis:
         a = im[:, :, 3:] / 255.0
         v = (im[:, :, :3] * a + 255 * (1 - a)).astype(np.uint8)
         p = pts['front' if view == 'f' else 'side']
-        ok = sc >= MIN_SCORE
+        ok = sc >= th
         for k, c in (('crown', (0, 0, 255)), ('eye', (255, 0, 0)), ('neck', (0, 160, 0))):
             x, y = M[:2] @ [p[k][0], p[k][1], 1]
             cv2.circle(v, (int(x), int(y)), 9, c if ok else (160, 160, 160), -1)
@@ -110,10 +121,8 @@ def draw(out, breed, vis, pts):
 
 if __name__ == '__main__':
     args = sys.argv[1:]
-    if args[0] == '--patch':  # 이미 만든 wear.json 에 걷기 채우기만
-        for b in args[2:]:
-            f = f'{args[1]}/{b}/wear.json'; w = json.load(open(f)); n = len(w['frames'])
-            fill_walk(f'{args[1]}/{b}', w['frames']); json.dump(w, open(f, 'w'), separators=(',', ':')); print(b, n, '->', len(w['frames']))
+    if args[0] == '--finalize':  # 저장해 둔 점수로 wear.json 만 다시 만들어요
+        for b in args[2:]: finalize(args[1], b)
         sys.exit()
     check = None
     if '--check' in args: i = args.index('--check'); check = args[i + 1]; del args[i:i + 2]

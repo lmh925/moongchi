@@ -5,7 +5,7 @@ import { bus } from '../bus';
 import { getMe, applyMe, artBreed } from '../state';
 import { post } from '../net/api';
 import { h } from './dom';
-import { WEAR_ART, SLOT_ORDER, placeWear, wearUrl, hasWearArt, type WearData, type Mat } from '../game/wear';
+import { WEAR_ART, SLOT_ORDER, placeWear, wearLayers, wearUrl, hasWearArt, type WearData, type Mat } from '../game/wear';
 // @ts-ignore — 서버와 함께 쓰는 데이터
 import * as DATA from '@shared/data.js';
 
@@ -18,11 +18,8 @@ const SLOT_EMOJI: Record<string, string> = Object.fromEntries(SLOTS.map(([k, e])
 
 const wearCache: Record<string, Promise<WearData | null>> = {};
 const loadWear = (breed: string) => (wearCache[breed] ??= fetch(`assets/dogs/${breed}/wear.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
-const sizeCache: Record<string, { w: number; h: number }> = {};
-const imgSize = (url: string) => new Promise<{ w: number; h: number }>((res) => {
-  if (sizeCache[url]) return res(sizeCache[url]);
-  const im = new Image(); im.onload = () => res((sizeCache[url] = { w: im.naturalWidth, h: im.naturalHeight })); im.onerror = () => res({ w: 1, h: 1 }); im.src = url;
-});
+const imgCache: Record<string, Promise<HTMLImageElement | null>> = {};
+const loadImg = (url: string) => (imgCache[url] ??= new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = url; }));
 
 /** 강아지 정면 그림 + 입은 옷 (그림 좌표를 % 로 바꿔 얹어요) */
 export async function dressedDog(equip: Record<string, string>, cls = '') {
@@ -30,19 +27,26 @@ export async function dressedDog(equip: Record<string, string>, cls = '') {
   const box = h('div', { class: `dressed ${cls}` });
   const base = h('img', { src: `assets/dogs/${breed}/pose_front.webp`, alt: '' }) as HTMLImageElement;
   box.append(base);
-  const [wear, size] = await Promise.all([loadWear(breed), imgSize(`assets/dogs/${breed}/pose_front.webp`)]);
+  const [wear, dog, head] = await Promise.all([loadWear(breed), loadImg(`assets/dogs/${breed}/pose_front.webp`), loadImg(`assets/dogs/${breed}/hf_neutral.webp`)]);
   const fr = wear?.frames.pose_front;
-  if (!wear || !fr) return box;
+  if (!wear || !fr || !dog || !head) return box;
   const ids = (Object.values(equip).filter(hasWearArt) as string[]).sort((a, b) => SLOT_ORDER.indexOf(WEAR_ART[a].slot) - SLOT_ORDER.indexOf(WEAR_ART[b].slot));
   for (const id of ids) {
-    const sz = await imgSize(wearUrl(id, 'f'));
-    const p = placeWear(wear, fr[0], fr.slice(1) as Mat, id, () => sz);
+    const art = await loadImg(wearUrl(id, 'f'));
+    if (!art) continue;
+    const p = placeWear(wear, fr[0], fr.slice(1) as Mat, id, () => ({ w: art.width, h: art.height }));
     if (!p) continue;
-    const hgt = p.w * (sz.h / sz.w);
-    box.append(h('img', { class: 'acc', src: wearUrl(id, p.v), alt: '', style: {
-      left: `${((p.x - p.w / 2) / size.w) * 100}%`, top: `${((p.y - hgt / 2) / size.h) * 100}%`, width: `${(p.w / size.w) * 100}%`,
+    // 뒤 조각은 강아지 그림 앞(DOM 순서상 먼저), 앞 조각은 맨 뒤에 넣어요 → 머리 뒤로 숨는 부분이 생겨요
+    const L = wearLayers(wear, 'f', id, art, head);
+    const hgt = p.w * (art.height / art.width);
+    const style = {
+      left: `${((p.x - p.w / 2) / dog.width) * 100}%`, top: `${((p.y - hgt / 2) / dog.height) * 100}%`, width: `${(p.w / dog.width) * 100}%`,
       transform: `rotate(${p.rot}rad)${p.flip ? ' scaleX(-1)' : ''}`,
-    } }));
+    };
+    for (const [c, front] of [[L.back, false], [L.front, true]] as const) {
+      c.className = 'acc'; Object.assign(c.style, style);
+      if (front) box.append(c); else box.insertBefore(c, base);
+    }
   }
   return box;
 }
