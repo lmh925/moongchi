@@ -9,7 +9,7 @@ export const PLACES = [
 
 export const GAMES: { em: string; name: string; desc: string; tag: string; music?: string; open?: string }[] = [
   { em: '🏃', name: '멍뭉런', desc: '들판 · 바닷가 · 눈꽃 마을 · 사탕 나라를 가로로 달려요', tag: '달리기', open: 'run:open' },
-  { em: '🎓', name: '훈련 수업', desc: '선생님 말에 맞춰 개인기 배우기', tag: '곧 열려요', music: 'school' },
+  { em: '🏫', name: '멍뭉 학교', desc: '오늘의 시간표대로 수업 듣고 개인기 배우기', tag: '학교', open: 'school:open' },
   { em: '🛝', name: '멍뭉 놀이터', desc: '친구들과 술래잡기 · 협동 놀이', tag: '곧 열려요', music: 'plaza' },
 ];
 

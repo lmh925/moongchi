@@ -12,6 +12,7 @@ import { CafeScene } from './game/CafeScene';
 import { ForestScene } from './game/ForestScene';
 import { DefenseScene } from './game/DefenseScene';
 import { RunScene } from './game/RunScene';
+import { LessonScene } from './game/LessonScene';
 import { leaveCafe } from './ui/cafe';
 import { buildHud, homeTrack, startTutorial } from './ui/hud';
 import { justAdopted } from './ui/adopt';
@@ -59,6 +60,8 @@ async function boot() {
     backgroundColor: '#fff4e6',
     scale: { mode: Phaser.Scale.NONE, width: s.w, height: s.h, zoom: 1 / dpr },
     render: { antialias: true },
+    // 화면 위 HTML 버튼을 누른 게 아래 게임 그림(밥그릇 등)까지 눌리지 않게: 캔버스에서 시작한 터치만 받아요
+    input: { windowEvents: false },
     scene: [],
     callbacks: { preBoot: (g) => g.registry.set('dpr', dpr) },
   });
@@ -68,6 +71,7 @@ async function boot() {
   game.scene.add('forest', ForestScene, false);
   game.scene.add('defense', DefenseScene, false);
   game.scene.add('run', RunScene, false);
+  game.scene.add('lesson', LessonScene, false);
   // 🏘️ 장면 바꾸기: 우리집 ↔ 마을 ↔ 친구 집 구경
   let current = 'room';
   bus.on('goto', (d) => {
@@ -91,7 +95,7 @@ async function boot() {
       const n = size();
       game.scale.resize(n.w, n.h);
       game.scale.setZoom(1 / dpr);
-      if (current !== 'run') game.scene.getScene(current)?.scene.restart(); // 멍뭉런은 돌려도 이어서 (스스로 다시 배치해요)
+      if (current !== 'run' && current !== 'lesson') game.scene.getScene(current)?.scene.restart(); // 멍뭉런은 돌려도 이어서 (스스로 다시 배치해요)
     }, 150);
   });
 
@@ -100,7 +104,7 @@ async function boot() {
   void playBgm(homeTrack());
   const start = () => { unlockAudio(); void playBgm(homeTrack()); };
   window.addEventListener('pointerdown', start, { once: true, capture: true });
-  setInterval(() => { if (!document.querySelector('.sheet.open')) void playBgm(homeTrack()); }, 60_000);
+  setInterval(() => { if (!document.querySelector('.sheet.open') && !document.body.classList.contains('in-run')) void playBgm(homeTrack()); }, 60_000); // 멍뭉런·수업 중에는 그대로
   bus.on('scene:ready', () => document.body.classList.add('ready'));
   // 들어올 때 서버가 알려 준 일 (오랜만에 온 날의 편지·성장 등). 따라하기 중이면 건너뛰어요
   if (!justAdopted) { const ev = getMe()?.events ?? []; if (ev.length) { const off = bus.on('scene:ready', () => { off(); setTimeout(() => void handleEvents(ev), 1200); }); } }

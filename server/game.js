@@ -793,7 +793,7 @@ export class Game {
   // ---------- 함께 등교: 훈련 수업 ----------
   trainingsToday(userId) {
     const dayStart = Date.parse(`${kstDate(this.now())}T00:00:00+09:00`);
-    return this.db.prepare("SELECT COUNT(*) AS n FROM minigames WHERE user_id = ? AND type = 'train' AND started_at >= ?")
+    return this.db.prepare("SELECT COUNT(*) AS n FROM minigames WHERE user_id = ? AND type IN ('train', 'lesson') AND started_at >= ?")
       .get(userId, dayStart).n;
   }
 

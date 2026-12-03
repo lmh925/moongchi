@@ -772,12 +772,55 @@ body.in-run .top, body.in-run .right, body.in-run .tabs, body.in-run .dock, body
 .run-revive .rv-why { margin: 0; color: #9a7a6a; } .run-revive .rv-q { margin: 0; font-size: 22px; }
 .run-revive .rv-count { font-size: 40px; color: #ff9f2e; }
 .run-revive .row { display: flex; gap: 8px; justify-content: center; }
-.run-result .run-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
-.run-result .run-stats div { background: #fff7ea; border-radius: 12px; padding: 6px 0; display: grid; }
-.run-result .run-stats b { font-family: Jua, sans-serif; font-size: 22px; color: #c78a3a; }
-.run-result .run-stats small { color: #9a7a6a; }
+.run-result .run-stats, .lesson-result .run-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.run-result .run-stats div, .lesson-result .run-stats div { background: #fff7ea; border-radius: 12px; padding: 6px 0; display: grid; }
+.run-result .run-stats b, .lesson-result .run-stats b { font-family: Jua, sans-serif; font-size: 22px; color: #c78a3a; }
+.run-result .run-stats small, .lesson-result .run-stats small { color: #9a7a6a; }
 .run-chests { display: grid; gap: 6px; margin: 6px 0; font-family: Jua, sans-serif; }
 .run-chests .row { display: flex; justify-content: center; gap: 10px; }
 .run-chests .chest { display: grid; justify-items: center; background: #fff3e2; border-radius: 14px; padding: 6px 10px; animation: pop .5s both; }
 .run-chests .chest i { font-style: normal; font-size: 30px; }
 @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* ---------- 🏫 멍뭉 학교 ---------- */
+.school { display: grid; gap: 12px; }
+.school-away { display: flex; align-items: center; gap: 8px; justify-content: space-between; background: #fff1d6; border-radius: 14px; padding: 10px 12px; }
+.timetable { background: #fffdf6; border: 3px solid #e9cf9f; border-radius: 18px; padding: 10px 12px; display: grid; gap: 6px; box-shadow: inset 0 -4px 0 #f6e6c4; }
+.tt-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.tt-head b { font-family: Jua, sans-serif; font-size: 18px; color: #4a3330; }
+.tt-head small { color: #8a6a5a; }
+.tt-row { display: grid; grid-template-columns: 54px 1fr auto; align-items: center; gap: 8px; min-height: 44px; border-top: 2px dashed #f0dcb6; padding-top: 6px; }
+.tt-row .tt-no { font-family: Jua, sans-serif; color: #c78a3a; }
+.tt-row .tt-name { font-family: Jua, sans-serif; font-size: 17px; color: #4a3330; }
+.tt-row.soon { opacity: .5; }
+.tt-row .cafe-btn.small { padding: 6px 14px; font-size: 15px; }
+.tt-done { font-family: Jua, sans-serif; color: #3fb58a; margin: 4px 0 0; }
+.subjects { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.subject { background: #fff; border-radius: 16px; padding: 10px; display: grid; gap: 4px; box-shadow: 0 2px 0 #ead7b8; }
+.subject.lock { opacity: .55; }
+.subject .sj-top { display: flex; gap: 8px; align-items: center; }
+.subject .sj-em { font-size: 28px; }
+.subject .sj-top b { font-family: Jua, sans-serif; font-size: 17px; display: block; color: #4a3330; }
+.subject .sj-top small { color: #8a6a5a; }
+.subject p { margin: 0; font-size: 12.5px; color: #6b5a52; line-height: 1.35; }
+.subject .sj-talent { color: #b07cff; font-size: 12px; }
+.subject .sj-lv { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8a6a5a; }
+.subject .sj-lv .bar { flex: 1; height: 8px; background: #f2e6d2; border-radius: 99px; overflow: hidden; }
+.subject .sj-lv .bar i { display: block; height: 100%; background: #ff8a5c; }
+.school-trick { margin: 0; background: #fff8dc; border-radius: 12px; padding: 8px 10px; color: #8a6a10; font-size: 14px; }
+/* 참 잘했어요 도장 */
+.stamp { display: inline-grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; border: 4px solid #e8264a; color: #e8264a; rotate: -12deg; font-family: Jua, sans-serif; text-align: center; line-height: 1.05; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #e8264a; background: rgba(255, 255, 255, .7); }
+.stamp b { font-size: 19px; font-weight: 400; padding: 0 8px; }
+.stamp.good { border-color: #ff8a00; color: #ff8a00; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #ff8a00; }
+.stamp.try { border-color: #5b8cff; color: #5b8cff; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #5b8cff; }
+.stamp.small { width: 62px; height: 62px; border-width: 3px; }
+.stamp.small b { font-size: 11px; padding: 0 2px; white-space: nowrap; letter-spacing: -.5px; }
+.lesson-result .stamp-row { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 6px 0 4px; }
+.lesson-result .stamp-row .stamp { width: 112px; height: 112px; animation: stamp .45s .2s cubic-bezier(.34, 1.56, .64, 1) both; }
+.lesson-result .stamp-row .stamp b { font-size: 22px; }
+.lesson-result .lr-score { display: grid; text-align: left; }
+.lesson-result .lr-score b { font-family: Jua, sans-serif; font-size: 40px; color: #4a3330; }
+.lesson-result .lr-score small { color: #8a6a5a; }
+.lesson-result .lr-score .best { color: #ff6f91; font-family: Jua, sans-serif; font-size: 16px; }
+.lesson-hud { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 40px); right: 10px; z-index: 30; display: flex; gap: 6px; align-items: center; }
+.lesson-hud .chip { background: rgba(255, 255, 255, .9); border-radius: 99px; padding: 4px 10px; font-family: Jua, sans-serif; font-size: 13px; color: #c78a3a; }

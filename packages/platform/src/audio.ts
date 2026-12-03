@@ -126,9 +126,9 @@ const mtof = (m: number) => 440 * 2 ** ((m - 69) / 12);
 const NOTE: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const N = (n: string) => { const m = /^([A-G])(#?)(\d)$/.exec(n)!; return mtof((+m[3] + 1) * 12 + NOTE[m[1]] + (m[2] ? 1 : 0)); };
 
-function tone(o: { type?: OscillatorType; f: number; to?: number; dur: number; vol: number; at?: number; attack?: number }) {
+function tone(o: { type?: OscillatorType; f: number; to?: number; dur: number; vol: number; at?: number; attack?: number; abs?: number; out?: AudioNode }) {
   const c = ctx!;
-  const t = c.currentTime + (o.at ?? 0);
+  const t = o.abs ?? c.currentTime + (o.at ?? 0);
   const osc = c.createOscillator();
   const g = c.createGain();
   osc.type = o.type ?? 'triangle';
@@ -137,24 +137,24 @@ function tone(o: { type?: OscillatorType; f: number; to?: number; dur: number; v
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(o.vol, t + (o.attack ?? 0.006));
   g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
-  osc.connect(g).connect(sfxBus);
+  osc.connect(g).connect(o.out ?? sfxBus);
   osc.start(t); osc.stop(t + o.dur + 0.02);
 }
 
 let noiseBuf: AudioBuffer | null = null;
-function noise(o: { dur: number; vol: number; f: number; q?: number; at?: number; type?: BiquadFilterType; sweep?: number }) {
+function noise(o: { dur: number; vol: number; f: number; q?: number; at?: number; type?: BiquadFilterType; sweep?: number; abs?: number; out?: AudioNode }) {
   const c = ctx!;
   if (!noiseBuf) {
     noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  const t = c.currentTime + (o.at ?? 0);
+  const t = o.abs ?? c.currentTime + (o.at ?? 0);
   const s = c.createBufferSource(); s.buffer = noiseBuf;
   const f = c.createBiquadFilter(); f.type = o.type ?? 'bandpass'; f.frequency.setValueAtTime(o.f, t); f.Q.value = o.q ?? 1;
   if (o.sweep) f.frequency.exponentialRampToValueAtTime(o.sweep, t + o.dur);
   const g = c.createGain(); g.gain.setValueAtTime(o.vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
-  s.connect(f).connect(g).connect(sfxBus);
+  s.connect(f).connect(g).connect(o.out ?? sfxBus);
   s.start(t, Math.random() * 0.5); s.stop(t + o.dur + 0.02);
 }
 
@@ -195,4 +195,28 @@ export const sfx = {
   bone() { if (ready()) tone({ type: 'square', f: N('E6'), to: N('A6'), dur: 0.06, vol: 0.08 }); },
   hurt() { if (ready()) { tone({ type: 'sawtooth', f: 300, to: 140, dur: 0.22, vol: 0.14 }); noise({ dur: 0.08, vol: 0.2, f: 700 }); } },
   over() { if (ready()) ['G4', 'E4', 'C4'].forEach((n, i) => tone({ type: 'triangle', f: N(n), dur: 0.22, vol: 0.2, at: i * 0.16 })); },
+};
+
+// ---------- 🎵 리듬 놀이용 악기 (합성, 배경음 음량) ----------
+// 오디오 시계에 맞춰 미리 예약해요. 소리가 꺼져 있으면 now()가 null → 화면 시계로 놀아요.
+export type Inst = 'kick' | 'snare' | 'hat' | 'bass' | 'lead' | 'pad' | 'bell';
+export const beat = {
+  /** 지금 오디오 시계(초). 소리를 쓸 수 없으면 null */
+  now(): number | null { return ctx && ctx.state === 'running' ? ctx.currentTime : null; },
+  /** 스피커까지 걸리는 시간(초): 화면을 소리에 맞출 때 빼요 */
+  latency(): number { const c = ctx as (AudioContext & { outputLatency?: number }) | null; return c ? (c.outputLatency || c.baseLatency || 0) : 0; },
+  /** at: 오디오 시계 시각, midi: 음 높이 */
+  play(inst: Inst, at: number, midi = 60, dur = 0.2, vol = 1): void {
+    if (!ctx || ctx.state !== 'running' || vol <= 0) return;
+    const out = bgmBus; const f = mtof(midi);
+    switch (inst) {
+      case 'kick': tone({ type: 'sine', f: 150, to: 45, dur: 0.18, vol: 0.9 * vol, abs: at, out }); break;
+      case 'snare': noise({ dur: 0.14, vol: 0.45 * vol, f: 1800, q: 0.7, abs: at, out }); tone({ type: 'triangle', f: 220, to: 160, dur: 0.08, vol: 0.2 * vol, abs: at, out }); break;
+      case 'hat': noise({ dur: 0.04, vol: 0.16 * vol, f: 8000, q: 1, type: 'highpass', abs: at, out }); break;
+      case 'bass': tone({ type: 'triangle', f, dur, vol: 0.5 * vol, abs: at, out }); tone({ type: 'sine', f: f / 2, dur, vol: 0.3 * vol, abs: at, out }); break;
+      case 'lead': tone({ type: 'square', f, dur, vol: 0.09 * vol, abs: at, out }); tone({ type: 'triangle', f: f * 2, dur: dur * 0.7, vol: 0.06 * vol, abs: at, out }); break;
+      case 'pad': tone({ type: 'sine', f, dur, vol: 0.12 * vol, abs: at, out, attack: 0.05 }); break;
+      case 'bell': tone({ type: 'sine', f, dur, vol: 0.22 * vol, abs: at, out }); tone({ type: 'sine', f: f * 3, dur: dur * 0.4, vol: 0.06 * vol, abs: at, out }); break;
+    }
+  },
 };

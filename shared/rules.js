@@ -3,6 +3,7 @@ import {
   FOREST, DEFENSE,
   RUNNER, SPECIAL_PERKS, TRAIN_COURSES, TRAIN_LEVEL,
   STAGES, PERSONALITIES, QUIZ, RULES, TRICKS, SCHOOL_COURSES, BREEDS, BOND_LEVELS,
+  SCHOOL, SCHOOL_SUBJECTS,
   LEVEL, EMOTES, TALENTS, ITEMS, RARITY, GACHA, SPECIAL_CAPSULE, GACHA_SERIES, GACHA_SERIES_MONTHS, CONTEST, MINI_STAGES, DAILY_CHALLENGES, TALENT_STEPS, TITLES, TRAINING, TREASURE, BOOST_RULES, SPECIALS, POOP, ZODIAC, BIRTH_FLOWERS, SEASONS, FASHION,
 } from './data.js';
 
@@ -323,6 +324,29 @@ export function examFor(train = {}, course) {
   if (!cert && level >= 3) return 'basic';
   if (cert === 'basic' && level >= 5) return 'master';
   return null;
+}
+
+// ---------- 🏫 새 멍뭉 학교 ----------
+export function schoolLevel(xp = 0) {
+  const L = SCHOOL.xp;
+  let level = 1;
+  while (level < L.length && xp >= L[level]) level += 1;
+  return { level, into: xp - L[level - 1], need: level < L.length ? L[level] - L[level - 1] : 0, max: level >= L.length };
+}
+// 오늘의 시간표 (한국 날짜마다 바뀌어요, 열린 과목 중에서 periods개)
+export function schoolTimetable(dateStr) {
+  const open = Object.keys(SCHOOL_SUBJECTS).filter((k) => SCHOOL_SUBJECTS[k].open);
+  let h = 7;
+  for (const ch of String(dateStr)) h = (h * 31 + ch.charCodeAt(0)) % 99991;
+  const rng = () => { h = (h * 1103515245 + 12345) % 2147483648; return h / 2147483648; };
+  const list = [...open];
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  return list.slice(0, SCHOOL.periods);
+}
+export function schoolStamp(score) {
+  let st = SCHOOL.stamps[0];
+  for (const s of SCHOOL.stamps) if (score >= s.min) st = s;
+  return st;
 }
 
 // ---------- 🎂 생일 ----------

@@ -7,6 +7,7 @@ import { installCafeUi } from './cafe';
 import { installForestUi } from './forest';
 import { installDefenseUi } from './defense';
 import { installRunnerUi } from './runner';
+import { installSchoolUi } from './school';
 import { SHOP, CLOSET, GAMES, PLACES, DIARY } from './content';
 import { runTutorial, tutorialRunning } from './tutorial';
 import type Phaser from 'phaser';
@@ -95,6 +96,7 @@ export function buildHud(root: HTMLElement) {
   installForestUi({ toast, openPanel, closePanel: closeSheet });
   installDefenseUi({ toast, openPanel, closePanel: closeSheet });
   installRunnerUi({ toast, openPanel, closePanel: closeSheet });
+  installSchoolUi({ toast, openPanel, closePanel: closeSheet });
   bus.on('town:dog', (d) => void townDog(d as TownMember));
   bus.on('town:house', (d) => townHouse(d as { userId: number; nickname: string; mine: boolean }));
   bus.on('visiting', (v) => {

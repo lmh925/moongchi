@@ -17,6 +17,7 @@ import { TownHub } from './town.js';
 import { Shops } from './shops.js';
 import { Forest } from './forest.js';
 import { Defense } from './defense.js';
+import { School } from './school.js';
 import { installDevApi } from './devapi.js';
 import { loadSettings } from './settings.js';
 import { Admin } from './admin.js';
@@ -81,6 +82,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   const shops = new Shops(db, { game });
   const forest = new Forest(db, { game });
   const defense = new Defense(db, { game, friends, bonds });
+  const school = new School(db, { game });
   // 여럿이 하는 놀이에서 레벨업·재능이 오르면 그 친구 화면에 바로 알려요
   game.onGrowth = (userId, events) => {
     hub.emitToUser(userId, 'growth', { events });
@@ -410,6 +412,14 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     return { ...me(req.userId, { events: r.events }), result: r };
   }));
   // 🛡️ 멍뭉 디펜스 (새 앱)
+  // 🏫 새 멍뭉 학교 (새 앱)
+  api.get('/lesson', authed, wrap((req) => school.view(req.userId)));
+  api.post('/lesson/start', authed, limiter(60, 10 * 60_000), wrap((req) => school.start(req.userId, String(req.body?.subject ?? ''))));
+  api.post('/lesson/finish', authed, wrap((req) => {
+    const result = school.finish(req.userId, req.body?.lessonId, req.body ?? {});
+    if (result.learned || result.events.length) hub.dogChanged(req.userId);
+    return { ...me(req.userId, { events: result.events }), result, school: school.view(req.userId) };
+  }));
   api.get('/defense', authed, wrap((req) => defense.view(req.userId)));
   api.get('/defense/helpers', authed, wrap((req) => ({ helpers: defense.helpers(req.userId) })));
   api.post('/defense/start', authed, limiter(40, 10 * 60_000), wrap((req) => defense.start(req.userId, req.body?.stage, req.body?.helperId)));
@@ -687,7 +697,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   app.use('/api', (req, res) => res.status(404).json({ error: '없는 주소예요.' }));
   app.get('/{*splat}', sendIndex);
 
-  return { build: BUILD, app, server, io, db, game, specialCodes, stats, admin, town, shops, forest, defense, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
+  return { build: BUILD, app, server, io, db, game, specialCodes, stats, admin, town, shops, forest, defense, school, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
 }
 
 // public/, shared/ 파일들의 경로·크기·수정 시각으로 짧은 버전 값을 만들어요

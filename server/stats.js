@@ -13,6 +13,7 @@ const PAIRS = {
   'POST /rope/start': { game: () => 'rope', end: 'POST /rope/finish' },
   'plaza:join': { game: () => 'plaza', end: 'plaza:leave' },
   'POST /defense/start': { game: (b) => `defense:${b?.stage ?? ''}`, end: 'POST /defense/finish' },
+  'POST /lesson/start': { game: (b) => `lesson:${b?.subject ?? ''}`, end: 'POST /lesson/finish' },
   'POST /forest/start': { game: (b) => `forest:${b?.zone ?? ''}`, end: 'POST /forest/finish' },
   'POST /shops/cafe/serve/start': { game: () => 'barista', end: 'POST /shops/cafe/serve/finish' },
 };

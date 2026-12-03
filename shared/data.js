@@ -677,6 +677,63 @@ export const TRAIN_LEVEL = {
 };
 export const CERTS = { basic: { name: '초급 자격증', emoji: '🥉' }, master: { name: '마스터 자격증', emoji: '🏆' } };
 
+// ---------- 🏫 새 멍뭉 학교 (새 앱): 오늘의 시간표 + 과목마다 30~45초 미니게임 ----------
+// 예전 "학교 보내기"(시간 동안 집을 비움)와 훈련 5과목을 하나로 합쳤어요.
+// - 아무 과목이나 언제든 들을 수 있어요 (하루 수업 횟수는 예전 훈련과 합쳐서 dailyLimit)
+// - 오늘의 시간표 과목은 보상 1.5배, 시간표 4교시를 다 들으면 하교 보너스와 알림장
+// - 점수(0~100) → 도장: 참 잘했어요 / 잘했어요 / 힘내요
+export const SCHOOL = {
+  periods: 4,
+  dailyLimit: 15,
+  minSeconds: 12, // 이보다 짧은 수업은 점수를 인정하지 않아요
+  fullSeconds: 30, // 100점은 적어도 이만큼 놀아야 나와요 (점수 상한 = 논 시간 비율)
+  stamps: [
+    { min: 0, id: 'try', name: '힘내요' },
+    { min: 60, id: 'good', name: '잘했어요' },
+    { min: 85, id: 'great', name: '참 잘했어요' },
+  ],
+  coinsPer10: 1,
+  expPer10: 3,
+  timetableBoost: 1.5,
+  greatCoins: 5, // 참 잘했어요 보너스
+  dayCoins: 20, // 시간표 4교시를 다 들으면
+  learnCap: 3, // 수업 한 번에 오르는 개인기 배우기 진행 (최대)
+  xp: [0, 3, 8, 15, 25], // 과목 Lv 1~5 (수업 1번 = 1, 참 잘했어요 +1)
+};
+// open: 지금 들을 수 있는 과목 (하나씩 열어요). talent: 수업을 하면 자라는 재능
+export const SCHOOL_SUBJECTS = {
+  music: {
+    name: '음악', emoji: '🎵', talent: 'charm', game: '개인기 댄스 리듬', open: true,
+    desc: '음악에 맞춰 내려오는 개인기 음표를 톡! 금색 음표를 맞히면 새 개인기를 배워요.',
+    teacher: { name: '푸들 선생님', breed: 'poodle' },
+  },
+  lunch: {
+    name: '급식', emoji: '🥪', talent: 'kind', game: '기다려… 먹어!', open: false,
+    desc: '"먹어!" 할 때까지 꾹 참았다가 빨리 톡! 속임수에 넘어가면 안 돼요.',
+    teacher: { name: '말티 선생님', breed: 'maltese' },
+  },
+  math: {
+    name: '수학', emoji: '🔢', talent: 'smart', game: '간식 많은 쪽!', open: false,
+    desc: '간식이 더 많은 그릇을 빨리 골라요. 갈수록 세기·더하기도 나와요.',
+    teacher: { name: '보더콜리 선생님', breed: 'border_collie' },
+  },
+  pe: {
+    name: '체육', emoji: '🏃', talent: 'strong', game: '피구 피하기', open: false,
+    desc: '날아오는 공을 좌우로 쓱 피해요. 공이 점점 많아져요!',
+    teacher: { name: '시바 코치', breed: 'shiba' },
+  },
+  science: {
+    name: '과학', emoji: '🔬', talent: 'curious', game: '뜰까? 가라앉을까?', open: false,
+    desc: '물건을 물 위(뜬다)나 아래(가라앉는다)로 밀어요.',
+    teacher: { name: '코기 박사님', breed: 'corgi' },
+  },
+  clean: {
+    name: '청소 시간', emoji: '🧹', talent: 'kind', game: '반짝반짝 닦기', open: false,
+    desc: '교실 얼룩을 문질러 지우고 장난감을 상자에 넣어요.',
+    teacher: { name: '포메 선생님', breed: 'pomeranian' },
+  },
+};
+
 // 조퇴했을 때 선생님 한마디
 export const EARLY_COMMENTS = [
   '오늘은 보호자님이 일찍 데리러 오셨어요. 다음엔 끝까지 함께해요!',
