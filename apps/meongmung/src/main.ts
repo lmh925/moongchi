@@ -31,15 +31,10 @@ if (Capacitor.isNativePlatform()) {
 
 registerBgm(Object.fromEntries(Object.entries(bgm).map(([k, v]) => [k, v as { src: string; loop: number }])));
 
-// 🔑 서버 계정으로 들어와요 (저장된 열쇠가 있으면 바로, 없거나 만료면 로그인 화면)
+// 🔑 타이틀 화면부터 (저장된 열쇠가 있으면 "시작하기" 한 번, 없거나 만료면 로그인)
 async function signIn() {
   if (getToken()) {
-    try {
-      const me = await loadMe();
-      if (me.dog) return;
-    } catch (err) {
-      if ((err as ApiError).status === 401) setToken(null);
-    }
+    try { await loadMe(); } catch (err) { if ((err as ApiError).status === 401) setToken(null); }
   }
   await showLogin();
 }
@@ -97,6 +92,8 @@ async function boot() {
   });
 
   // 첫 터치에 소리 켜기 (브라우저 규칙)
+  // 타이틀에서 이미 소리를 켰으니 바로 집 노래 (안 켜졌으면 첫 터치에)
+  void playBgm(homeTrack());
   const start = () => { unlockAudio(); void playBgm(homeTrack()); };
   window.addEventListener('pointerdown', start, { once: true, capture: true });
   setInterval(() => { if (!document.querySelector('.sheet.open')) void playBgm(homeTrack()); }, 60_000);
