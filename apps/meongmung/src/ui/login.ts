@@ -55,7 +55,12 @@ export function showLogin(): Promise<void> {
     const stage = h('div', { class: 'title-dogs', 'aria-hidden': 'true' }, ...trio.map((b, i) => dogImg(b, `t-dog d${i}${signedIn && i === 1 ? ' mine' : ''}`)));
     const panel = h('div', { class: 'title-panel' });
     const root = h('div', { class: 'title' },
-      h('div', { class: 'title-logo' }, h('h1', {}, '멍뭉고치'), h('p', {}, '강아지와 함께 크는 우리 마을')),
+      h('div', { class: 'title-logo' },
+        h('div', { class: 'plate' }, h('img', { src: 'assets/title/title_plate.webp', alt: '' }), h('h1', {}, '멍뭉고치')),
+        h('p', {}, '강아지와 함께 크는 우리 마을')),
+      // 하늘에 반짝이 (빈 하늘이 심심하지 않게)
+      h('div', { class: 'title-sky', 'aria-hidden': 'true' }, ...[[12, 26, 0], [84, 22, 0.8], [22, 40, 1.6], [76, 37, 2.2], [52, 31, 1.1], [92, 44, 2.9]].map(([x, y, d]) =>
+        h('i', { style: `left:${x}%;top:${y}%;animation-delay:${d}s` }, '✦'))),
       stage, panel,
       h('a', { class: 'title-privacy', href: '/privacy.html', target: '_blank', rel: 'noopener' }, '개인정보처리방침'));
     // 그림이 오면 배경으로 (없으면 하늘·풀밭 색)
@@ -86,7 +91,7 @@ export function showLogin(): Promise<void> {
     const card = (title: string | null, ...kids: (Node | null | false)[]) => {
       err.textContent = '';
       panel.replaceChildren(h('div', { class: 'login-card puff pop' }, title ? h('h2', {}, title) : null, ...kids, err));
-      root.classList.toggle('compact', !!panel.querySelector('.pin-pad, .breed-grid, .pin-show')); // 숫자판·견종 고르기는 강아지를 작게
+      root.classList.toggle('form', !!title); // 첫 화면이 아니면 강아지는 숨기고 로고는 그대로
     };
 
     // ---------- 첫 화면 ----------

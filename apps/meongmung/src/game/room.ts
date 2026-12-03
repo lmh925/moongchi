@@ -16,11 +16,13 @@ export interface RoomLayout {
 }
 
 export function layout(W: number, H: number, topUi: number, bottomUi: number): RoomLayout {
-  const floorY = Math.round(Math.max(topUi + 190, H * 0.46));
-  const ww = Math.min(W * 0.5, 230);
-  const wh = Math.round(ww * 0.74);
-  const win = { x: Math.round(W / 2 - ww / 2), y: Math.round(Math.max(topUi + 14, floorY - wh - 64)), w: Math.round(ww), h: wh };
-  const y0 = floorY + 70;
+  // 벽은 낮게(화면의 1/3), 바닥(강아지가 노는 곳)은 넓게
+  const floorY = Math.round(Math.max(topUi + 200, H * 0.33));
+  const wy = topUi + 20; // 창 위쪽 (커튼 봉은 위 메뉴 뒤로)
+  const wh = Math.round(Math.max(70, Math.min(170, floorY - 58 - 28 - wy))); // 창턱이 벽 아래 판자에 닿지 않게
+  const ww = Math.min(W * 0.5, 230, Math.round(wh / 0.74));
+  const win = { x: Math.round(W / 2 - ww / 2), y: wy, w: Math.round(ww), h: wh };
+  const y0 = floorY + 56;
   const y1 = Math.max(y0 + 40, H - bottomUi - 12);
   return {
     W, H, floorY, win,
