@@ -9,6 +9,9 @@ import { installDefenseUi } from './defense';
 import { SHOP, CLOSET, GAMES, PLACES, DIARY } from './content';
 import { runTutorial, tutorialRunning } from './tutorial';
 import type Phaser from 'phaser';
+import { dogCard, trickList } from './dogcard';
+import { handleEvents } from './events';
+import { getMe } from '../state';
 // @ts-ignore — 서버와 함께 쓰는 견종 목록
 import { BREEDS } from '@shared/data.js';
 const BREED_NAME: Record<string, string> = Object.fromEntries(Object.entries(BREEDS as Record<string, { name: string }>).map(([k, v]) => [k, v.name]));
@@ -48,7 +51,7 @@ export function buildHud(root: HTMLElement) {
   root.append(
     h('header', { class: 'top' },
       h('button', { class: 'profile puff', 'aria-label': '강아지 카드', onclick: () => openSheet('dog') }, avatar,
-        h('span', { class: 'who' }, h('b', { id: 'pet-name' }), h('small', { id: 'pet-lv' }))),
+        h('span', { class: 'who' }, h('b', { id: 'pet-name' }), h('small', { id: 'pet-lv' })), h('i', { class: 'badge gift', id: 'gift-badge', hidden: true }, '🎁')),
       h('div', { class: 'right' },
         h('span', { class: 'pill puff', title: '뼈다귀 코인' }, h('span', { class: 'ic' }, '🦴'), h('span', { id: 'coins' })),
         h('span', { class: 'pill puff', title: '하트' }, h('span', { class: 'ic' }, '💗'), h('span', { id: 'hearts' })),
@@ -63,7 +66,7 @@ export function buildHud(root: HTMLElement) {
         h('span', { class: 'ic' }, ic), h('div', { class: 'bar' }, h('i', { id: `bar-${k}` }))))),
       h('div', { class: 'care' },
         careBtn('feed', '🍖', '밥'), careBtn('brush', '🫧', '빗질'), careBtn('pet', '💕', '쓰담'),
-        h('button', { class: 'puff play', onclick: () => openSheet('play') }, '⭐', h('small', {}, '놀기'))),
+        h('button', { class: 'puff play', onclick: () => openSheet('tricks') }, '🎪', h('small', {}, '개인기'))),
       h('nav', { class: 'tabs', 'aria-label': '메뉴' },
         tab('home', '🏠', '집'), tab('village', '🗺️', '마을'), tab('closet', '👗', '꾸미기'), tab('play', '🎮', '놀이'), tab('diary', '📔', '다이어리'))),
     h('div', { class: 'veil', hidden: true, onclick: closeSheet }),
@@ -77,6 +80,7 @@ export function buildHud(root: HTMLElement) {
   setInterval(refresh, 1000);
   bus.on('dog:tap', () => { /* 나중에: 강아지 카드 열기 등 */ });
   bus.on('toast', (m) => toast(String(m)));
+  bus.on('me:changed', () => refresh());
   installCafeUi({ toast, openPanel, closePanel: closeSheet });
   installForestUi({ toast, openPanel, closePanel: closeSheet });
   installDefenseUi({ toast, openPanel, closePanel: closeSheet });
@@ -101,8 +105,7 @@ function careBtn(kind: Care, icon: string, label: string) {
       btn.disabled = false;
       if (!result.ok) { toast(result.reason ?? '지금은 못 해요.'); return; }
       bus.emit('care', { kind, result });
-      if (result.levelUp) setTimeout(() => { sfx.cheer(); device.haptic('big'); toast(`🎉 레벨 업! Lv ${getPet().level}`); }, 900);
-      else if (result.quest) setTimeout(() => { sfx.cheer(); toast(`📋 약속 완료! "${result.quest}"`); }, 900);
+      if (result.events?.length) setTimeout(() => void handleEvents(result.events), 900);
       refresh();
     },
   }, icon, h('small', {}, label));
@@ -137,6 +140,7 @@ export function refresh() {
     if (prev[k] !== undefined && v - prev[k] >= 3) { g.classList.remove('up'); void (g as HTMLElement).offsetWidth; g.classList.add('up'); }
     prev[k] = v;
   }
+  ($('#gift-badge') as HTMLElement).hidden = !(getMe()?.user?.levelGifts?.length);
   const left = getQuests().filter((q) => !q.done).length;
   const qb = $('#quest-badge');
   qb.textContent = String(left);
@@ -147,11 +151,11 @@ export function refresh() {
 // ---------- 올라오는 창 ----------
 const MUSIC: Record<string, string> = { village: 'village', play: 'minigame', closet: 'home_day', shop: 'home_day' };
 
-function openSheet(id: string) {
+function openSheet(id: string, quiet = false) {
   unlockAudio();
   const content = SHEETS[id]?.();
   if (!content) return;
-  sfx.open();
+  if (!quiet) sfx.open();
   $('#sheet-title').textContent = content.title;
   $('#sheet-body').replaceChildren(content.body);
   const veil = $('.veil'); veil.hidden = false; requestAnimationFrame(() => veil.classList.add('open'));
@@ -235,14 +239,8 @@ const SHEETS: Record<string, () => { title: string; body: HTMLElement } | null> 
       })),
   }),
   mail: () => ({ title: '✉️ 우편함', body: h('div', {}, card('💌', `${getPet().name}의 편지`, '"오늘도 놀아 줘서 고마워! 내일 또 와 줄 거지?" 🎁 코인 10')) }),
-  dog: () => {
-    const p = getPet();
-    return {
-      title: `🐶 ${p.name}`,
-      body: h('div', {}, h('p', { class: 'note' }, `${BREED_NAME[p.breed] ?? p.breed} · ${['아기', '꼬마', '늠름한 강아지'][p.stage] ?? ''} · Lv ${p.level} (다음 레벨까지 ${Math.max(0, p.expNeed - p.exp)})`),
-        ...STATS.map(([k, ic, label]) => h('div', { class: 'row' }, `${ic} ${label}`, h('b', {}, String(Math.round(p[k])))))),
-    };
-  },
+  dog: () => ({ title: '🐶 우리 강아지 카드', body: dogCard({ toast, close: closeSheet, reopen: () => { const b = $('#sheet-body'); const y = b.scrollTop; openSheet('dog', true); b.scrollTop = y; } }) }),
+  tricks: () => ({ title: `🎪 ${getPet().name}의 개인기`, body: trickList({ toast, close: closeSheet }) }),
   settings: () => {
     const v = getVolume();
     const slider = (k: 'bgm' | 'sfx', label: string) => h('label', { class: 'row' }, label,

@@ -6,7 +6,31 @@
 import Phaser from 'phaser';
 import { INK } from './room';
 
-export type DogMood = 'idle' | 'walk' | 'eat' | 'brush' | 'pet' | 'hop' | 'sleep';
+export type DogMood = 'idle' | 'walk' | 'eat' | 'brush' | 'pet' | 'hop' | 'sleep' | 'trick';
+
+/** 개인기 한 장면: 그림(f), 시간(ms), 높이(dy, 위로 +), 방향 뒤집기 */
+export interface TrickStep { f: string; ms: number; dy?: number; flip?: boolean }
+const seq = (frames: string[], ms: number, times = 1, dy = 0): TrickStep[] => Array.from({ length: times }, () => frames.map((f) => ({ f, ms, dy }))).flat();
+/** 개인기 동작 (모든 견종 같은 그림 이름) */
+export const TRICK_MOVES: Record<string, TrickStep[]> = {
+  sit: [{ f: 'pose_sit', ms: 1800 }],
+  paw: [{ f: 'pose_sit', ms: 400 }, { f: 'paw', ms: 1500 }],
+  spin: seq(['walk_2', 't_front', 'walk_2', 't_back'], 120, 3).map((st, i) => ({ ...st, flip: i % 4 === 2 })),
+  jump: [{ f: 'j_crouch', ms: 220 }, { f: 'j_up', ms: 140, dy: 40 }, { f: 'j_peak', ms: 260, dy: 90 }, { f: 'j_fall', ms: 140, dy: 40 }, { f: 'j_land', ms: 300 }],
+  bow: [{ f: 'bow', ms: 1600 }],
+  roll: [{ f: 'pose_lie', ms: 250 }, ...seq(['roll_1', 'roll_2', 'roll_3', 'roll_4'], 130, 2), { f: 'pose_lie', ms: 300 }],
+  dance: seq(['dance_1', 'dance_2'], 230, 4).map((st, i) => ({ ...st, dy: i % 2 ? 10 : 0 })),
+  bang: [{ f: 'startled', ms: 350 }, { f: 'dead', ms: 1800 }],
+  sing: [{ f: 'pose_sit', ms: 300 }, { f: 'howl', ms: 1900 }],
+  // ✨ 스페셜 개인기
+  cloudroll: seq(['roll_1', 'roll_2', 'roll_3', 'roll_4'], 110, 4),
+  bighug: [{ f: 'hind', ms: 400 }, { f: 'highfive', ms: 1500 }],
+  sniff: [...seq(['sniff_1', 'sniff_2'], 260, 3), { f: 'proud', ms: 900 }],
+  salute: [{ f: 'pose_sit', ms: 300 }, { f: 'paw', ms: 400 }, { f: 'proud', ms: 1300 }],
+  propeller: [{ f: 'beg', ms: 400 }, { f: 'beg', ms: 300, dy: 30 }, { f: 'beg', ms: 500, dy: 60 }, { f: 'beg', ms: 300, dy: 30 }, { f: 'cheer', ms: 400 }],
+  jellypaw: [{ f: 'side_lie', ms: 400 }, { f: 'pet_belly', ms: 1800 }],
+};
+const TRICK_FRAMES = [...new Set(Object.values(TRICK_MOVES).flat().map((st) => st.f))];
 export interface Needs { fullness: number; cleanliness: number; affection: number }
 
 const NEED_AT = 38;
@@ -28,13 +52,14 @@ const FRAMES = [
   'pet_1', 'pet_2', 'pet_belly', 'eat_1', 'eat_2', 'sleep_1', 'sleep_2', 'cheer', 'shake_1', 'shake_2', 'shake_3',
   't_front', 't_back', 'pose_sit', 'pose_lie',
 ];
+const ALL_FRAMES = () => [...new Set([...FRAMES, ...TRICK_FRAMES])];
 const FRAME_GROUPS = ['turn', 'walk_front', 'walk_back', 'petted', 'run', 'jump', 'act', 'k_care', 'k_rest', 'k_tricks1', 'k_tricks2', 'k_play', 'k_bath'];
 
 /** 장면 preload()에서 불러요: 견종 그림과 리그 정보 */
 export function preloadDog(scene: Phaser.Scene, breed: string) {
   const base = `assets/dogs/${breed}/`;
   scene.load.json(`${breed}:rig`, `${base}rig.json`);
-  for (const n of [...PARTS, ...FRAMES]) scene.load.image(`${breed}:${n}`, `${base}${n}.webp`);
+  for (const n of [...PARTS, ...ALL_FRAMES()]) scene.load.image(`${breed}:${n}`, `${base}${n}.webp`);
 }
 
 export class Dog extends Phaser.GameObjects.Container {
@@ -133,6 +158,19 @@ export class Dog extends Phaser.GameObjects.Container {
     this.target = null;
   }
 
+  /** 개인기! 끝나면 쉬기로 돌아가요 */
+  trick: TrickStep[] | null = null;
+  trickT = 0;
+  perform(id: string) {
+    const moves = TRICK_MOVES[id];
+    if (!moves) return 0;
+    this.trick = moves; this.trickT = 0; this.target = null; this.hopT = -1;
+    this.mood = 'trick';
+    const total = moves.reduce((a, st) => a + st.ms, 0);
+    this.moodUntil = this.t + total / 1000;
+    return total;
+  }
+
   /** 폴짝! 신나서 뛰어올라요 */
   hop(big = false) {
     this.hopT = 0;
@@ -214,6 +252,18 @@ export class Dog extends Phaser.GameObjects.Container {
       case 'pet': this.showFrame(fr(['pet_1', 'pet_2'], 260)); break;
       case 'brush': this.showRig('happy'); this.tail.rotation = Math.sin(t * 20) * 0.4; break;
       case 'sleep': this.showFrame(fr(['sleep_1', 'sleep_2'], 1100)); break;
+      case 'trick': {
+        this.trickT += dt * 1000;
+        let left = this.trickT;
+        const steps = this.trick ?? [];
+        const st = steps.find((x) => (left -= x.ms) < 0) ?? steps[steps.length - 1];
+        if (st) {
+          this.showFrame(st.f);
+          this.view.y = -(st.dy ?? 0);
+          if (st.flip) this.view.setScale(-s * this.facing, s);
+        }
+        break;
+      }
       default: {
         // 쉬기: 숨쉬기(몸) → 머리가 한 박자 늦게, 꼬리 살랑, 가끔 깜빡
         const face = t < this.blinkUntil ? 'blink' : (sleepy ? 'sleepy' : 'neutral');

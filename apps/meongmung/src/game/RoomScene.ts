@@ -81,6 +81,7 @@ export class RoomScene extends Phaser.Scene {
 
     this.off.push(bus.on('care', (d) => this.doCare(d as { kind: Care; result: CareResult })));
     this.off.push(bus.on('needs', (n) => this.dog.setNeeds(n as never)));
+    this.off.push(bus.on('trick', (d) => this.doTrick(d as { id: string; name: string })));
     this.events.once('shutdown', () => this.off.forEach((f) => f()));
     if (this.visit) bus.emit('visiting', this.visit);
     bus.emit('scene:ready');
@@ -175,6 +176,21 @@ export class RoomScene extends Phaser.Scene {
     }
     device.haptic(result.ok ? 'good' : 'light');
     this.nextWander = 5;
+  }
+
+  /** 🎪 개인기 보여 주기 */
+  doTrick({ id, name }: { id: string; name: string }) {
+    const d = this.dog;
+    if (d.mood === 'sleep') d.mood = 'idle';
+    const ms = d.perform(id);
+    if (!ms) return;
+    this.say(`${name}!`);
+    sfx.bark(1.1);
+    device.haptic('tap');
+    const fx: Record<string, string> = { spin: '💫', jump: '⭐', roll: '💫', dance: '🎵', bang: '💥', sing: '🎶', cloudroll: '☁️', bighug: '💗', sniff: '🔍', salute: '⭐', propeller: '🌀', jellypaw: '🐾' };
+    this.time.delayedCall(ms * 0.4, () => this.burst(fx[id] ?? '✨', 3));
+    this.time.delayedCall(ms + 100, () => { sfx.cheer(); this.burst('👏', 2); });
+    this.nextWander = 6;
   }
 
   say(text: string) {
