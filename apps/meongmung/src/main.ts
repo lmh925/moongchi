@@ -12,7 +12,8 @@ import { CafeScene } from './game/CafeScene';
 import { ForestScene } from './game/ForestScene';
 import { DefenseScene } from './game/DefenseScene';
 import { leaveCafe } from './ui/cafe';
-import { buildHud, homeTrack } from './ui/hud';
+import { buildHud, homeTrack, startTutorial } from './ui/hud';
+import { justAdopted } from './ui/adopt';
 import { bus } from './bus';
 import { getToken, setToken, connectSocket, type ApiError } from './net/api';
 import { loadMe } from './state';
@@ -98,6 +99,10 @@ async function boot() {
   window.addEventListener('pointerdown', start, { once: true, capture: true });
   setInterval(() => { if (!document.querySelector('.sheet.open')) void playBgm(homeTrack()); }, 60_000);
   bus.on('scene:ready', () => document.body.classList.add('ready'));
+  // 👉 처음 온 날: 방이 다 그려지면 따라하기
+  if (justAdopted) {
+    const off = bus.on('scene:ready', () => { off(); setTimeout(() => startTutorial(), 900); });
+  }
   (window as unknown as { __game: Phaser.Game }).__game = game;
 }
 

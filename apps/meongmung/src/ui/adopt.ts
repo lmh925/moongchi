@@ -27,6 +27,9 @@ const P = PERSONALITIES as Record<string, { name: string; emoji: string; desc: s
 const Q = QUIZ as { q: string; options: { text: string }[] }[];
 const S = SPECIALS as Record<string, { name: string; breed: string; label: string; title: string; perk: string }>;
 // 스페셜 견종 → 서버에 보낼 바탕 견종 (스페셜 모습은 서버가 코드로 정해요)
+/** 방금 입양했으면 집에 들어가서 따라하기를 시작해요 */
+export let justAdopted = false;
+
 const SP_BASE: Record<string, string> = { mini_bichon: 'bichon', big_maltese: 'maltese', bipoo_kiki: 'bichon', yorkie_kiriku: 'maltese', yorkie_gun: 'maltese', yorkie_pichu: 'maltese' };
 const dogImg = (breed: string, cls = '') => h('img', { class: cls, src: `assets/dogs/${artFor(breed)}/pose_front.webp`, alt: '' });
 
@@ -175,6 +178,7 @@ export function runAdopt(ui: AdoptUi): Promise<any> {
       try {
         const res = await post('/dog', { name, ...chosen, birthday, specialCode: specialCode ?? undefined });
         applyMe(res);
+        justAdopted = true;
         await welcome(res.dog?.name ?? name, res.dog?.breed ?? chosen!.breed, !!specialKey);
         resolve(res);
       } catch (e) { fail(e); } finally { busy = false; btn.disabled = false; }

@@ -134,6 +134,14 @@ export class RoomScene extends Phaser.Scene {
     }
   }
 
+  /** 강아지가 화면(CSS 픽셀)에서 어디 있는지 — 따라하기 손가락이 가리켜요 */
+  dogRect() {
+    if (!this.dog?.active) return null;
+    const b = this.dog.img.getBounds();
+    const dpr = (this.registry.get('dpr') as number) || 1;
+    return { left: b.x / dpr, top: b.y / dpr, width: b.width / dpr, height: b.height / dpr };
+  }
+
   tapDog() {
     sfx.bark(1.05);
     device.haptic('tap');

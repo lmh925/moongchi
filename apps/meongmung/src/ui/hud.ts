@@ -7,6 +7,8 @@ import { installCafeUi } from './cafe';
 import { installForestUi } from './forest';
 import { installDefenseUi } from './defense';
 import { SHOP, CLOSET, GAMES, PLACES, DIARY } from './content';
+import { runTutorial, tutorialRunning } from './tutorial';
+import type Phaser from 'phaser';
 // @ts-ignore — 서버와 함께 쓰는 견종 목록
 import { BREEDS } from '@shared/data.js';
 const BREED_NAME: Record<string, string> = Object.fromEntries(Object.entries(BREEDS as Record<string, { name: string }>).map(([k, v]) => [k, v.name]));
@@ -249,6 +251,7 @@ const SHEETS: Record<string, () => { title: string; body: HTMLElement } | null> 
       title: '⚙️ 설정',
       body: h('div', {}, slider('bgm', '🎵 배경음'), slider('sfx', '🔔 효과음'),
         h('label', { class: 'row' }, '📳 진동', h('input', { type: 'checkbox', checked: device.hapticOn, onchange: (e: Event) => { device.setHaptic((e.target as HTMLInputElement).checked); device.haptic('good'); } })),
+        h('button', { class: 'big puff', onclick: () => { closeSheet(); setTimeout(() => startTutorial(), 350); } }, '👉 따라하기 다시 보기'),
         h('p', { class: 'note' }, '시간 · 날씨 미리 보기: 주소 끝에 ?hour=22&weather=snow')),
     };
   },
@@ -297,4 +300,33 @@ async function townHouse(hh: { userId: number; nickname: string; mine: boolean }
         ? card('🚪', '들어가기', `${r.dog?.name ?? ''}(이)가 기다려요`, null, () => { closeSheet(); bus.emit('goto', { scene: 'room', visit: { owner: r.owner, dog: r.dog } }); setTab('home'); })
         : h('p', { class: 'note' }, r.reason)));
   } catch (err) { toast((err as Error).message); }
+}
+
+// ---------- 👉 처음 온 날 따라하기 ----------
+const josa = (w: string, a: string, b: string) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
+const dogRect = () => {
+  const g = (window as unknown as { __game?: Phaser.Game }).__game;
+  const room = g?.scene.getScene('room') as unknown as { dogRect?: () => { left: number; top: number; width: number; height: number } | null } | undefined;
+  return g?.scene.isActive('room') ? room?.dogRect?.() ?? null : null;
+};
+
+export function startTutorial(name = getPet().name) {
+  if (tutorialRunning()) return;
+  closeSheet();
+  if (document.body.classList.contains('in-town') || document.body.classList.contains('visiting')) { bus.emit('goto', 'room'); setTab('home'); }
+  const q = (s: string) => () => document.querySelector(s);
+  runTutorial([
+    { text: `${name}${josa(name, '이가', '가')} 우리 집에 왔어요! 🐶 처음이라 조금 떨린대요. 같이 돌봐 줄까요?`, wait: 'next' },
+    { text: '먼저 반갑게 💕 쓰담을 눌러 봐요!', target: q('.care .pet'), wait: 'click', after: 1500 },
+    { text: '털이 보송보송해지게 🫧 빗질도 해 줘요!', target: q('.care .brush'), wait: 'click', after: 1500 },
+    { text: `${name}${josa(name, '을', '를')} 손가락으로 콕! 눌러 보세요. 바닥을 누르면 그리로 걸어가요.`, target: dogRect, wait: 'bus:dog:tap', canvas: true, after: 1200 },
+    { text: '이 막대는 🍖 포만감 · 🫧 청결도 · 💗 애정도예요. 줄어들면 테두리가 빨개지고 콩닥콩닥 알려 줘요!', target: q('.gauges'), wait: 'next' },
+    { text: '배고플 땐 🍖 밥! 눌러서 밥을 줘 봐요.', target: q('.care .feed'), wait: 'click', after: 1800 },
+    { text: '📋 할 일에는 오늘의 약속 3가지가 있어요. 눌러 봐요!', target: q('.quick button'), wait: 'click', after: 700 },
+    { text: '셋 다 하면 도장 1개! 다 봤으면 ✕를 눌러 닫아요.', target: q('.sheet.open header button'), wait: 'click', after: 500 },
+    { text: '🗺️ 마을에는 친구들의 집과 카페·디펜스가 있어요. 이제 마음껏 놀아요!', target: q('.tabs [data-tab="village"]'), wait: 'next' },
+  ], (skipped) => {
+    if (skipped) toast('따라하기는 ⚙️ 설정에서 다시 볼 수 있어요.');
+    else { sfx.cheer(); device.haptic('good'); toast(`잘했어요! ${name}${josa(name, '이가', '가')} 기다릴게요 🐾`); }
+  });
 }
