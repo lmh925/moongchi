@@ -6,6 +6,7 @@
 import Phaser from 'phaser';
 import { INK } from './room';
 import { OUTFITS, hasOutfit, paintTorso, torsoLines } from './clothes';
+import { COLLARS, hasCollar, paintCollar, pendantCanvas } from './collar';
 import { WEAR_ART, artId, SLOT_ORDER, placeWear, wearLayers, wearTex, wearUrl, hasWearArt, type WearData, type WearSlot, type Mat } from './wear';
 
 export type DogMood = 'idle' | 'walk' | 'eat' | 'brush' | 'pet' | 'hop' | 'sleep' | 'trick';
@@ -63,6 +64,8 @@ export function preloadDog(scene: Phaser.Scene, breed: string) {
   scene.load.json(`${breed}:rig`, `${base}rig.json`);
   scene.load.json(`${breed}:wear`, `${base}wear.json`);
   for (const id of new Set(Object.keys(WEAR_ART).map(artId))) for (const v of ['f', 's'] as const) if (!scene.textures.exists(wearTex(id, v))) scene.load.image(wearTex(id, v), wearUrl(id, v));
+  // 목걸이 펜던트는 정면 그림에서 잘라 써요
+  for (const id of Object.keys(COLLARS)) if (COLLARS[id].pend && !scene.textures.exists(wearTex(id, 'f'))) scene.load.image(wearTex(id, 'f'), wearUrl(id, 'f'));
   for (const n of [...PARTS, ...ALL_FRAMES()]) scene.load.image(`${breed}:${n}`, `${base}${n}.webp`);
 }
 
@@ -106,6 +109,10 @@ export class Dog extends Phaser.GameObjects.Container {
   /** 몸 옷 (쉬기 리그 몸 위 / 프레임 그림 위) */
   clothRig: Phaser.GameObjects.Image;
   clothFrame: Phaser.GameObjects.Image;
+  /** 목걸이: 목에 칠한 띠 (리그 몸 위 / 프레임 그림 위) + 매단 펜던트 */
+  collarRig: Phaser.GameObjects.Image;
+  collarFrame: Phaser.GameObjects.Image;
+  pend: Phaser.GameObjects.Image;
   curFrame = '';
 
   constructor(scene: Phaser.Scene, x: number, y: number, breed: string, height: number) {
@@ -138,9 +145,10 @@ export class Dog extends Phaser.GameObjects.Container {
     this.accs = { body: acc(), neck: acc(), face: acc(), head: acc() };
     this.accsBack = { body: acc(), neck: acc(), face: acc(), head: acc() };
     this.clothRig = acc(); this.clothFrame = acc();
+    this.collarRig = acc(); this.collarFrame = acc(); this.pend = acc();
     // 순서: 아이템 뒤 조각·꼬리·몸·몸옷·(프레임·몸옷)·목·머리·안경·모자 — 쉬는 자세에선 목걸이가 머리 밑으로 가요
     const B = this.accsBack;
-    this.view = scene.add.container(0, 0, [B.body, B.neck, B.face, B.head, this.tail, this.torso, this.clothRig, this.frame, this.clothFrame, this.accs.neck, this.head, this.accs.body, this.accs.face, this.accs.head]).setScale(this.baseScale);
+    this.view = scene.add.container(0, 0, [B.body, B.neck, B.face, B.head, this.tail, this.torso, this.clothRig, this.collarRig, this.frame, this.clothFrame, this.collarFrame, this.accs.neck, this.head, this.pend, this.accs.body, this.accs.face, this.accs.head]).setScale(this.baseScale);
 
     const bw = (R.bodyBox[1] - R.bodyBox[0]) * this.baseScale;
     this.shadow = scene.add.ellipse(0, 0, bw * 0.8, 22, 0x5a3a28, 0.18);
@@ -325,8 +333,10 @@ export class Dog extends Phaser.GameObjects.Container {
   syncWear() {
     for (const a of [...Object.values(this.accs), ...Object.values(this.accsBack)]) a.setVisible(false);
     this.clothRig.setVisible(false); this.clothFrame.setVisible(false);
+    this.collarRig.setVisible(false); this.collarFrame.setVisible(false); this.pend.setVisible(false);
     if (!this.wear) return;
     this.syncCloth();
+    this.syncCollar();
     const ids = (Object.values(this.equip).filter(hasWearArt) as string[]).sort((a, b) => SLOT_ORDER.indexOf(WEAR_ART[a].slot) - SLOT_ORDER.indexOf(WEAR_ART[b].slot));
     if (!ids.length) return;
     let view: 's' | 'f' | 'b' = 's'; let m: Mat = [1, 0, 0, 0, 1, 0]; let ox: number; let oy: number;
@@ -390,6 +400,55 @@ export class Dog extends Phaser.GameObjects.Container {
         .setScale(2 * this.torso.scaleX, 2 * this.torso.scaleY).setVisible(true);
     }
   }
+
+  /** 목걸이: 목에 띠를 칠하고(프레임마다 한 번 만들어 캐시) 펜던트를 매달아요 */
+  private syncCollar() {
+    const id = Object.values(this.equip).find(hasCollar);
+    if (!this.wear || !id) return;
+    const c = COLLARS[id];
+    const tex = this.scene.textures;
+    const src = (k: string) => tex.get(k).getSourceImage() as HTMLImageElement;
+    const frameMode = this.frame.visible;
+    const fr = frameMode ? this.wear.frames[this.curFrame] : null;
+    if (frameMode && !fr) return;
+    const view = fr ? fr[0] : 's';
+    const headKey = `${this.breed}:${view === 's' ? 'head_neutral' : 'hf_neutral'}`;
+    if (!tex.exists(headKey)) return;
+    const key = `collar:${this.breed}:${frameMode ? this.curFrame : 'rig'}:${id}`;
+    let pend = this.collarPend.get(key);
+    if (!tex.exists(key)) {
+      let r;
+      if (fr) r = paintCollar({ img: src(`${this.breed}:${this.curFrame}`), head: src(headKey), m: fr.slice(1) as Mat }, this.wear, view, c);
+      else {
+        const b = this.rig.parts.body; const hp = this.rig.parts.head_neutral;
+        r = paintCollar({ img: src(`${this.breed}:body`), head: src(headKey), m: [1, 0, hp.x - b.x, 0, 1, hp.y - b.y] }, this.wear, 's', c);
+      }
+      tex.addCanvas(key, r.canvas);
+      pend = view === 'b' ? null : r.pend; // 뒷모습에선 펜던트가 안 보여요
+      this.collarPend.set(key, pend);
+    }
+    // 띠 그림 자리·크기는 몸 옷과 같아요 (절반 크기로 만들어 2배)
+    let toX: (x: number) => number; let toY: (y: number) => number; let k: number;
+    if (fr) {
+      this.collarFrame.setTexture(key).setOrigin(this.frame.originX, this.frame.originY).setPosition(this.frame.x, this.frame.y).setScale(2).setVisible(true);
+      const ox = this.frame.x - this.frame.originX * this.frame.width; const oy = this.frame.y - this.frame.originY * this.frame.height;
+      toX = (x) => ox + x; toY = (y) => oy + y; k = 1;
+    } else {
+      const t = this.torso; const b = this.rig.parts.body;
+      this.collarRig.setTexture(key).setOrigin(t.originX, t.originY).setPosition(t.x, t.y).setScale(2 * t.scaleX, 2 * t.scaleY).setVisible(true);
+      toX = (x) => t.x + (x - t.originX * b.w) * t.scaleX; toY = (y) => t.y + (y - t.originY * b.h) * t.scaleY; k = t.scaleX;
+    }
+    if (!pend || !c.pend) return;
+    const pk = `pend:${artId(id)}`;
+    if (!tex.exists(pk)) {
+      if (!tex.exists(wearTex(id, 'f'))) return;
+      tex.addCanvas(pk, pendantCanvas(src(wearTex(id, 'f')), c));
+    }
+    const pw = this.pend.setTexture(pk).width;
+    const sc = (pend.w * k) / pw;
+    this.pend.setOrigin(0.5, 0.08).setPosition(toX(pend.x), toY(pend.y)).setRotation(0).setScale(sc * pend.squash, sc).setVisible(true);
+  }
+  private collarPend = new Map<string, { x: number; y: number; w: number; squash: number } | null>();
 
   private drawNeeds(t: number) {
     const n = this.needs;

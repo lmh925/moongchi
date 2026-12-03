@@ -19,7 +19,6 @@ const hat = (w: number, ay = 0.88, sw = w): WearArt => ({ slot: 'head', cover: t
 const topper = (w: number, ay = 0.9, sw = w): WearArt => ({ ...hat(w, ay, sw), cover: false });
 const band = (w: number, ay: number, sw: number): WearArt => ({ slot: 'head', f: { a: [0.5, ay], w }, s: { a: [0.5, ay], w: sw } });
 const pin = (w: number): WearArt => ({ slot: 'head', f: { a: [0.5, 0.6], w, off: [0.26, 0.08] }, s: { a: [0.5, 0.55], w: w * 0.8, off: [-0.02, 0.16] } });
-const neck = (w: number, ay: number, sw = w): WearArt => ({ slot: 'neck', f: { a: [0.5, ay], w }, s: { a: [0.5, ay + 0.05], w: sw } });
 export const WEAR_ART: Record<string, WearArt> = {
   // 모자
   crown: topper(0.62, 0.9, 0.6), strawberry: hat(0.95, 0.78, 0.9), wizard: hat(1.05, 0.84, 1.0), bear_hat: hat(0.95, 0.8),
@@ -33,12 +32,7 @@ export const WEAR_ART: Record<string, WearArt> = {
   ribbon: { slot: 'head', f: { a: [0.5, 0.6], w: 0.62, off: [0.26, 0.08] }, s: { a: [0.5, 0.5], w: 0.24, off: [-0.02, 0.16] } },
   sprout: { slot: 'head', f: { a: [0.5, 0.92], w: 0.22 }, s: { a: [0.5, 0.92], w: 0.2 } },
   clover: pin(0.34), sp_cloud_pin: pin(0.45), sp_jelly_pin: pin(0.34),
-  // 목
-  bandana: neck(1.1, 0.18, 1.15), bib: neck(1.0, 0.12), bell: neck(1.0, 0.3), scarf: neck(1.2, 0.2), pearl: neck(1.0, 0.25),
-  bowtie: neck(0.7, 0.4, 0.4), medal: neck(0.9, 0.08), hw_bat_bow: neck(0.8, 0.4, 0.45), xm_holly: neck(1.0, 0.25), xm_bell: neck(1.0, 0.3),
-  tr_heart_scarf: neck(1.2, 0.2),
-  // 옆 그림이 길쭉한 목걸이: 옆에서는 좁게 (길이가 너무 길어지지 않게)
-  tr_rainbow_medal: neck(0.9, 0.08, 0.22), sp_heart_locket: neck(0.9, 0.08, 0.18),
+  // 목걸이는 스티커가 아니라 목에 직접 칠해요 (collar.ts)
 };
 /** 같은 그림을 쓰는 아이템 */
 const ART_ALIAS: Record<string, string> = { xm_santa_hat: 'santa', tr_star_crown: 'crown' };
@@ -85,7 +79,6 @@ type Src = CanvasImageSource & { width: number; height: number };
  * 아이템을 두 장으로 나눠요: back(강아지 뒤에 그려요) · front(강아지 앞에 그려요).
  * back 은 통 그림이라 머리 뒤·목 뒤로 숨는 부분은 강아지 그림이 덮어 줘요.
  * - 모자(cover): 통째로 앞 / 작은 모자·머리띠·핀: 머리 안쪽(가장자리 조금 빼고)만 앞
- * - 목: 머리(턱)가 덮는 곳은 뒤, 옆모습에선 목 뒤쪽(매듭)도 뒤
  * 머리 그림 기준이라 프레임이 달라도 견종·방향(정면/옆)마다 한 번만 만들면 돼요.
  */
 export function wearLayers(data: WearData, view: 'f' | 's', id: string, item: Src, head: Src): { back: HTMLCanvasElement; front: HTMLCanvasElement } {
@@ -101,22 +94,17 @@ export function wearLayers(data: WearData, view: 'f' | 's', id: string, item: Sr
   const mg = mc.getContext('2d', { willReadFrequently: true })!;
   mg.translate(iw / 2, ih / 2); mg.scale(k, k); mg.rotate(-p.rot); mg.translate(-p.x, -p.y);
   mg.drawImage(head, 0, 0);
-  const ix = (hx: number) => (hx - p.x) * k + iw / 2; // 머리 그림 x → 아이템 그림 x (기울기 없는 목에서만 써요)
   const md = mg.getImageData(0, 0, iw, ih).data;
   const inHead = (x: number, y: number) => x >= 0 && y >= 0 && x < iw && y < ih && md[(Math.floor(y) * iw + Math.floor(x)) * 4 + 3] > 100;
   const P = view === 's' ? data.pts.side : data.pts.front;
   // 가장자리에서 얼마나 안쪽이어야 앞에 보일지 (아이템 그림 픽셀)
-  const r = (art.slot === 'head' ? P.hatW * 0.04 : P.neckW * 0.03) * k;
+  const r = P.hatW * 0.04 * k;
   const inner = (x: number, y: number) => inHead(x, y) && inHead(x - r, y) && inHead(x + r, y) && inHead(x, y - r) && inHead(x, y + r);
-  const backCut = ix(P.neck[0] - P.neckW * 0.18); // 옆모습 목 뒤
   const fd = F.g.getImageData(0, 0, iw, ih); const bd = B.g.getImageData(0, 0, iw, ih);
   for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) {
     const i = (y * iw + x) * 4;
     if (!fd.data[i + 3]) continue;
-    let front: boolean;
-    if (art.slot === 'neck') front = !inHead(x, y) && (view === 'f' || x > backCut);
-    else front = inner(x, y);
-    if (!front) fd.data[i + 3] = 0;
+    if (!inner(x, y)) fd.data[i + 3] = 0;
   }
   F.g.putImageData(fd, 0, 0); B.g.putImageData(bd, 0, 0);
   return { back: B.c, front: F.c };

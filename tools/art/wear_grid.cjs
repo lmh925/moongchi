@@ -13,6 +13,7 @@ const CROP = process.env.CROP === '1'; // 머리 둘레만 크게
   await p.goto('http://localhost:5179/assets/wear/crown_f.webp');
   const url = await p.evaluate(async ({ breeds, frames, items, cell, CROP }) => {
     const W = await import('/src/game/wear.ts');
+    const CL = await import('/src/game/collar.ts');
     const load = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
     const rows = [];
     for (const breed of breeds) {
@@ -26,6 +27,18 @@ const CROP = process.env.CROP === '1'; // 머리 둘레만 크게
           const pad = Math.round(dog.height * 0.25); const c = document.createElement('canvas'); c.width = dog.width; c.height = dog.height + pad;
           const g = c.getContext('2d'); g.fillStyle = '#f6ead8'; g.fillRect(0, 0, c.width, c.height); g.translate(0, pad);
           const v = f[0] === 's' ? 's' : 'f';
+          if (CL.COLLARS[id]) { // 목걸이: 목에 칠하고 펜던트를 매달아요
+            const col = CL.COLLARS[id]; const hv = f[0] === 's' ? 's' : 'f';
+            const r = CL.paintCollar({ img: dog, head: heads[hv], m: f.slice(1) }, wear, f[0], col);
+            g.drawImage(dog, 0, 0); g.drawImage(r.canvas, 0, 0, dog.width, dog.height);
+            if (r.pend) {
+              const art = await load(`/${W.wearUrl(id, 'f')}`); const pc = CL.pendantCanvas(art, col);
+              const pw = r.pend.w; const ph = pw * pc.height / pc.width;
+              g.drawImage(pc, r.pend.x - pw * r.pend.squash / 2, r.pend.y - ph * 0.08, pw * r.pend.squash, ph);
+            }
+            g.fillStyle = '#000'; g.font = '28px sans-serif'; g.fillText(`${breed} ${fr} ${id}`, 6, 30 - pad);
+            row.push(c); continue;
+          }
           const arts = { f: await load(`/${W.wearUrl(id, 'f')}`), s: await load(`/${W.wearUrl(id, 's')}`) };
           const p = arts[v] && W.placeWear(wear, f[0], f.slice(1), id, (u) => ({ w: arts[u].width, h: arts[u].height }));
           const art = p && arts[p.v];

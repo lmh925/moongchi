@@ -6,6 +6,8 @@ import { getMe, applyMe, artBreed } from '../state';
 import { post } from '../net/api';
 import { h } from './dom';
 import { WEAR_ART, SLOT_ORDER, placeWear, wearLayers, wearUrl, hasWearArt, type WearData, type Mat } from '../game/wear';
+import { COLLARS, hasCollar, paintCollar, pendantCanvas } from '../game/collar';
+import { OUTFITS, hasOutfit, paintTorso, torsoLines } from '../game/clothes';
 // @ts-ignore — 서버와 함께 쓰는 데이터
 import * as DATA from '@shared/data.js';
 
@@ -30,11 +32,33 @@ export async function dressedDog(equip: Record<string, string>, cls = '') {
   const [wear, dog, head] = await Promise.all([loadWear(breed), loadImg(`assets/dogs/${breed}/pose_front.webp`), loadImg(`assets/dogs/${breed}/hf_neutral.webp`)]);
   const fr = wear?.frames.pose_front;
   if (!wear || !fr || !dog || !head) return box;
+  const m = fr.slice(1) as Mat;
+  const over = (c: HTMLCanvasElement) => { c.className = 'acc'; Object.assign(c.style, { left: '0', top: '0', width: '100%' }); box.append(c); };
+  // 몸 옷: 몸통에 무늬를 칠해요
+  const cloth = Object.values(equip).find(hasOutfit);
+  if (cloth) {
+    const lines = torsoLines(wear, fr[0], m, dog.height, dog.height - 1);
+    over(paintTorso({ img: dog, head: { img: head, m }, neckY: lines.neckY, legY: lines.legY }, OUTFITS[cloth]));
+  }
+  // 목걸이: 목에 띠를 칠하고 펜던트를 매달아요
+  const collar = Object.values(equip).find(hasCollar);
+  if (collar) {
+    const c = COLLARS[collar];
+    const r = paintCollar({ img: dog, head, m }, wear, fr[0], c);
+    over(r.canvas);
+    const art = c.pend && r.pend ? await loadImg(wearUrl(collar, 'f')) : null;
+    if (art && r.pend) {
+      const pc = pendantCanvas(art, c); const ph = r.pend.w * pc.height / pc.width;
+      pc.className = 'acc';
+      Object.assign(pc.style, { left: `${((r.pend.x - r.pend.w / 2) / dog.width) * 100}%`, top: `${((r.pend.y - ph * 0.08) / dog.height) * 100}%`, width: `${(r.pend.w / dog.width) * 100}%` });
+      box.append(pc);
+    }
+  }
   const ids = (Object.values(equip).filter(hasWearArt) as string[]).sort((a, b) => SLOT_ORDER.indexOf(WEAR_ART[a].slot) - SLOT_ORDER.indexOf(WEAR_ART[b].slot));
   for (const id of ids) {
     const art = await loadImg(wearUrl(id, 'f'));
     if (!art) continue;
-    const p = placeWear(wear, fr[0], fr.slice(1) as Mat, id, () => ({ w: art.width, h: art.height }));
+    const p = placeWear(wear, fr[0], m, id, () => ({ w: art.width, h: art.height }));
     if (!p) continue;
     // 뒤 조각은 강아지 그림 앞(DOM 순서상 먼저), 앞 조각은 맨 뒤에 넣어요 → 머리 뒤로 숨는 부분이 생겨요
     const L = wearLayers(wear, 'f', id, art, head);
@@ -72,7 +96,7 @@ export function closetWear(ui: ClosetUi) {
       ...mine.map((id) => {
         const it = ITEMS[id]; const on = equip[slot] === id; const young = (dog?.stage ?? 0) < it.stage;
         return h('button', { class: `puff wear-cell ${on ? 'on' : ''} ${RARITY_CLASS[it.rarity] ?? ''} ${young ? 'locked' : ''}`, onclick: () => (young ? ui.toast(`${STAGES[it.stage]?.name ?? '더 크면'}(으)로 자라면 입을 수 있어요.`) : void wear(on ? null : id)) },
-          hasWearArt(id) ? h('img', { src: wearUrl(id, 'f'), alt: '' }) : h('span', { class: 'em' }, SLOT_EMOJI[slot]),
+          hasWearArt(id) || hasCollar(id) ? h('img', { src: wearUrl(id, 'f'), alt: '' }) : h('span', { class: 'em' }, SLOT_EMOJI[slot]),
           h('b', {}, it.name), on ? h('span', { class: 'tag' }, '입었어요') : null);
       }),
       ...(mine.length ? [] : [h('p', { class: 'note' }, '아직 이 자리에 입을 게 없어요. 상점·뽑기·선물로 모아 보세요!')]));
