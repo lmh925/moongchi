@@ -228,15 +228,17 @@ export function applyAction(dog, action) {
 
 // 심리테스트 답변(선택지 인덱스 배열) → { personality, breed }
 // 견종 점수가 같으면 그중에서 골고루(무작위) 골라요 (앞쪽 견종만 나오지 않게)
-export function quizResult(answers, rng = Math.random) {
+// allowed: 결과로 나올 수 있는 견종을 좁혀요 (새 앱: 그림이 있는 견종만)
+/** @param {number[]} answers @param {() => number} [rng] @param {string[] | null} [allowed] */
+export function quizResult(answers, rng = Math.random, allowed = null) {
   const p = Object.fromEntries(Object.keys(PERSONALITIES).map((k) => [k, 0]));
   // 스페셜 견종은 이름으로만 만나요 (퀴즈 결과로는 나오지 않아요)
-  const b = Object.fromEntries(Object.keys(BREEDS).filter((k) => !BREEDS[k].special).map((k) => [k, 0]));
+  const b = Object.fromEntries(Object.keys(BREEDS).filter((k) => !BREEDS[k].special && (!allowed || allowed.includes(k))).map((k) => [k, 0]));
   QUIZ.forEach((question, i) => {
     const opt = question.options[answers[i]];
     if (!opt) return;
     for (const [k, v] of Object.entries(opt.p)) p[k] += v;
-    for (const [k, v] of Object.entries(opt.b)) b[k] += v;
+    for (const [k, v] of Object.entries(opt.b)) if (k in b) b[k] += v;
   });
   const top = (scores) => Object.entries(scores).reduce((best, cur) => (cur[1] > best[1] ? cur : best))[0];
   const best = Math.max(...Object.values(b));

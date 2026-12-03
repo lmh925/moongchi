@@ -40,3 +40,11 @@ test('스페셜 모습은 직접 골라서 입양할 수 없어요 (이름으로
   game.createDog(userId, { name: '하늘', breed: 'husky', personality: 'smart' });
   assert.equal(game.loadDog(userId).breed, 'husky');
 });
+
+test('quizResult: allowed로 결과 견종을 좁혀요 (새 앱은 그림 있는 견종만)', () => {
+  const allowed = ['corgi', 'bichon', 'maltese'];
+  for (let i = 0; i < 100; i++) {
+    const answers = Array.from({ length: 7 }, () => Math.floor(Math.random() * 4));
+    assert.ok(allowed.includes(quizResult(answers, Math.random, allowed).breed));
+  }
+});

@@ -4,9 +4,8 @@
 // - 처음이면 가입하고 강아지를 데려와요
 import { sfx, unlockAudio, playBgm } from '@platform';
 import { post, setToken, getToken } from '../net/api';
-import { ART_BREEDS, applyMe, loadMe, artFor, getMe } from '../state';
-// @ts-ignore — 서버와 함께 쓰는 견종·성격 목록
-import { BREEDS, PERSONALITIES } from '@shared/data.js';
+import { ART_BREEDS, loadMe, artFor, getMe } from '../state';
+import { runAdopt } from './adopt';
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, unknown> = {}, ...kids: (Node | string | null | false | undefined)[]) => {
   const n = document.createElement(tag);
@@ -91,11 +90,12 @@ export function showLogin(): Promise<void> {
     const card = (title: string | null, ...kids: (Node | null | false)[]) => {
       err.textContent = '';
       panel.replaceChildren(h('div', { class: 'login-card puff pop' }, title ? h('h2', {}, title) : null, ...kids, err));
-      root.classList.toggle('form', !!title); // 첫 화면이 아니면 강아지는 숨기고 로고는 그대로
+      root.classList.add('form'); // 첫 화면이 아니면 강아지는 숨기고 로고는 그대로 (첫 화면은 start()가 다시 켜요)
     };
 
     // ---------- 첫 화면 ----------
-    const start = () => {
+    const start = () => { showStart(); root.classList.remove('form'); };
+    const showStart = () => {
       if (getToken() && getMe()?.dog) {
         const d = getMe().dog;
         return card(null,
@@ -182,27 +182,8 @@ export function showLogin(): Promise<void> {
       h('p', { class: 'title-note' }, '보호자에게 알려 두면 잊어버려도 걱정 없어요.'),
       h('button', { class: 'big puff primary', onclick: () => (getMe()?.dog ? done() : adopt()) }, '기억했어요!'));
 
-    // ---------- 🐾 첫 강아지 데려오기 ----------
-    const adopt = () => {
-      let breed = ART_BREEDS[0];
-      const name = h('input', { class: 'field', placeholder: '강아지 이름', maxlength: 8 }) as HTMLInputElement;
-      const grid = h('div', { class: 'breed-grid' });
-      const draw = () => grid.replaceChildren(...ART_BREEDS.map((b) => h('button', {
-        class: `breed puff ${b === breed ? 'on' : ''}`, onclick: () => { breed = b; sfx.tap?.(); draw(); },
-      }, h('img', { src: `assets/dogs/${b}/pose_front.webp`, alt: '' }), h('small', {}, (BREEDS as any)[b]?.name ?? b))));
-      draw();
-      card('어떤 강아지를 데려올까요?', grid, name,
-        h('button', { class: 'big puff primary', onclick: async () => {
-          err.textContent = '';
-          try {
-            const keys = Object.keys(PERSONALITIES);
-            const res = await post('/dog', { name: name.value.trim(), breed, personality: keys[Math.floor(Math.random() * keys.length)] });
-            applyMe(res);
-            sfx.cheer?.();
-            done();
-          } catch (e) { fail(e); }
-        } }, '우리 집으로!'));
-    };
+    // ---------- 🐾 첫 강아지 데려오기 (심리테스트 · 직접 고르기 · 스페셜 친구) ----------
+    const adopt = () => { void runAdopt({ card, fail }).then(() => done()); };
 
     if (getToken() && getMe() && !getMe().dog) adopt(); else start();
   });
