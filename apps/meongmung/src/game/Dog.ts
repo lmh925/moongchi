@@ -7,7 +7,7 @@ import Phaser from 'phaser';
 import { INK } from './room';
 import { OUTFITS, hasOutfit, paintTorso, torsoLines } from './clothes';
 import { COLLARS, hasCollar, paintCollar, pendantCanvas } from './collar';
-import { WEAR_ART, artId, SLOT_ORDER, placeWear, wearLayers, wearTex, wearUrl, hasWearArt, type WearData, type WearSlot, type Mat } from './wear';
+import { WEAR_ART, artId, SLOT_ORDER, placeWear, wearLayers, placeOnHead, breedHatTex, breedHatUrl, BREED_HAT_BREEDS, type BreedHats, wearTex, wearUrl, hasWearArt, type WearData, type WearSlot, type Mat } from './wear';
 
 export type DogMood = 'idle' | 'walk' | 'eat' | 'brush' | 'pet' | 'hop' | 'sleep' | 'trick';
 
@@ -67,6 +67,13 @@ export function preloadDog(scene: Phaser.Scene, breed: string) {
   // 목걸이 펜던트는 정면 그림에서 잘라 써요
   for (const id of Object.keys(COLLARS)) if (COLLARS[id].pend && !scene.textures.exists(wearTex(id, 'f'))) scene.load.image(wearTex(id, 'f'), wearUrl(id, 'f'));
   for (const n of [...PARTS, ...ALL_FRAMES()]) scene.load.image(`${breed}:${n}`, `${base}${n}.webp`);
+  // 견종별 모자 그림 (있는 견종만)
+  if (BREED_HAT_BREEDS.includes(breed) && !scene.cache.json.exists(`${breed}:hats`)) {
+    scene.load.once(`filecomplete-json-${breed}:hats`, (_k: string, _t: string, data: BreedHats) => {
+      for (const key of Object.keys(data)) scene.load.image(`bhat:${breed}:${key}`, breedHatUrl(breed, key));
+    });
+    scene.load.json(`${breed}:hats`, `assets/wear/breed/${breed}/hats.json`);
+  }
 }
 
 export class Dog extends Phaser.GameObjects.Container {
@@ -346,16 +353,29 @@ export class Dog extends Phaser.GameObjects.Container {
       view = fr[0]; m = fr.slice(1) as Mat;
       ox = this.frame.x - this.frame.originX * this.frame.width; oy = this.frame.y - this.frame.originY * this.frame.height;
     } else {
-      ox = this.head.x - this.head.originX * this.head.width; oy = this.head.y - this.head.originY * this.head.height;
+      // 쉬는 자세: 머리 그림이 목을 축으로 살짝 돌아요 → 그 돌림까지 넣은 변환
+      const H = this.head; const cs = Math.cos(H.rotation); const sn = Math.sin(H.rotation); const sx = H.scaleX; const sy = H.scaleY;
+      const px = H.originX * H.width; const py = H.originY * H.height;
+      m = [cs * sx, -sn * sy, H.x - (cs * px * sx - sn * py * sy), sn * sx, cs * sy, H.y - (sn * px * sx + cs * py * sy)];
+      ox = 0; oy = 0;
     }
     const tex = this.scene.textures;
+    const hats = this.scene.cache.json.get(`${this.breed}:hats`) as BreedHats | undefined;
     for (const id of ids) {
       const slot = WEAR_ART[id].slot;
+      // 견종별 모자 그림이 있으면 그걸 머리와 같은 변환으로 얹어요 (앞뒤 가림이 그림에 이미 들어 있어요)
+      const hv = view === 's' ? 's' : 'f';
+      const bh = hats?.[`${artId(id)}_${hv}`];
+      if (bh && tex.exists(breedHatTex(this.breed, id, hv))) {
+        const q = placeOnHead(m, bh[0], bh[1]);
+        this.accs[slot].setTexture(breedHatTex(this.breed, id, hv)).setOrigin(0, 0).setPosition(ox + q.x, oy + q.y).setRotation(q.rot)
+          .setScale(q.flip ? -q.scale : q.scale, q.scale).setVisible(true);
+        continue;
+      }
       const size = (v: 'f' | 's') => { const src = tex.get(wearTex(id, v)).getSourceImage() as { width: number; height: number }; return { w: src.width, h: src.height }; };
       const p = placeWear(this.wear, view, m, id, size);
       if (!p || !tex.exists(wearTex(id, p.v))) continue;
       // 뒤: 통 그림 / 앞: 머리 앞에 보이는 조각만
-      const hv = view === 's' ? 's' : 'f'; // 머리 그림 방향 (3/4 옆모습 안경은 정면 그림을 써요)
       const key = `wear:${this.breed}:${hv}${p.v}:${artId(id)}`;
       if (!tex.exists(`${key}:f`)) {
         const head = `${this.breed}:${hv === 's' ? 'head_neutral' : 'hf_neutral'}`;

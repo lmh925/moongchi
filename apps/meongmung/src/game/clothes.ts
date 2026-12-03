@@ -89,7 +89,19 @@ export function paintTorso(src: TorsoSrc, outfit: Outfit): HTMLCanvasElement {
     }
     head = hg.getImageData(0, 0, w, h).data;
   }
-  const top = src.neckY * K; const leg = src.legY * K;
+  const top = src.neckY * K;
+  const alpha = (x: number, y: number) => d[(y * w + x) * 4 + 3] >= 128;
+  // 다리가 시작하는 줄: 목과 바닥 사이 35% 아래에서, 줄이 (다리 사이 틈으로) 갈라지는 첫 줄
+  let bottom = h - 1; while (bottom > 0 && !Array.from({ length: w }, (_, x) => alpha(x, bottom)).some(Boolean)) bottom--;
+  let leg = src.legY * K;
+  const gapMin = Math.max(3, w * 0.02);
+  for (let y = Math.floor(top + (bottom - top) * 0.35); y < Math.min(leg, bottom); y++) {
+    let seen = false; let gap = 0; let split = false;
+    for (let x = 0; x < w; x++) {
+      if (alpha(x, y)) { if (seen && gap >= gapMin) { split = true; break; } seen = true; gap = 0; } else if (seen) gap++;
+    }
+    if (split) { leg = y - 2; break; }
+  }
   const mask = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) {
     if (y < top || y >= leg) continue;
@@ -100,7 +112,15 @@ export function paintTorso(src: TorsoSrc, outfit: Outfit): HTMLCanvasElement {
       mask[y * w + x] = 1;
     }
   }
-  // 가장자리 다듬기: 이웃이 거의 없는 점은 빼요
+  // 털 결을 살리려고 밝기와 주변 밝기(흐리게)를 같이 써요
+  const lum = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) lum[i] = (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255;
+  const blur = boxBlur(lum, w, h, 4);
+  let sum = 0; let cnt = 0;
+  for (let i = 0; i < w * h; i++) if (mask[i]) { sum += blur[i]; cnt++; }
+  const mean = cnt ? sum / cnt : 0.7;
+  // 목둘레·밑단 시보리(조금 어두운 띠)
+  const trim = Math.max(2, Math.round(w * 0.012));
   const out = g.createImageData(w, h); const o = out.data;
   for (let y = 1; y < h - 1; y++) {
     for (let x = 1; x < w - 1; x++) {
@@ -108,16 +128,23 @@ export function paintTorso(src: TorsoSrc, outfit: Outfit): HTMLCanvasElement {
       if (!mask[p]) continue;
       const n = mask[p - 1] + mask[p + 1] + mask[p - w] + mask[p + w];
       const i = p * 4;
-      const lum = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255;
       if (n < 4) { o[i] = 74; o[i + 1] = 51; o[i + 2] = 48; o[i + 3] = 255; continue; } // 옷 가장자리 선
-      if (lum < 0.35) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; continue; } // 원래 선
-      const c = colorAt(outfit, x / K, y / K);
-      const k = 0.55 + 0.45 * Math.min(1, lum * 1.15);
+      if (lum[p] < blur[p] - 0.2 || lum[p] < 0.1) { o[i] = 74; o[i + 1] = 51; o[i + 2] = 48; o[i + 3] = 255; continue; } // 원래 선
+      let c = colorAt(outfit, x / K, y / K);
+      if (y < top + trim || y >= leg - trim) c = (outfit.b && outfit.kind === 'solid' ? outfit.b : c.map((v) => v * 0.82)) as RGB;
+      const k = Math.min(1.15, Math.max(0.6, 0.97 + 1.7 * (lum[p] - blur[p]) + 0.45 * (blur[p] - mean)));
       o[i] = c[0] * k; o[i + 1] = c[1] * k; o[i + 2] = c[2] * k; o[i + 3] = 255;
     }
   }
   g.putImageData(out, 0, 0);
   return cv;
+}
+
+function boxBlur(src: Float32Array, w: number, h: number, r: number) {
+  const tmp = new Float32Array(w * h); const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) { let acc = 0; for (let x = -r; x < w; x++) { if (x + r < w) acc += src[y * w + x + r]; if (x - r - 1 >= 0) acc -= src[y * w + x - r - 1]; if (x >= 0) tmp[y * w + x] = acc / (Math.min(w - 1, x + r) - Math.max(0, x - r) + 1); } }
+  for (let x = 0; x < w; x++) { let acc = 0; for (let y = -r; y < h; y++) { if (y + r < h) acc += tmp[(y + r) * w + x]; if (y - r - 1 >= 0) acc -= tmp[(y - r - 1) * w + x]; if (y >= 0) out[y * w + x] = acc / (Math.min(h - 1, y + r) - Math.max(0, y - r) + 1); } }
+  return out;
 }
 
 /** 프레임 그림에서 목·다리 높이를 정해요 (wear.json 머리 변환 + 그림 크기) */

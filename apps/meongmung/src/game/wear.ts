@@ -71,6 +71,21 @@ export function placeWear(data: WearData, view: View, m: Mat, id: string, texSiz
   }
 }
 
+/**
+ * 🐶 견종별 모자 그림: 그 견종 머리 그림에 직접 씌워 그린 모자 층 (tools/art/hat_trial.py)
+ * 머리 그림과 같은 좌표라, 머리와 같은 변환으로 얹으면 돼요. 있으면 공용 그림 대신 써요.
+ * assets/wear/breed/<견종>/hats.json = { "<아이템>_<s|f>": [머리 그림 좌표 x, y] }
+ */
+export const BREED_HAT_BREEDS = ['corgi', 'poodle'];
+export type BreedHats = Record<string, [number, number]>;
+export const breedHatTex = (breed: string, id: string, v: 'f' | 's') => `bhat:${breed}:${artId(id)}_${v}`;
+export const breedHatUrl = (breed: string, key: string) => `assets/wear/breed/${breed}/${key}.webp`;
+/** 머리 그림 좌표의 한 점(왼쪽 위)을 프레임 좌표로: 위치·돌리기·크기·뒤집기 */
+export function placeOnHead(m: Mat, x0: number, y0: number) {
+  const [a, b, c, d, e, f] = m;
+  return { x: a * x0 + b * y0 + c, y: d * x0 + e * y0 + f, rot: Math.atan2(-b, e), scale: Math.hypot(b, e), flip: a * e - b * d < 0 };
+}
+
 export const SLOT_ORDER: WearSlot[] = ['body', 'neck', 'face', 'head'];
 
 type Src = CanvasImageSource & { width: number; height: number };

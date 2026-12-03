@@ -5,7 +5,7 @@ import { bus } from '../bus';
 import { getMe, applyMe, artBreed } from '../state';
 import { post } from '../net/api';
 import { h } from './dom';
-import { WEAR_ART, SLOT_ORDER, placeWear, wearLayers, wearUrl, hasWearArt, type WearData, type Mat } from '../game/wear';
+import { WEAR_ART, SLOT_ORDER, placeWear, wearLayers, wearUrl, hasWearArt, artId, placeOnHead, breedHatUrl, BREED_HAT_BREEDS, type BreedHats, type WearData, type Mat } from '../game/wear';
 import { COLLARS, hasCollar, paintCollar, pendantCanvas } from '../game/collar';
 import { OUTFITS, hasOutfit, paintTorso, torsoLines } from '../game/clothes';
 // @ts-ignore — 서버와 함께 쓰는 데이터
@@ -21,6 +21,9 @@ const SLOT_EMOJI: Record<string, string> = Object.fromEntries(SLOTS.map(([k, e])
 const wearCache: Record<string, Promise<WearData | null>> = {};
 const loadWear = (breed: string) => (wearCache[breed] ??= fetch(`assets/dogs/${breed}/wear.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
 const imgCache: Record<string, Promise<HTMLImageElement | null>> = {};
+const hatsCache: Record<string, Promise<BreedHats | null>> = {};
+/** 견종별로 다시 그린 모자 (있는 견종만) */
+const loadHats = (breed: string) => (hatsCache[breed] ??= BREED_HAT_BREEDS.includes(breed) ? fetch(`assets/wear/breed/${breed}/hats.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null));
 const loadImg = (url: string) => (imgCache[url] ??= new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = url; }));
 
 /** 강아지 정면 그림 + 입은 옷 (그림 좌표를 % 로 바꿔 얹어요) */
@@ -55,7 +58,21 @@ export async function dressedDog(equip: Record<string, string>, cls = '') {
     }
   }
   const ids = (Object.values(equip).filter(hasWearArt) as string[]).sort((a, b) => SLOT_ORDER.indexOf(WEAR_ART[a].slot) - SLOT_ORDER.indexOf(WEAR_ART[b].slot));
+  const hats = await loadHats(breed);
   for (const id of ids) {
+    // 견종별 모자: 머리 그림과 같은 좌표라 머리 변환 그대로 얹어요 (앞뒤 가림은 그림에 들어 있어요)
+    const key = `${artId(id)}_f`; const at = hats?.[key];
+    const bh = at ? await loadImg(breedHatUrl(breed, key)) : null;
+    if (at && bh) {
+      const q = placeOnHead(m, at[0], at[1]);
+      const c = document.createElement('canvas'); c.width = bh.width; c.height = bh.height; c.getContext('2d')!.drawImage(bh, 0, 0);
+      c.className = 'acc';
+      Object.assign(c.style, {
+        left: `${(q.x / dog.width) * 100}%`, top: `${(q.y / dog.height) * 100}%`, width: `${((bh.width * q.scale) / dog.width) * 100}%`,
+        transformOrigin: '0 0', transform: `rotate(${q.rot}rad)${q.flip ? ' scaleX(-1)' : ''}`,
+      });
+      box.append(c); continue;
+    }
     const art = await loadImg(wearUrl(id, 'f'));
     if (!art) continue;
     const p = placeWear(wear, fr[0], m, id, () => ({ w: art.width, h: art.height }));
