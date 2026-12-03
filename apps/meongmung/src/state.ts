@@ -27,7 +27,10 @@ export interface Pet {
 export interface Quest { id: string; text: string; emoji: string; done: boolean }
 
 // 앱에 그림이 있는 견종 (없으면 코기 그림을 잠깐 써요)
-export const ART_BREEDS = ['corgi', 'bichon', 'pomeranian', 'poodle', 'maltese', 'shiba', 'jindo', 'jindo_hwang'];
+export const ART_BREEDS = ['corgi', 'bichon', 'pomeranian', 'poodle', 'maltese', 'shiba', 'jindo', 'jindo_hwang', 'yorkie'];
+// 입양으로 고를 수 있는 견종 (그림이 있고, 스페셜 전용이 아닌 견종 — 요크셔는 스페셜 친구 바탕 그림이에요)
+const ADOPTABLE = new Set(['corgi', 'bichon', 'pomeranian', 'poodle', 'maltese', 'shiba', 'jindo', 'jindo_hwang', 'border_collie', 'samoyed']);
+export const ADOPT_BREEDS = ART_BREEDS.filter((b) => ADOPTABLE.has(b));
 
 let me: any = null; // 서버 /me 응답 그대로
 let speed = 1;

@@ -3,7 +3,7 @@
 // - 특별한 이름을 지어 주면 스페셜 친구로 변신해요 (서버가 이름을 보고 정해요)
 import { sfx } from '@platform';
 import { post } from '../net/api';
-import { ART_BREEDS, applyMe, artFor } from '../state';
+import { ADOPT_BREEDS as ART_BREEDS, applyMe, artFor } from '../state';
 // @ts-ignore — 서버와 함께 쓰는 데이터·규칙
 import { BREEDS, PERSONALITIES, QUIZ, SPECIALS } from '@shared/data.js';
 // @ts-ignore
