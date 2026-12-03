@@ -7,7 +7,7 @@ import Phaser from 'phaser';
 import { INK } from './room';
 import { OUTFITS, hasOutfit, paintTorso, torsoLines } from './clothes';
 import { COLLARS, hasCollar, paintCollar, pendantCanvas } from './collar';
-import { WEAR_ART, artId, SLOT_ORDER, placeWear, wearLayers, placeOnHead, breedHatTex, breedHatUrl, BREED_HAT_BREEDS, type BreedHats, wearTex, wearUrl, hasWearArt, type WearData, type WearSlot, type Mat } from './wear';
+import { WEAR_ART, artId, SLOT_ORDER, placeWear, wearLayers, placeOnHead, breedHatTex, breedHatUrl, BREED_HAT_BREEDS, type BreedHats, wearTex, wearUrl, hasWearArt, type WearData, type WearSlot, type Mat, WEAR_OPEN } from './wear';
 
 export type DogMood = 'idle' | 'walk' | 'eat' | 'brush' | 'pet' | 'hop' | 'sleep' | 'trick';
 
@@ -341,7 +341,7 @@ export class Dog extends Phaser.GameObjects.Container {
     for (const a of [...Object.values(this.accs), ...Object.values(this.accsBack)]) a.setVisible(false);
     this.clothRig.setVisible(false); this.clothFrame.setVisible(false);
     this.collarRig.setVisible(false); this.collarFrame.setVisible(false); this.pend.setVisible(false);
-    if (!this.wear) return;
+    if (!this.wear || !WEAR_OPEN) return;
     this.syncCloth();
     this.syncCollar();
     const ids = (Object.values(this.equip).filter(hasWearArt) as string[]).sort((a, b) => SLOT_ORDER.indexOf(WEAR_ART[a].slot) - SLOT_ORDER.indexOf(WEAR_ART[b].slot));

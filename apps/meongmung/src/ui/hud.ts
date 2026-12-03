@@ -15,6 +15,7 @@ import { foodSheet, foodImg } from './food';
 import { mailSheet } from './mail';
 import { settingsSheet } from './settings';
 import { closetWear } from './closet';
+import { WEAR_OPEN } from '../game/wear';
 import { getMe } from '../state';
 // @ts-ignore — 서버와 함께 쓰는 견종 목록
 import { BREEDS } from '@shared/data.js';
@@ -215,12 +216,12 @@ const SHEETS: Record<string, () => { title: string; body: HTMLElement } | null> 
       ...PLACES.map((p) => card(p.em, p.name, p.desc, p.lock ? h('span', { class: 'tag' }, `💗 ${p.hearts}`) : h('span', { class: 'tag' }, '가기'), () => toast(`${p.name}(으)로 가요! (곧 만나요)`), p.lock))),
   }),
   closet: () => {
-    let tabId = 'wear';
+    let tabId = WEAR_OPEN ? 'wear' : 'room';
     const body = h('div', {});
     const render = () => body.replaceChildren(
-      h('div', { class: 'seg' },
+      ...!WEAR_OPEN ? [] : [h('div', { class: 'seg' },
         h('button', { class: `puff ${tabId === 'wear' ? 'on' : ''}`, onclick: () => { sfx.tab(); tabId = 'wear'; render(); } }, '🐶 강아지'),
-        h('button', { class: `puff ${tabId === 'room' ? 'on' : ''}`, onclick: () => { sfx.tab(); tabId = 'room'; render(); } }, '🛋️ 방')),
+        h('button', { class: `puff ${tabId === 'room' ? 'on' : ''}`, onclick: () => { sfx.tab(); tabId = 'room'; render(); } }, '🛋️ 방'))],
       ...(tabId === 'wear' ? [closetWear({ toast })] : [
         h('p', { class: 'note' }, '방 꾸미기는 곧 열려요. 지금은 자리만 잡아 두었어요.'),
         h('div', { class: 'grid' }, ...CLOSET.room.map((it) => h('button', { class: `cell puff ${it.owned ? 'owned' : ''}`, onclick: () => { sfx.tap(); toast(it.owned ? `${it.name} 놓아 보기 (곧!)` : `🦴 ${it.price}로 살 수 있어요`); } },

@@ -3,6 +3,9 @@
 // - 아이템 그림은 assets/wear/<id>_f.webp(정면) · <id>_s.webp(옆, 오른쪽을 봐요)
 // - 머리 자리를 못 찾은 프레임(엎드려 먹기·구르기 같은 짧은 동작)에서는 잠깐 숨겨요
 
+/** 옷 입히기는 1.0 뒤 업데이트로 열어요 (RELEASE_PLAN 7번). 끄면 강아지에 아이템을 그리지 않고 꾸미기에 옷 칸도 안 보여요 */
+export const WEAR_OPEN = false;
+
 export type WearSlot = 'head' | 'face' | 'neck' | 'body';
 export type View = 'f' | 's' | 'b';
 type Pts = { crown: number[]; hatW: number; eye: number[]; eyeW: number; neck: number[]; neckW: number };
