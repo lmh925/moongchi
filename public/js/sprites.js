@@ -277,6 +277,8 @@ const ACCESSORIES = {
 };
 
 // 정면 모습일 때 모양이 달라지는 액세서리 (안경은 두 눈에 씌워요)
+ACCESSORIES.tr_star_crown = ACCESSORIES.crown; // 런웨이 별 왕관 (예전 화면은 왕관 그림)
+
 const FRONT_ACC = {
   star_glasses: { dx: -6, dy: -3, map: ['..y.......y..', '.yyy.....yyy.', 'yycyyoooyycyy', '.ycy.....ycy.', 'y...y...y...y'] },
   sunglasses: { dx: -6, dy: -2, map: ['ooooooooooooo', 'oggwgoooggwgo', 'ogggo...ogggo', '.ooo.....ooo.'] },

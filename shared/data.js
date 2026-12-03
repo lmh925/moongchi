@@ -410,10 +410,6 @@ export const ITEMS = {
   bowtie: { name: '나비넥타이', slot: 'neck', stage: 2, price: 60, rarity: 'rare' },
   medal: { name: '금메달', slot: 'neck', stage: 0, price: null, rarity: 'epic', shop: false },
   // 얼굴
-  round_glasses: { name: '동그란 안경', slot: 'face', stage: 0, price: 40, rarity: 'common' },
-  heart_glasses: { name: '하트 안경', slot: 'face', stage: 0, price: null, rarity: 'rare', shop: false },
-  star_glasses: { name: '별 안경', slot: 'face', stage: 1, price: 60, rarity: 'rare' },
-  sunglasses: { name: '선글라스', slot: 'face', stage: 2, price: 80, rarity: 'rare' },
   // 옷 (몸)
   body_stripe: { name: '줄무늬 티셔츠', slot: 'body', stage: 0, price: 40, rarity: 'common' },
   body_hoodie: { name: '딸기우유 후드티', slot: 'body', stage: 0, price: 55, rarity: 'common' },
@@ -525,7 +521,7 @@ export const ITEMS = {
   tr_grad_cap: { name: '졸업 학사모', slot: 'head', stage: 0, price: null, rarity: 'epic', shop: false, gacha: false, reward: true },
   tr_headband: { name: '챔피언 머리띠', slot: 'head', stage: 0, price: null, rarity: 'epic', shop: false, gacha: false, reward: true },
   tr_detective_hat: { name: '명탐정 모자', slot: 'head', stage: 0, price: null, rarity: 'epic', shop: false, gacha: false, reward: true },
-  tr_star_shades: { name: '런웨이 별 선글라스', slot: 'face', stage: 0, price: null, rarity: 'epic', shop: false, gacha: false, reward: true },
+  tr_star_crown: { name: '런웨이 별 왕관', slot: 'head', stage: 0, price: null, rarity: 'epic', shop: false, gacha: false, reward: true },
   tr_heart_scarf: { name: '마음 하트 스카프', slot: 'neck', stage: 0, price: null, rarity: 'epic', shop: false, gacha: false, reward: true },
   tr_rainbow_medal: { name: '무지개 만능 메달', slot: 'neck', stage: 0, price: null, rarity: 'epic', shop: false, gacha: false, reward: true },
   bd_party_hat: { name: '생일 고깔모자', slot: 'head', stage: 0, price: null, rarity: 'epic', shop: false, gacha: false, reward: true },
@@ -554,13 +550,23 @@ export const GACHA = {
   seriesGift: { coins: 100, hearts: 3 }, // 이달의 시리즈를 다 모으면
 };
 
+// 🙅 그만 쓰는 아이템: 갖고 있던 친구에게는 우편으로 대신 선물을 보내요 (server/db.js retireItems)
+// 안경은 강아지 그림(옆·3/4 모습)에 자연스럽게 씌우기 어려워서 1.0에서 뺐어요
+export const RETIRED_ITEMS = {
+  round_glasses: { name: '동그란 안경', coins: 40 },
+  heart_glasses: { name: '하트 안경', coins: 80 },
+  star_glasses: { name: '별 안경', coins: 60 },
+  sunglasses: { name: '선글라스', coins: 80 },
+  tr_star_shades: { name: '런웨이 별 선글라스', item: 'tr_star_crown' },
+};
+
 // 🎁 이달의 시리즈 뽑기 기계: 테마 하나만 모아요 (기본 기계에는 모든 아이템이 그대로 있어요)
 export const GACHA_SERIES = {
-  night: { name: '별밤·구름', emoji: '🌙', items: ['star_glasses', 'halo', 'wall_night', 'wall_sky', 'floor_star', 'floor_cloud', 'rug_star', 'rug_rainbow', 'deco_lights', 'bed_cloud', 'toy_rocket', 'body_angel', 'round_glasses'] },
-  royal: { name: '공주·왕자', emoji: '👑', items: ['crown', 'body_princess', 'bed_castle', 'furni_wardrobe', 'body_tuxedo', 'bowtie', 'body_tutu', 'floor_marble', 'deco_neon', 'wall_heart', 'heart_glasses', 'rug_heart', 'floor_pink', 'rug_round', 'furni_piano', 'body_hanbok'] },
+  night: { name: '별밤·구름', emoji: '🌙', items: ['halo', 'wall_night', 'wall_sky', 'floor_star', 'floor_cloud', 'rug_star', 'rug_rainbow', 'deco_lights', 'bed_cloud', 'toy_rocket', 'body_angel'] },
+  royal: { name: '공주·왕자', emoji: '👑', items: ['crown', 'body_princess', 'bed_castle', 'furni_wardrobe', 'body_tuxedo', 'bowtie', 'body_tutu', 'floor_marble', 'deco_neon', 'wall_heart', 'rug_heart', 'floor_pink', 'rug_round', 'furni_piano', 'body_hanbok'] },
   flower: { name: '꽃·과일', emoji: '🌸', items: ['ribbon', 'sprout', 'strawberry', 'flower', 'straw_hat', 'body_hoodie', 'body_dress', 'wall_pink', 'wall_lemon', 'floor_grass', 'rug_grass', 'furni_plant', 'toy_cactus', 'body_bee', 'body_ladybug', 'wall_forest'] },
   costume: { name: '코스튬 놀이', emoji: '🦖', items: ['cat_ears', 'bunny_ears', 'wizard', 'body_dino', 'body_hero', 'body_witch', 'toy_dino', 'toy_robot', 'furni_arcade', 'bed_car', 'deco_poster', 'wall_candy', 'floor_candy', 'body_overall', 'deco_bunting'] },
-  ocean: { name: '바닷속', emoji: '🌊', items: ['pirate', 'pearl', 'body_shark', 'body_raincoat', 'wall_ocean', 'rug_ocean', 'bed_shell', 'furni_fishtank', 'toy_duck', 'sunglasses', 'bandana', 'body_stripe'] },
+  ocean: { name: '바닷속', emoji: '🌊', items: ['pirate', 'pearl', 'body_shark', 'body_raincoat', 'wall_ocean', 'rug_ocean', 'bed_shell', 'furni_fishtank', 'toy_duck', 'bandana', 'body_stripe'] },
   cozy: { name: '포근한 겨울집', emoji: '🏡', items: ['bear_hat', 'bib', 'bell', 'santa', 'body_santa', 'body_sweater', 'scarf', 'rug_check', 'rug_paw', 'floor_tile', 'furni_sofa', 'furni_bookcase', 'furni_lamp', 'deco_clock', 'bed_cushion', 'bed_house', 'bed_tent', 'toy_ball', 'toy_bone', 'toy_bear', 'toy_blocks', 'toy_yarn', 'wall_brick', 'wall_mint', 'deco_medals', 'medal'] },
 };
 // 달마다 바뀌는 시리즈 (한국 시간 기준 1월~12월)
@@ -633,7 +639,7 @@ export const TRAIN_COURSES = {
   command: {
     name: '명령 훈련', talent: 'smart', emoji: '🎓', rounds: 10,
     desc: '선생님 말에 맞는 개인기를 톡! 새 개인기도 여기서 배워요.',
-    teacher: { name: '푸들 선생님', breed: 'poodle', equip: { face: 'round_glasses', neck: 'bowtie' } },
+    teacher: { name: '푸들 선생님', breed: 'poodle', equip: { head: 'tr_grad_cap', neck: 'bowtie' } },
     master: { item: 'tr_grad_cap', title: 'tr_command' },
   },
   agility: {
@@ -645,14 +651,14 @@ export const TRAIN_COURSES = {
   nose: {
     name: '노즈워크', talent: 'curious', emoji: '👃', rounds: 6,
     desc: '컵 속에 숨은 간식을 잘 보고, 컵이 섞인 다음 찾아요. 킁킁!',
-    teacher: { name: '코기 탐정', breed: 'corgi', equip: { face: 'round_glasses' } },
+    teacher: { name: '코기 탐정', breed: 'corgi', equip: { head: 'tr_detective_hat' } },
     master: { item: 'tr_detective_hat', title: 'tr_nose' },
   },
   walk: {
     name: '워킹 & 포즈', talent: 'charm', emoji: '💃', rounds: 12,
     desc: '음악에 맞춰 발자국이 동그라미에 닿을 때 톡! 멋진 런웨이 워킹을 해요.',
-    teacher: { name: '포메 디자이너', breed: 'pomeranian', equip: { face: 'sunglasses' } },
-    master: { item: 'tr_star_shades', title: 'tr_walk' },
+    teacher: { name: '포메 디자이너', breed: 'pomeranian', equip: { head: 'flower' } },
+    master: { item: 'tr_star_crown', title: 'tr_walk' },
   },
   bond: {
     name: '교감 수업', talent: 'kind', emoji: '💗', rounds: 8,

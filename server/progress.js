@@ -1,7 +1,7 @@
 // 매일 들어오고 싶은 이유 + 자랑거리: 오늘의 약속 · 도장판 · 배지 · 견종 도감 · 우편함(강아지 편지)
 // game.js의 트랜잭션 안에서도 불려서, 여기서는 tx()를 쓰지 않아요.
 import {
-  QUESTS, STAMP, BADGES, BADGE_COINS, SHOWCASE_MAX, LETTER, LETTERS, BREEDS, TRICKS, ITEMS, SCHOOL_BOOSTS, BOOST_RULES, ASK_RULES,
+  QUESTS, STAMP, BADGES, BADGE_COINS, SHOWCASE_MAX, LETTER, LETTERS, BREEDS, TRICKS, ITEMS, RETIRED_ITEMS, SCHOOL_BOOSTS, BOOST_RULES, ASK_RULES,
 } from '../shared/data.js';
 import { kstDate, levelFromExp, talentStage } from '../shared/rules.js';
 
@@ -183,6 +183,8 @@ export class Progress {
     const m = this.db.prepare('SELECT * FROM mail WHERE id = ? AND user_id = ?').get(Number(mailId), userId);
     if (!m) return null;
     const data = JSON.parse(m.data);
+    const r = RETIRED_ITEMS[data.item]; // 그만 쓰는 아이템이 든 선물: 대신 선물로 바꿔요
+    if (r) { if (r.item) data.item = r.item; else { data.coins = (data.coins ?? 0) + (r.coins ?? 50); delete data.item; } }
     const result = { mail: { id: m.id, kind: m.kind, createdAt: m.created_at, ...data }, events: [], first: !m.opened };
     if (m.opened) return result;
     this.db.prepare('UPDATE mail SET opened = 1 WHERE id = ?').run(m.id);

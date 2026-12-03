@@ -13,7 +13,7 @@ type Mail = { id: number; kind: string; opened: boolean; createdAt: number; titl
 const ITEMS = DATA.ITEMS as Record<string, { name: string; rarity: string }>;
 const SCHOOL_BOOSTS = DATA.SCHOOL_BOOSTS as Record<string, { name: string }>;
 const RARITY: Record<string, string> = { common: '일반', rare: '레어', epic: '전설' };
-const KIND_EMOJI: Record<string, string> = { bdayNotice: '🎂', bdayCheer: '🎉', cafeHelp: '☕', defenseHelp: '🛡️', baby: '🍼' };
+const KIND_EMOJI: Record<string, string> = { notice: '📢', bdayNotice: '🎂', bdayCheer: '🎉', cafeHelp: '☕', defenseHelp: '🛡️', baby: '🍼' };
 
 export const mailImg = (n: string, cls = '') => h('img', { class: `mail-img ${cls}`, src: `assets/mail/${n}.webp`, alt: '' });
 

@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { levelFromExp } from '../shared/rules.js';
-import { TALENTS, TALENT_PERSONALITY } from '../shared/data.js';
+import { TALENTS, TALENT_PERSONALITY, RETIRED_ITEMS } from '../shared/data.js';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -235,6 +235,7 @@ export function openDb(file) {
   );
   CREATE INDEX IF NOT EXISTS mail_user ON mail(user_id, created_at);`);
   migrateLevels(db);
+  retireItems(db);
   return db;
 }
 
@@ -268,6 +269,41 @@ export function migrateLevels(db) {
     const talents = Object.fromEntries(Object.keys(TALENTS).map((k) => [k, Math.min(80, Math.floor((level - 1) * (k === fav ? 2.5 : 1.5)))]));
     upd.run(level, JSON.stringify(talents), r.id);
   }
+}
+
+// 그만 쓰는 아이템(RETIRED_ITEMS): 가방·입은 옷·기다리는 교환에서 빼고, 대신 선물을 우편으로 보내요.
+// 다 뺀 다음에는 남은 게 없어서 몇 번을 다시 돌려도 같아요.
+export function retireItems(db, now = Date.now()) {
+  const ids = Object.keys(RETIRED_ITEMS);
+  const has = (txt) => ids.some((id) => txt.includes(`"${id}"`));
+  const users = db.prepare('SELECT id, owned FROM users').all().filter((u) => has(u.owned));
+  const dogs = db.prepare('SELECT id, user_id, equip FROM dogs').all().filter((d) => has(d.equip));
+  const trades = db.prepare("SELECT id, give, ask FROM trades WHERE status = 'pending'").all().filter((t) => has(t.give) || has(t.ask));
+  if (!users.length && !dogs.length && !trades.length) return;
+  tx(db, () => {
+    for (const d of dogs) {
+      const eq = JSON.parse(d.equip);
+      for (const [slot, id] of Object.entries(eq)) if (RETIRED_ITEMS[id]) eq[slot] = null;
+      db.prepare('UPDATE dogs SET equip = ? WHERE id = ?').run(JSON.stringify(eq), d.id);
+    }
+    for (const t of trades) db.prepare("UPDATE trades SET status = 'cancelled', done_at = ? WHERE id = ?").run(now, t.id);
+    const mail = db.prepare('INSERT INTO mail (user_id, kind, data, created_at) VALUES (?, ?, ?, ?)');
+    for (const u of users) {
+      const owned = JSON.parse(u.owned);
+      const gone = owned.filter((id) => RETIRED_ITEMS[id]);
+      const keep = owned.filter((id) => !RETIRED_ITEMS[id]);
+      for (const id of gone) {
+        const r = RETIRED_ITEMS[id];
+        const item = r.item && !keep.includes(r.item) ? r.item : null;
+        mail.run(u.id, 'notice', JSON.stringify({
+          from: '멍뭉고치', title: `${r.name} 대신 선물이에요`,
+          body: item ? `${r.name}(이)가 새 모습으로 바뀌었어요. 편지를 열면 받을 수 있어요! 🎁` : `${r.name}(은)는 이제 입을 수 없게 됐어요. 미안한 마음을 담아 뼈다귀를 보내요. 편지를 열어 받아 주세요! 🦴`,
+          ...(item ? { item } : { coins: r.coins ?? 50 }),
+        }), now);
+      }
+      db.prepare('UPDATE users SET owned = ? WHERE id = ?').run(JSON.stringify(keep), u.id);
+    }
+  });
 }
 
 // BEGIN/COMMIT 헬퍼

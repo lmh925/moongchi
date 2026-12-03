@@ -79,8 +79,8 @@ test('자격증: Lv 3 초급 → Lv 5 마스터 (전용 소품·칭호·배지),
   while (game.loadDog(userId).train.xp.walk < 25) ev = lesson('walk', n);
   const master = lesson('walk', n, { exam: true });
   const cert = master.events.find((e) => e.type === 'cert');
-  assert.deepEqual([cert.kind, cert.item], ['master', 'tr_star_shades']);
-  assert.ok(game.getUser(userId).owned.includes('tr_star_shades'));
+  assert.deepEqual([cert.kind, cert.item], ['master', 'tr_star_crown']);
+  assert.ok(game.getUser(userId).owned.includes('tr_star_crown'));
   assert.ok(game.dogView(game.loadDog(userId)).titles.includes('tr_walk'));
   assert.ok(ev);
   assert.ok(TRAINING.dailyLimit >= 10);

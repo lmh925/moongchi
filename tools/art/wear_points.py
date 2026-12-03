@@ -39,19 +39,15 @@ def side_points(im):
     rest = [b for b in bl if b is not nose and b[2] < nose[2]]
     eye = max(rest, key=lambda b: b[0]) if rest else (0, w * .6, h * .45, None)
     ex, ey = eye[1], eye[2]
-    # 3/4 모습이면 코 쪽에 먼 눈이 하나 더 보여요 → 안경은 정면 그림을 두 눈에 걸쳐요
-    far = sorted([b for b in rest if b is not eye and abs(b[2] - ey) < h * .12 and b[1] > ex + w * .12 and b[0] > eye[0] * .25], key=lambda b: abs(b[2] - ey))
     cx = ex - w * .12
     top = skull_top(a, int(cx - w * .06), int(cx + w * .06))
-    return {'crown': [cx, top + h * .06], 'hatW': w * .5, 'eye': [ex, ey], 'eyeW': w * .26, 'neck': [w * .42, h * .93], 'neckW': w * .42, 'nose': [nose[1], nose[2]],
-            **({'eye2': [far[0][1], far[0][2]]} if far else {})}
+    return {'crown': [cx, top + h * .06], 'hatW': w * .5, 'eye': [ex, ey], 'eyeW': w * .26, 'neck': [w * .42, h * .93], 'neckW': w * .42, 'nose': [nose[1], nose[2]]}
 
 # 자동으로 잘 못 찾는 견종은 손으로 고쳐요 (머리 그림 픽셀 좌표)
 OVERRIDE = {
-    'bipoo': {'side': {'eye': [144, 122], 'eye2': [209, 109]}},
-    'samoyed': {'side': {'eye2': [195, 115]}},
-    'border_collie': {'side': {'eye': [125, 111], 'eye2': [182, 100]}, 'front': {'eye': [138, 128], 'eyeW': 68 * 1.9, 'hatW': 68 * 1.9, 'crown': [138, 40]}},
-    'yorkie': {'side': {'eye': [125, 155], 'eye2': [187, 142], 'crown': [134, 100]}, 'front': {'crown': [130, 110]}},
+    'bipoo': {'side': {'eye': [144, 122]}},
+    'border_collie': {'side': {'eye': [125, 111]}, 'front': {'eye': [138, 128], 'eyeW': 68 * 1.9, 'hatW': 68 * 1.9, 'crown': [138, 40]}},
+    'yorkie': {'side': {'eye': [125, 155], 'crown': [134, 100]}, 'front': {'crown': [130, 110]}},
     'maltese': {'front': {'crown': [163, 102]}, 'side': {'crown': [122, 94]}},
 }
 

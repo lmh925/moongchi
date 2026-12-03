@@ -1,4 +1,4 @@
-// 👗 꾸미기 (강아지): 위에 강아지 정면 모습 + 입은 옷, 아래에 자리별(모자·안경·목걸이·옷) 가진 아이템
+// 👗 꾸미기 (강아지): 위에 강아지 정면 모습 + 입은 옷, 아래에 자리별(모자·목걸이·옷) 가진 아이템
 // 누르면 바로 입어요. 입은 걸 다시 누르면 벗어요. 방에 있는 강아지도 같이 바뀌어요.
 import { sfx, device } from '@platform';
 import { bus } from '../bus';
@@ -12,7 +12,7 @@ import * as DATA from '@shared/data.js';
 type Item = { name: string; slot: string; stage: number; rarity: string };
 const ITEMS = DATA.ITEMS as Record<string, Item>;
 const STAGES = DATA.STAGES as { name: string }[];
-const SLOTS: [string, string, string][] = [['head', '👒', '모자'], ['face', '👓', '안경'], ['neck', '🧣', '목걸이'], ['body', '👕', '옷']];
+const SLOTS: [string, string, string][] = [['head', '👒', '모자'], ['neck', '🧣', '목걸이'], ['body', '👕', '옷']];
 const RARITY_CLASS: Record<string, string> = { rare: 'rare', epic: 'epic' };
 const SLOT_EMOJI: Record<string, string> = Object.fromEntries(SLOTS.map(([k, e]) => [k, e]));
 
