@@ -1,0 +1,3 @@
+{"type":"thread.started","thread_id":"01a23adf-d00e-7152-bf46-bf69db6c438b"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’ll use the imagegen skill in built-in mode, review the corgi reference, and check that `sheet_4.png` is available before saving the result."}}
