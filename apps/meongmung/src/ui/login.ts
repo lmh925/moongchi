@@ -38,7 +38,7 @@ export function rememberAccount(me: any) {
   const entry = { ...old, nickname: me.user.nickname, breed: me.dog?.breed ?? null, stage: me.dog?.stage ?? 0, equip: me.dog?.equip ?? null, dogName: me.dog?.name ?? null };
   writeAccounts([entry, ...savedAccounts().filter((a) => a.nickname !== entry.nickname)]);
 }
-const forgetAccount = (nickname: string) => writeAccounts(savedAccounts().filter((a) => a.nickname !== nickname));
+export const forgetAccount = (nickname: string) => writeAccounts(savedAccounts().filter((a) => a.nickname !== nickname));
 
 const dogImg = (breed?: string | null, cls = '') => h('img', { class: cls, src: `assets/dogs/${artFor(breed)}/pose_front.webp`, alt: '' });
 

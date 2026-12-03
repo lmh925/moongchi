@@ -1,5 +1,5 @@
 // 🧭 화면 위 메뉴 (HTML): 상단 프로필·재화, 왼쪽 빠른 아이콘, 게이지, 돌봄 버튼, 하단 메뉴, 올라오는 창
-import { sfx, device, playBgm, getVolume, setVolume, unlockAudio, envAt } from '@platform';
+import { sfx, device, playBgm, unlockAudio, envAt } from '@platform';
 import { bus } from '../bus';
 import { getPet, care, tick, getQuests, artBreed, artFor, type Care, type Stat } from '../state';
 import { api, getSocket } from '../net/api';
@@ -13,6 +13,7 @@ import { dogCard, trickList } from './dogcard';
 import { handleEvents } from './events';
 import { foodSheet, foodImg } from './food';
 import { mailSheet } from './mail';
+import { settingsSheet } from './settings';
 import { getMe } from '../state';
 // @ts-ignore — 서버와 함께 쓰는 견종 목록
 import { BREEDS } from '@shared/data.js';
@@ -257,18 +258,7 @@ const SHEETS: Record<string, () => { title: string; body: HTMLElement } | null> 
   dog: () => ({ title: '🐶 우리 강아지 카드', body: dogCard({ toast, close: closeSheet, reopen: () => { const b = $('#sheet-body'); const y = b.scrollTop; openSheet('dog', true); b.scrollTop = y; } }) }),
   food: () => ({ title: '🥣 밥과 간식', body: foodSheet({ toast, close: closeSheet, reopen: () => { const b = $('#sheet-body'); const y = b.scrollTop; openSheet('food', true); b.scrollTop = y; } }) }),
   tricks: () => ({ title: `🎪 ${getPet().name}의 개인기`, body: trickList({ toast, close: closeSheet }) }),
-  settings: () => {
-    const v = getVolume();
-    const slider = (k: 'bgm' | 'sfx', label: string) => h('label', { class: 'row' }, label,
-      h('input', { type: 'range', min: 0, max: 100, value: Math.round(v[k] * 100), oninput: (e: Event) => setVolume({ [k]: +(e.target as HTMLInputElement).value / 100 }), onchange: () => sfx.coin() }));
-    return {
-      title: '⚙️ 설정',
-      body: h('div', {}, slider('bgm', '🎵 배경음'), slider('sfx', '🔔 효과음'),
-        h('label', { class: 'row' }, '📳 진동', h('input', { type: 'checkbox', checked: device.hapticOn, onchange: (e: Event) => { device.setHaptic((e.target as HTMLInputElement).checked); device.haptic('good'); } })),
-        h('button', { class: 'big puff', onclick: () => { closeSheet(); setTimeout(() => startTutorial(), 350); } }, '👉 따라하기 다시 보기'),
-        h('p', { class: 'note' }, '시간 · 날씨 미리 보기: 주소 끝에 ?hour=22&weather=snow')),
-    };
-  },
+  settings: () => ({ title: '⚙️ 설정', body: settingsSheet({ toast, close: closeSheet, tutorial: () => startTutorial() }) }),
 };
 
 // ---------- 🏘️ 마을: 강아지 · 집 누르기 ----------

@@ -667,3 +667,20 @@ button.ad-chip.on { background: var(--butter); }
 .hd-mail { width: 28px; height: 22px; object-fit: contain; display: block; }
 .mail-empty { display: grid; justify-items: center; padding: 12px 0; }
 .mail-empty .mail-img { width: 110px; }
+
+/* ⚙️ 설정 */
+.settings section { background: #fff8ef; border-radius: 18px; padding: 10px 14px 4px; margin-bottom: 12px; }
+.settings h3 { margin: 2px 0 4px; font-size: 16px; }
+.settings .kv { display: flex; justify-content: space-between; align-items: center; padding: 6px 2px; font-size: 15px; }
+.settings .kv span { color: var(--ink-soft); }
+.settings .kv .code { letter-spacing: 2px; font-family: Jua, sans-serif; }
+.settings > .big { width: 100%; margin-bottom: 8px; }
+.settings .legal { text-align: center; color: var(--ink-soft); font-size: 14px; margin: 8px 0 4px; }
+.settings .legal a { color: var(--ink-soft); }
+.settings .link { background: none; border: 0; text-decoration: underline; font-size: 14px; padding: 6px; font-family: inherit; color: var(--ink-soft); }
+.settings .link.danger { color: #d0476a; }
+.danger-pop .pin-dots { margin: 10px 0; }
+.danger-pop .pin-pad { max-width: 260px; margin: 0 auto 6px; }
+.danger-pop .pin-pad button { min-height: 44px; }
+.pop-btns .danger { background: #e0567a; color: #fff; }
+.pop-btns .danger:disabled { opacity: .45; }

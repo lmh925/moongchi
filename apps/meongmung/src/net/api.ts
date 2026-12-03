@@ -17,6 +17,8 @@ function readToken(): string | null {
 }
 let token: string | null = readToken();
 export const getToken = () => token;
+/** 서버의 다른 페이지 주소 (앱에서는 진짜 서버 주소로) */
+export const serverUrl = (path: string) => `${BASE}${path}`;
 export function setToken(t: string | null) {
   token = t;
   try { if (t) window.localStorage.setItem(TOKEN_KEY, t); else window.localStorage.removeItem(TOKEN_KEY); } catch { store.set(TOKEN_KEY, t); }
