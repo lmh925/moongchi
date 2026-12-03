@@ -21,8 +21,8 @@ test('둘째 입양: Lv 10부터, 새 친구가 대표가 되고, 대표를 바�
   assert.throws(() => game.createDog(userId, { name: '둘째', breed: 'bichon', personality: 'shy' }), /Lv 10/);
   assert.deepEqual({ used: 1, max: 1, nextLevel: 10 }, (({ used, max, nextLevel }) => ({ used, max, nextLevel }))(game.dogSlots(userId)));
   db.prepare('UPDATE dogs SET exp = 1000 WHERE id = ?').run(first.id); // Lv 10 넘게
-  const second = game.createDog(userId, { name: '뭉치', breed: 'bichon', personality: 'shy' });
-  assert.equal(second.special, 'mungchi', '둘째도 스페셜 이름이면 변신');
+  const second = game.createDog(userId, { name: '뭉치', breed: 'bichon', personality: 'shy', special: 'mungchi' });
+  assert.equal(second.special, 'mungchi', '둘째도 스페셜 코드로 스페셜 친구');
   assert.equal(game.loadDog(userId).id, second.id, '새 친구가 대표');
   assert.equal(game.dogList(userId).length, 2);
   assert.throws(() => game.createDog(userId, { name: '셋째', breed: 'poodle', personality: 'shy' }), /Lv 25/);

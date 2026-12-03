@@ -7,7 +7,7 @@ import {
 } from '../shared/data.js';
 import {
   applyDecay, computeStage, applyAction, learnableTricks, schoolDurationMs, kstDate, growthProgress, mood,
-  specialForName, seasonActive, levelInfo, levelFromExp, levelRewards, talentStage, talentStages, talentEffects, unlockedTitles, unlockedEmotes, frameTier, runnerLevel, runnerMaps, runnerEnergy, useRunnerEnergy, expFor, trainLevel, recommendedCourse, examFor,
+  seasonActive, levelInfo, levelFromExp, levelRewards, talentStage, talentStages, talentEffects, unlockedTitles, unlockedEmotes, frameTier, runnerLevel, runnerMaps, runnerEnergy, useRunnerEnergy, expFor, trainLevel, recommendedCourse, examFor,
   zodiacOf, birthFlower, daysUntilBirthday,
   gachaOdds, rollGacha, machineOdds, levelGiftOptions, starsFor, unlockedStage, stageSpeed, dailyChallenge, challengeMet,
 } from '../shared/rules.js';
@@ -193,8 +193,9 @@ export class Game {
         dog.name, dog.breed, dog.special ?? null, dog.baseBreed ?? null, dog.original ? 1 : 0, JSON.stringify(dog.poop ?? {}), dog.id);
   }
 
-  createDog(userId, { name, breed, personality }) {
-    // 스페셜 모습은 이름으로만 만날 수 있어요 (직접 고를 수 없어요)
+  // special: 스페셜 코드로 확인된 스페셜 친구 (이름으로는 스페셜이 되지 않아요)
+  createDog(userId, { name, breed, personality, special = null }) {
+    // 스페셜 모습은 스페셜 코드로만 만날 수 있어요 (직접 고를 수 없어요)
     if (!BREEDS[breed] || BREEDS[breed].special || !PERSONALITIES[personality]) throw new GameError('강아지 정보가 올바르지 않아요.');
     const slots = this.dogSlots(userId);
     if (slots.used >= slots.max) {
@@ -208,7 +209,7 @@ export class Game {
     if (slots.used) this.refreshDog(userId); // 첫째 상태를 저장하고
     this.db.prepare('UPDATE users SET active_dog = ? WHERE id = ?').run(newId, userId); // 새 친구가 대표가 돼요
     const dog = this.loadDogById(newId);
-    this.applySpecial(dog, specialForName(name));
+    if (special && SPECIALS[special]) this.applySpecial(dog, special);
     this.saveDog(dog);
     return dog;
   }
@@ -221,14 +222,11 @@ export class Game {
       .run(userId, name, breed, personality, JSON.stringify(STARTING_TRICKS), now, now, JSON.stringify(parents ?? null));
     const id = Number(res.lastInsertRowid);
     this.db.prepare('UPDATE users SET active_dog = ? WHERE id = ?').run(id, userId);
-    const dog = this.loadDogById(id);
-    this.applySpecial(dog, specialForName(name));
-    this.saveDog(dog);
-    return dog;
+    return this.loadDogById(id);
   }
 
   // ---------- 스페셜 캐릭터 ----------
-  // 이름이 스페셜 이름이면 변신, 아니면 원래 견종으로 돌아가요. 바뀐 게 있으면 이벤트를 돌려줘요.
+  // 스페셜 코드로 데려온 강아지를 스페셜 모습으로 (이름과는 상관없어요). 바뀐 게 있으면 이벤트를 돌려줘요.
   applySpecial(dog, key) {
     if ((dog.special ?? null) === (key ?? null)) return null;
     const from = dog.special;
@@ -246,21 +244,6 @@ export class Game {
     dog.original = false;
     if (dog.title?.startsWith('sp_')) dog.title = null;
     return { type: 'specialLost', key: from };
-  }
-
-  // 스페셜 이름인데 아직 변신하지 않은 강아지 (새 스페셜 친구가 나오기 전에 지은 이름) → 접속할 때 변신
-  wakeSpecials(userId) {
-    const names = Object.values(SPECIALS).map((sp) => sp.name);
-    const rows = this.db.prepare(`SELECT id FROM dogs WHERE user_id = ? AND special IS NULL AND REPLACE(name, ' ', '') IN (${names.map(() => '?').join(',')})`).all(userId, ...names);
-    const events = [];
-    for (const { id } of rows) {
-      const dog = this.loadDogById(id);
-      const ev = dog && this.applySpecial(dog, specialForName(dog.name));
-      if (!ev) continue;
-      this.saveDog(dog);
-      events.push({ ...ev, dog: { id: dog.id, name: dog.name, breed: dog.breed, stage: dog.stage, equip: dog.equip } });
-    }
-    return events;
   }
 
   // 스페셜 친구 시작 선물: 강아지 한 마리당 한 번 (경험치 + 코인 + 전용 소품)
@@ -299,10 +282,9 @@ export class Game {
       const user = this.getUser(userId);
       if (user.coins < RENAME_PRICE) throw new GameError('뼈다귀 코인이 부족해요.');
       this.addCoins(userId, -RENAME_PRICE);
-      dog.name = name;
-      const ev = this.applySpecial(dog, specialForName(name));
+      dog.name = name; // 이름을 바꿔도 스페셜 친구는 그대로예요
       this.saveDog(dog);
-      return { dog, events: ev ? [ev] : [] };
+      return { dog, events: [] };
     });
   }
 

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { Server } from 'socket.io';
-import { openDb } from './db.js';
+import { openDb, tx } from './db.js';
 import { Game, GameError } from './game.js';
 import { Auth } from './auth.js';
 import { Friends } from './friends.js';
@@ -20,6 +20,7 @@ import { Defense } from './defense.js';
 import { installDevApi } from './devapi.js';
 import { loadSettings } from './settings.js';
 import { Admin } from './admin.js';
+import { SpecialCodes } from './specialcodes.js';
 import { CoopHub } from './coop/index.js';
 import { Progress } from './progress.js';
 import { Trades } from './trades.js';
@@ -35,7 +36,7 @@ import { startBackups } from './backup.js';
 import { Stats } from './stats.js';
 import QRCode from 'qrcode';
 import { checkDogName } from './filter.js';
-import { RULES, TRAINING, DOG_SLOTS } from '../shared/data.js';
+import { RULES, TRAINING, DOG_SLOTS, SPECIALS } from '../shared/data.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -88,6 +89,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   const stats = new Stats(db, { now: now ?? (() => Date.now()) });
   // 🛠️ 운영자 도구 (사용자 관리 · 이용 정지 · 운영 기록)
   const admin = new Admin(db, { game, auth, stats, friends, hub, safety, now: now ?? (() => Date.now()) });
+  const specialCodes = new SpecialCodes(db, { now: () => game.now() });
   hub.isSuspended = (id) => !!admin.suspension(id);
   const suspendText = (sus) => {
     const d = new Date(sus.until + 9 * 3600_000);
@@ -224,8 +226,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   }));
 
   const me = (userId, extra = {}) => {
-    const woke = game.wakeSpecials(userId);
-    const gifts = [...woke, ...game.specialGifts(userId)];
+    const gifts = game.specialGifts(userId);
     const { dog, events } = game.refreshDog(userId);
     events.unshift(...gifts);
     asks.check(userId, dog);
@@ -303,12 +304,25 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
     const name = checkDogName(req.body?.name);
     if (!name.ok) throw new GameError(name.reason);
     const first = !game.loadDog(req.userId);
-    const dog = game.createDog(req.userId, { name: name.name, breed: req.body?.breed, personality: req.body?.personality });
+    // 🎟️ 스페셜 코드가 있으면 그 스페셜 친구로 (코드 쓰기와 강아지 만들기를 한 번에)
+    const code = req.body?.specialCode ? String(req.body.specialCode) : null;
+    const dog = tx(db, () => {
+      const special = code ? specialCodes.check(code).special : null;
+      const d = game.createDog(req.userId, { name: name.name, breed: req.body?.breed, personality: req.body?.personality, special });
+      if (code) specialCodes.redeem(code, { userId: req.userId, dogId: d.id, nickname: game.getUser(req.userId).nickname });
+      return d;
+    });
     if (!first) hub.dogsChanged(req.userId);
     const newDog = game.loadDog(req.userId);
     memories.record(req.userId, newDog.id, 'adopt', 'adopt', '🐶', `${newDog.name}(와)과 처음 만난 날`);
     if (req.body?.birthday) { try { memories.setBirthday(req.userId, newDog.id, req.body.birthday); } catch { /* 생일은 나중에 정해도 돼요 */ } }
     return me(req.userId, { visit: true, events: dog.special ? [{ type: 'special', key: dog.special, from: dog.baseBreed }] : [] });
+  }));
+
+  // 🎟️ 스페셜 코드 미리 확인 (입양 화면에서 누가 올지 보여 주려고). 틀린 코드를 계속 넣지 못하게 막아요.
+  api.post('/special-code/check', authed, limiter(10, 10 * 60_000), wrap((req) => {
+    const { special } = specialCodes.check(req.body?.code);
+    return { special, breed: SPECIALS[special].breed };
   }));
 
   // 🎂 생일 · 📅 멍뭉달력
@@ -585,6 +599,18 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   api.post('/admin/users/:id/unsuspend', limiter(60, 10 * 60_000), adminOnly, wrap((req) => { admin.unsuspend(req.params.id, { ip: adminIp(req) }); }));
   api.post('/admin/users/:id/unlock', limiter(60, 10 * 60_000), adminOnly, wrap((req) => { admin.unlock(req.params.id, { ip: adminIp(req) }); }));
   api.post('/admin/users/:id/delete', limiter(20, 10 * 60_000), adminOnly, wrap((req) => { admin.remove(req.params.id, req.body?.confirm, { reason: req.body?.reason, ip: adminIp(req) }); }));
+  // 🎟️ 스페셜 코드: 만들기 · 목록(누가 썼는지) · 막기/풀기
+  api.get('/admin/special-codes', limiter(120, 10 * 60_000), adminOnly, wrap(() => ({ codes: specialCodes.list(), specials: Object.entries(SPECIALS).map(([key, sp]) => ({ key, name: sp.name, label: sp.label })) })));
+  api.post('/admin/special-codes', limiter(30, 10 * 60_000), adminOnly, wrap((req) => {
+    const codes = specialCodes.create({ special: req.body?.special, count: req.body?.count, uses: req.body?.uses, note: req.body?.note });
+    admin.log('specialCodes', null, { special: req.body?.special, count: codes.length, uses: Number(req.body?.uses) || 1, note: req.body?.note ?? '' }, adminIp(req));
+    return { codes };
+  }));
+  api.post('/admin/special-codes/:code/disable', limiter(60, 10 * 60_000), adminOnly, wrap((req) => {
+    const on = req.body?.disabled !== false;
+    specialCodes.disable(req.params.code, on);
+    admin.log(on ? 'specialCodeOff' : 'specialCodeOn', null, { code: req.params.code }, adminIp(req));
+  }));
   api.get('/admin/log', limiter(120, 10 * 60_000), adminOnly, wrap((req) => ({ log: admin.history({ limit: req.query.limit }) })));
   api.get('/admin/access', limiter(120, 10 * 60_000), adminOnly, wrap((req) => admin.access(Math.min(90, Math.max(7, Number(req.query.days) || 30)))));
 
@@ -661,7 +687,7 @@ export function createServer({ dbFile = process.env.DB_FILE ?? path.join(root, '
   app.use('/api', (req, res) => res.status(404).json({ error: '없는 주소예요.' }));
   app.get('/{*splat}', sendIndex);
 
-  return { build: BUILD, app, server, io, db, game, stats, admin, town, shops, forest, defense, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
+  return { build: BUILD, app, server, io, db, game, specialCodes, stats, admin, town, shops, forest, defense, auth, friends, bonds, hub, safety, plaza, coop, progress, trades, babies, backups, rules: RULES };
 }
 
 // public/, shared/ 파일들의 경로·크기·수정 시각으로 짧은 버전 값을 만들어요

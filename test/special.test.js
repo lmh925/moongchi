@@ -5,7 +5,8 @@ import { Game } from '../server/game.js';
 import { Auth } from '../server/auth.js';
 import { Friends } from '../server/friends.js';
 import { Progress } from '../server/progress.js';
-import { specialForName, talentEffects, applyAction } from '../shared/rules.js';
+import { talentEffects, applyAction } from '../shared/rules.js';
+import { SpecialCodes } from '../server/specialcodes.js';
 import { RENAME_PRICE, TREASURE, SPECIALS, SPECIAL_PERKS, ITEMS } from '../shared/data.js';
 
 function setup() {
@@ -17,41 +18,55 @@ function setup() {
   game.progress = new Progress(db, { game, friends, rng: () => 0 });
   return { db, game, auth };
 }
+// 테스트용: 스페셜 이름이면 그 스페셜 친구로 데려와요 (실제 게임은 스페셜 코드로)
+const spOf = (name) => Object.keys(SPECIALS).find((k) => SPECIALS[k].name === name.replace(/\s+/g, '')) ?? null;
 const make = (game, auth, nick, name, breed = 'corgi') => {
   const { userId } = auth.signup(nick, '1234');
-  const dog = game.createDog(userId, { name, breed, personality: 'sweet' });
+  const dog = game.createDog(userId, { name, breed, personality: 'sweet', special: spOf(name) });
   return { userId, dog };
 };
 
-test('스페셜 이름: 띄어쓰기 무시, 다른 이름은 그대로', () => {
-  assert.equal(specialForName('뭉치'), 'mungchi');
-  assert.equal(specialForName(' 뭉 치 '), 'mungchi');
-  assert.equal(specialForName('뽀식이'), 'bbosik');
-  assert.equal(specialForName('건'), 'gun');
-  assert.equal(specialForName('건이'), null);
-  assert.equal(specialForName('초코'), null);
-});
-
-test('이름을 뭉치로 지으면 누구나 미니비숑으로 변신, 원래 견종은 기억해요', () => {
+test('이름으로는 스페셜이 되지 않아요, 스페셜 코드로 데려온 친구는 이름을 바꿔도 그대로', () => {
   const { game, auth } = setup();
+  const { userId: u1 } = auth.signup('이름만', '1234');
+  const plain = game.createDog(u1, { name: '뭉치', breed: 'corgi', personality: 'sweet' });
+  assert.equal(plain.special ?? null, null, '이름만으로는 안 돼요');
+  assert.equal(plain.breed, 'corgi');
   const { userId, dog } = make(game, auth, '누구나', '뭉치', 'corgi');
   assert.equal(dog.special, 'mungchi');
   assert.equal(dog.breed, 'mini_bichon');
   assert.equal(dog.baseBreed, 'corgi');
-  const view = game.dogView(dog);
-  assert.ok(view.titles.includes('sp_mungchi'), '스페셜 칭호');
-  // 이름표 바꾸기: 평범한 이름 → 원래 견종으로
+  assert.ok(game.dogView(dog).titles.includes('sp_mungchi'), '스페셜 칭호');
   game.addCoins(userId, 100);
   const coins = game.getUser(userId).coins;
   const r1 = game.renameDog(userId, '초코');
-  assert.equal(r1.events[0].type, 'specialLost');
-  assert.equal(game.loadDog(userId).breed, 'corgi');
+  assert.deepEqual(r1.events, []);
+  assert.equal(game.loadDog(userId).breed, 'mini_bichon', '이름을 바꿔도 스페셜 그대로');
   assert.equal(game.getUser(userId).coins, coins - RENAME_PRICE);
-  // 다시 스페셜 이름으로 → 요크 삼형제
-  const r2 = game.renameDog(userId, '피츄');
-  assert.deepEqual(r2.events[0], { type: 'special', key: 'pichu', from: 'corgi' });
-  assert.equal(game.loadDog(userId).breed, 'yorkie_pichu');
-  assert.throws(() => game.renameDog(userId, '피츄'), /같아요/);
+  assert.throws(() => game.renameDog(userId, '초코'), /같아요/);
+});
+
+test('스페셜 코드: 만들기·확인·한 번만 쓰기·막기', () => {
+  const { db, game, auth } = setup();
+  const codes = new SpecialCodes(db, { now: () => game.now() });
+  const [c1] = codes.create({ special: 'kiriku', count: 1, note: '테스트' });
+  assert.match(c1, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.equal(codes.check(c1.toLowerCase().replace('-', ' ')).special, 'kiriku', '대소문자·띄어쓰기 상관없이');
+  assert.throws(() => codes.check('AAAA-BBBB'), /맞지 않아요/);
+  assert.throws(() => codes.create({ special: 'nope' }), /없는/);
+  const { userId } = auth.signup('코드친구', '1234');
+  const dog = game.createDog(userId, { name: '초코', breed: 'maltese', personality: 'sweet', special: codes.check(c1).special });
+  codes.redeem(c1, { userId, dogId: dog.id, nickname: '코드친구' });
+  assert.equal(dog.breed, 'yorkie_kiriku');
+  assert.throws(() => codes.check(c1), /다 쓴/);
+  const list = codes.list();
+  assert.equal(list[0].uses, 1);
+  assert.equal(list[0].usedBy[0].nickname, '코드친구');
+  const [multi] = codes.create({ special: 'kiki', uses: 2 });
+  codes.disable(multi);
+  assert.throws(() => codes.check(multi), /더 이상/);
+  codes.disable(multi, false);
+  assert.equal(codes.check(multi).special, 'kiki');
 });
 
 test('원조 코드: 스페셜마다 한 계정만, 틀린 코드는 안 돼요', () => {
@@ -71,11 +86,10 @@ test('원조 코드: 스페셜마다 한 계정만, 틀린 코드는 안 돼요'
   assert.equal(pub.special, 'bbosik');
   assert.equal(pub.original, true);
   assert.equal(pub.level, undefined);
-  // 이름을 바꾸면 원조 자리를 내놓아요
+  // 이름을 바꿔도 원조는 그대로예요 (스페셜은 이름이 아니라 강아지에 붙어 있어요)
   game.addCoins(a.userId, 100);
   game.renameDog(a.userId, '구름');
-  assert.equal(game.loadDog(a.userId).original, false);
-  game.claimOriginal(b.userId, 'secret123', 'secret123');
+  assert.equal(game.loadDog(a.userId).original, true);
 });
 
 test('스페셜 효과: 키리쿠 힌트, 건 체력, 뽀식이 쓰다듬기', () => {
@@ -132,8 +146,7 @@ test('스페셜 친구 혜택: 시작 선물(경험치·코인·전용 소품)�
   assert.equal(ITEMS.sp_cloud_pin.gacha, false);
 });
 
-test('키키: 이름으로 변신, 참을성 +3, 멍뭉런 첫 이어 달리기 공짜', () => {
-  assert.equal(specialForName('키키'), 'kiki');
+test('키키: 참을성 +3, 멍뭉런 첫 이어 달리기 공짜', () => {
   const { game, auth } = setup();
   const k = make(game, auth, '키키네', '키키');
   const dog = game.loadDog(k.userId);
@@ -149,21 +162,4 @@ test('키키: 이름으로 변신, 참을성 +3, 멍뭉런 첫 이어 달리기 
   assert.equal(game.reviveRun(k.userId, s.gameId).cost, 0);
   assert.ok(game.reviveRun(k.userId, s.gameId).cost > 0, '두 번째부터는 코인');
   assert.ok(game.getUser(k.userId).coins < coins);
-});
-
-test('스페셜이 생기기 전에 그 이름으로 만든 강아지는 접속할 때 변신해요', () => {
-  const { db, game, auth } = setup();
-  const k = make(game, auth, '예전키키', '키 키');
-  db.prepare("UPDATE dogs SET special = NULL, breed = 'bichon', title = NULL WHERE id = ?").run(k.dog.id);
-  const evs = game.wakeSpecials(k.userId);
-  assert.equal(evs.length, 1);
-  assert.equal(evs[0].key, 'kiki');
-  assert.equal(evs[0].dog.name, '키 키');
-  const dog = game.loadDog(k.userId);
-  assert.equal(dog.breed, 'bipoo_kiki');
-  assert.equal(dog.baseBreed, 'bichon');
-  assert.equal(game.wakeSpecials(k.userId).length, 0, '한 번만');
-  assert.ok(game.specialGifts(k.userId).length >= 1);
-  const n = make(game, auth, '보통이네', '초코');
-  assert.equal(game.wakeSpecials(n.userId).length, 0);
 });

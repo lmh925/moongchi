@@ -103,10 +103,10 @@ export function dexPanel(user, progress, itemThumb) {
       el('img', { class: 'pixel', src: dogPortrait(id, 1), alt: '' }),
       el('b', {}, seen.has(id) ? b.name : '???')))),
     el('div', { class: 'section-title' }, `✨ 스페셜 도감 ${specials.filter(([, sp]) => seen.has(sp.breed)).length} / ${specials.length}`),
-    el('p', { class: 'hint' }, '전설의 스페셜 강아지를 만나면 올라가요. 소문으로는 이름이… (초성 힌트)'),
+    el('p', { class: 'hint' }, '전설의 스페셜 강아지를 만나면 올라가요. 스페셜 친구는 스페셜 코드로 데려올 수 있어요.'),
     el('div', { class: 'dex-grid' }, specials.map(([, sp]) => el('div', { class: `dex-cell special ${seen.has(sp.breed) ? '' : 'unknown'}` },
       el('img', { class: 'pixel', src: dogPortrait(sp.breed, 1), alt: '' }),
-      el('b', {}, seen.has(sp.breed) ? sp.name : sp.hint),
+      el('b', {}, seen.has(sp.breed) ? sp.name : '???'),
       el('small', {}, seen.has(sp.breed) ? sp.label : '???')))),
     el('div', { class: 'section-title' }, `아이템 도감 ${ownedN} / ${items.length}`),
     el('div', { class: 'dex-grid items' }, items.map(([id, it]) => {

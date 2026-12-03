@@ -164,12 +164,6 @@ export function breedOf(id) {
   return mix;
 }
 
-// 이름 → 스페셜 캐릭터 (띄어쓰기는 무시해요)
-export function specialForName(name) {
-  const n = String(name ?? '').replace(/\s+/g, '');
-  return Object.keys(SPECIALS).find((k) => SPECIALS[k].name === n) ?? null;
-}
-
 export function computeStage(dog, now, speed = 1) {
   const days = ageDays(dog, now, speed);
   const level = levelFromExp(dog.exp);

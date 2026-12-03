@@ -73,6 +73,7 @@
     <button data-tab="home" class="on">📊 현황</button>
     <button data-tab="users">👧 사용자</button>
     <button data-tab="reports">🚨 신고</button>
+    <button data-tab="codes">🎟️ 스페셜 코드</button>
     <button data-tab="log">📝 운영 기록</button>
   </nav>
   <main>
@@ -95,6 +96,21 @@
     <div data-pane="reports" hidden>
       <div class="row"><h2 class="sec grow">신고 확인</h2><label class="row"><input type="checkbox" id="all"> 확인한 신고도 보기</label></div>
       <div id="list"></div>
+    </div>
+    <div data-pane="codes" hidden>
+      <h2 class="sec">스페셜 코드 <span class="muted">(입양할 때 넣으면 그 스페셜 친구가 와요. 이름으로는 스페셜이 되지 않아요)</span></h2>
+      <div class="card">
+        <div class="row">
+          <select id="sc-sp"></select>
+          <label class="row">코드 <input id="sc-n" type="number" min="1" max="100" value="1" style="width:60px">개</label>
+          <label class="row">코드마다 <input id="sc-u" type="number" min="1" max="1000" value="1" style="width:70px">번</label>
+          <input id="sc-note" class="grow" maxlength="100" placeholder="메모 (예: 키키 친구 선물, 12월 이벤트)" style="padding:6px 10px;border:2px solid var(--ink);border-radius:8px">
+          <button id="sc-make" class="primary">만들기</button>
+        </div>
+        <div id="sc-new"></div>
+      </div>
+      <div class="row"><h2 class="sec grow">만든 코드</h2><label class="row"><input type="checkbox" id="sc-all"> 다 쓴·막은 코드도 보기</label></div>
+      <div id="sc-list" class="card"></div>
     </div>
     <div data-pane="log" hidden>
       <h2 class="sec">운영 기록 <span class="muted">(운영자가 한 조치는 모두 남아요)</span></h2>
@@ -243,7 +259,7 @@ async function load() {
 
 $('#enter').addEventListener('click', () => { code = $('#code').value.trim(); sessionStorage.setItem('mm.admin', code); load(); loadAccess(); });
 $('#code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#enter').click(); });
-$('#reload').addEventListener('click', () => { load(); loadAccess(); if (tab === 'users') loadUsers(); if (tab === 'log') loadLog(); });
+$('#reload').addEventListener('click', () => { load(); loadAccess(); if (tab === 'users') loadUsers(); if (tab === 'log') loadLog(); if (tab === 'codes') loadCodes(); });
 $('#all').addEventListener('change', load);
 $('#logout').addEventListener('click', () => { sessionStorage.removeItem('mm.admin'); code = ''; showLogin(); });
 
@@ -255,6 +271,7 @@ function showTab(t) {
   document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== t; });
   if (t === 'users') loadUsers();
   if (t === 'log') loadLog();
+  if (t === 'codes') loadCodes();
 }
 document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
@@ -266,13 +283,15 @@ const ago = (t) => {
   const h = Math.round(m / 60); if (h < 24) return `${h}시간 전`;
   const d = Math.round(h / 24); return d < 60 ? `${d}일 전` : fmt(t);
 };
-const ACT = { resetPin: 'PIN 초기화', coins: '코인', rename: '닉네임 변경', suspend: '이용 정지', unsuspend: '정지 해제', unlock: '잠금 풀기', delete: '계정 삭제', plazaBan: '놀이터 제한', plazaUnban: '놀이터 제한 해제' };
+const ACT = { specialCodes: '스페셜 코드 만들기', specialCodeOff: '스페셜 코드 막기', specialCodeOn: '스페셜 코드 다시 열기', resetPin: 'PIN 초기화', coins: '코인', rename: '닉네임 변경', suspend: '이용 정지', unsuspend: '정지 해제', unlock: '잠금 풀기', delete: '계정 삭제', plazaBan: '놀이터 제한', plazaUnban: '놀이터 제한 해제' };
 const actText = (l) => {
   const d = l.detail || {};
   if (l.action === 'coins') return `${d.amount > 0 ? '+' : ''}${d.amount} (${d.before} → ${d.after})`;
   if (l.action === 'rename') return `${esc(d.from)} → ${esc(d.to)}`;
   if (l.action === 'suspend') return `${d.hours}시간 (~${fmt(d.until)})`;
   if (l.action === 'plazaBan') return `${d.hours}시간`;
+  if (l.action === 'specialCodes') return `${esc(d.special)} ${d.count}개 · 코드마다 ${d.uses}번${d.note ? ` · ${esc(d.note)}` : ''}`;
+  if (l.action === 'specialCodeOff' || l.action === 'specialCodeOn') return esc(d.code);
   return '';
 };
 
@@ -360,6 +379,40 @@ async function openUser(id) {
     } catch (err) { alert(err.message); }
   }));
 }
+
+// ---------- 🎟️ 스페셜 코드 ----------
+let specials = [];
+async function loadCodes() {
+  try {
+    const r = await call('/special-codes');
+    if (!specials.length) {
+      specials = r.specials;
+      $('#sc-sp').innerHTML = specials.map((s) => `<option value="${esc(s.key)}">${esc(s.label)} · ${esc(s.name)}</option>`).join('');
+    }
+    const all = $('#sc-all').checked;
+    const codes = r.codes.filter((c) => all || (!c.disabled && c.uses < c.maxUses));
+    $('#sc-list').innerHTML = codes.length ? `<table><tr><th>코드</th><th>스페셜 친구</th><th>쓴 횟수</th><th>쓴 친구</th><th>메모</th><th>만든 날</th><th></th></tr>${codes.map((c) => `<tr${c.disabled ? ' class="muted"' : ''}>
+      <td><code>${esc(c.code)}</code></td><td>${esc(c.label)} · ${esc(c.name)}</td><td>${c.uses} / ${c.maxUses}</td>
+      <td>${c.usedBy.map((u) => `<span class="pill" title="${fmt(u.at)}">${esc(u.nickname ?? '#' + u.user_id)}</span>`).join(' ') || '<span class="muted">-</span>'}</td>
+      <td class="muted">${esc(c.note ?? '')}</td><td>${fmt(c.createdAt)}</td>
+      <td><button data-code="${esc(c.code)}" data-off="${c.disabled ? 0 : 1}">${c.disabled ? '다시 열기' : '막기'}</button></td></tr>`).join('')}</table>` : '<p class="muted">쓸 수 있는 코드가 없어요. 위에서 만들어 주세요.</p>';
+    $('#sc-list').querySelectorAll('[data-code]').forEach((b) => b.addEventListener('click', async () => {
+      const off = b.dataset.off === '1';
+      if (off && !confirm(`${b.dataset.code} 코드를 막을까요? 아직 안 쓴 친구는 이 코드를 못 써요.`)) return;
+      try { await call(`/special-codes/${encodeURIComponent(b.dataset.code)}/disable`, { disabled: off }); loadCodes(); } catch (err) { alert(err.message); }
+    }));
+  } catch (err) { alert(err.message); }
+}
+$('#sc-all').addEventListener('change', loadCodes);
+$('#sc-make').addEventListener('click', async () => {
+  try {
+    const r = await call('/special-codes', { special: $('#sc-sp').value, count: Number($('#sc-n').value), uses: Number($('#sc-u').value), note: $('#sc-note').value });
+    $('#sc-new').innerHTML = `<p><b>새 코드 ${r.codes.length}개</b> <button id="sc-copy">모두 복사</button></p><p style="font-family:monospace;font-size:18px;line-height:1.6">${r.codes.map(esc).join('<br>')}</p>`;
+    $('#sc-copy').addEventListener('click', () => navigator.clipboard?.writeText(r.codes.join('\n')).then(() => { $('#sc-copy').textContent = '복사했어요!'; }));
+    $('#sc-note').value = '';
+    loadCodes();
+  } catch (err) { alert(err.message); }
+});
 
 // ---------- 운영 기록 ----------
 async function loadLog() {

@@ -369,7 +369,8 @@ $('#result-submit').addEventListener('click', async () => {
   const name = $('#result-name').value.trim();
   if (!name) { $('#result-error').textContent = '이름을 지어 주세요!'; return; }
   try {
-    const me = await post('/dog', { name, ...chosen, birthday: resultBday?.value() });
+    const specialCode = $('#result-code')?.value.trim() || undefined;
+    const me = await post('/dog', { name, ...chosen, birthday: resultBday?.value(), specialCode });
     applyMe(me);
     if (state.adopting) {
       state.adopting = false;
@@ -383,7 +384,7 @@ $('#result-submit').addEventListener('click', async () => {
       await handleEvents(me.events.filter((e) => e.type !== 'special')); // 스페셜 선물 등
       return;
     }
-    // 이스터에그: 스페셜 이름이면 여기서 변신 연출부터!
+    // 스페셜 코드로 데려왔으면 여기서 변신 연출부터!
     const sp = me.events.find((e) => e.type === 'special');
     if (sp) {
       me.events = me.events.filter((e) => e !== sp);

@@ -1,4 +1,4 @@
-// 스페셜 캐릭터 이스터에그: "어? 이 이름은…!" 변신 연출
+// 스페셜 친구 변신 연출 (스페셜 코드로 데려왔을 때)
 import { SPECIALS, SPECIAL_TRICKS, BREEDS, SPECIAL_PERKS, ITEMS } from '../shared/data.js';
 import { dogSprite, accessoryURL, DOG_W, DOG_H } from './sprites.js';
 import { el } from './ui.js';
@@ -13,7 +13,7 @@ export function playSpecialReveal(dog, ev) {
   return new Promise((resolve) => {
     const W = 160; const H = 110;
     const canvas = el('canvas', { width: W, height: H, class: 'pixel levelup-canvas' });
-    const line = el('p', { class: 'center special-line' }, '…어? 이 이름, 어디서 들어 본 것 같은데?');
+    const line = el('p', { class: 'center special-line' }, '…어? 스페셜 코드가 반짝반짝 빛나요!');
     const info = el('div', { class: 'special-info', hidden: true },
       el('div', { class: 'special-label' }, `✨ ${sp.label}`),
       el('h3', {}, sp.name),

@@ -1,6 +1,6 @@
 // 🐾 입양: 심리테스트로 운명의 강아지 만나기 → (마음에 안 들면) 직접 고르기 → 이름·생일 → 우리 집으로!
 // - 결과로 나오는 견종은 새 앱에 그림이 있는 견종만 (ART_BREEDS)
-// - 특별한 이름을 지어 주면 스페셜 친구로 변신해요 (서버가 이름을 보고 정해요)
+// - 스페셜 코드가 있으면 그 스페셜 친구를 데려와요 (이름은 자유롭게. 이름으로는 스페셜이 되지 않아요)
 import { sfx } from '@platform';
 import { post } from '../net/api';
 import { ADOPT_BREEDS as ART_BREEDS, applyMe, artFor } from '../state';
@@ -26,6 +26,8 @@ const B = BREEDS as Record<string, { name: string; desc: string; special?: boole
 const P = PERSONALITIES as Record<string, { name: string; emoji: string; desc: string }>;
 const Q = QUIZ as { q: string; options: { text: string }[] }[];
 const S = SPECIALS as Record<string, { name: string; breed: string; label: string; title: string; perk: string }>;
+// 스페셜 견종 → 서버에 보낼 바탕 견종 (스페셜 모습은 서버가 코드로 정해요)
+const SP_BASE: Record<string, string> = { mini_bichon: 'bichon', big_maltese: 'maltese', bipoo_kiki: 'bichon', yorkie_kiriku: 'maltese', yorkie_gun: 'maltese', yorkie_pichu: 'maltese' };
 const dogImg = (breed: string, cls = '') => h('img', { class: cls, src: `assets/dogs/${artFor(breed)}/pose_front.webp`, alt: '' });
 
 // 한국 시간 오늘 "MM-DD"
@@ -45,13 +47,41 @@ export function runAdopt(ui: AdoptUi): Promise<any> {
     let chosen: { breed: string; personality: string } | null = null;
     let picked = false; // 직접 고른 강아지인지
     let birthday = todayMD();
+    let specialCode: string | null = null; // 확인된 스페셜 코드
+    let specialKey: string | null = null;
 
     // ---------- 처음 ----------
     const intro = () => card('운명의 강아지를 찾아요!',
       h('div', { class: 'ad-intro' }, ...[0, 1, 2].map((i) => dogImg(ART_BREEDS[(i * 3) % ART_BREEDS.length], `ad-peek p${i}`))),
       h('p', { class: 'title-note' }, `질문 ${Q.length}개에 답하면 나랑 꼭 맞는 강아지를 만나요. 정답은 없어요!`),
       h('button', { class: 'big puff primary', onclick: () => { sfx.tap?.(); answers = []; ask(0); } }, '시작하기'),
-      h('button', { class: 'link', onclick: () => { sfx.tap?.(); pick(); } }, '질문 없이 바로 고를래요'));
+      h('button', { class: 'link', onclick: () => { sfx.tap?.(); pick(); } }, '질문 없이 바로 고를래요'),
+      h('button', { class: 'big puff ad-code-btn', onclick: () => { sfx.tap?.(); codeEntry(); } }, '🎟️ 스페셜 코드가 있어요'));
+
+    // ---------- 🎟️ 스페셜 코드 ----------
+    const codeEntry = () => {
+      const input = h('input', { class: 'field ad-code', placeholder: 'ABCD-1234', maxlength: 12, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' }) as HTMLInputElement;
+      let busy = false;
+      const check = async () => {
+        if (busy || !input.value.trim()) return;
+        busy = true;
+        try {
+          const r = await post('/special-code/check', { code: input.value.trim() });
+          specialCode = input.value.trim(); specialKey = r.special;
+          const keys = Object.keys(P);
+          chosen = { breed: SP_BASE[r.breed] ?? 'bichon', personality: keys[Math.floor(Math.random() * keys.length)] };
+          await special(r.special);
+          result();
+        } catch (e) { fail(e); } finally { busy = false; }
+      };
+      input.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') void check(); });
+      card('스페셜 코드',
+        h('p', { class: 'title-note' }, '선물로 받은 스페셜 코드를 넣으면 특별한 친구가 와요!'),
+        input,
+        h('button', { class: 'big puff primary', onclick: check }, '확인!'),
+        h('button', { class: 'link', onclick: intro }, '← 처음으로'));
+      input.focus();
+    };
 
     // ---------- 질문 ----------
     const ask = (i: number) => {
@@ -95,21 +125,22 @@ export function runAdopt(ui: AdoptUi): Promise<any> {
 
     const result = () => {
       const c = chosen!;
-      const b = B[c.breed]; const p = P[c.personality];
+      const sp = specialKey ? S[specialKey] : null;
+      const b = B[sp ? sp.breed : c.breed]; const p = P[c.personality];
       const name = h('input', { class: 'field', placeholder: '강아지 이름 (1~8글자)', maxlength: 8 }) as HTMLInputElement;
       const go = h('button', { class: 'big puff primary', onclick: () => submit(name.value.trim(), go as HTMLButtonElement) }, '우리 집으로!');
-      card(picked ? '내가 고른 강아지예요!' : '운명의 강아지를 만났어요!',
+      card(sp ? '스페셜 친구에게 이름을 지어 줘요!' : picked ? '내가 고른 강아지예요!' : '운명의 강아지를 만났어요!',
         h('div', { class: 'ad-result' },
-          dogImg(c.breed, 'ad-dog'),
+          dogImg(sp ? sp.breed : c.breed, 'ad-dog'),
           h('div', { class: 'ad-info' },
+            sp ? h('span', { class: 'ad-chip gold' }, `✨ ${sp.label}`) : null,
             h('b', {}, b.name),
             h('span', { class: 'ad-chip' }, `${p.emoji} ${p.name}`),
             h('small', {}, `${b.desc} ${p.desc}`))),
         name,
-        h('p', { class: 'ad-hint' }, '✨ 특별한 이름을 지어 주면 깜짝 놀랄 일이 생길지도?'),
         birthdayPicker(),
         go,
-        h('div', { class: 'ad-row' },
+        sp ? h('button', { class: 'link', onclick: () => { specialCode = null; specialKey = null; chosen = null; intro(); } }, '← 처음으로') : h('div', { class: 'ad-row' },
           h('button', { class: 'link', onclick: () => { sfx.tap?.(); answers = []; ask(0); } }, '↺ 다시 하기'),
           h('button', { class: 'link', onclick: () => { sfx.tap?.(); pick(); } }, '🐾 직접 고를래요')));
     };
@@ -142,42 +173,38 @@ export function runAdopt(ui: AdoptUi): Promise<any> {
       if (!name) return fail(new Error('이름을 지어 주세요!'));
       busy = true; btn.disabled = true;
       try {
-        const res = await post('/dog', { name, ...chosen, birthday });
+        const res = await post('/dog', { name, ...chosen, birthday, specialCode: specialCode ?? undefined });
         applyMe(res);
-        const sp = (res.events ?? []).find((e: any) => e.type === 'special');
-        if (sp && S[sp.key]) await special(sp.key, res.dog?.name ?? name);
-        else await welcome(res.dog?.name ?? name, res.dog?.breed ?? chosen!.breed);
+        await welcome(res.dog?.name ?? name, res.dog?.breed ?? chosen!.breed, !!specialKey);
         resolve(res);
       } catch (e) { fail(e); } finally { busy = false; btn.disabled = false; }
     };
 
     // 🎉 환영
-    const welcome = (name: string, breed: string) => new Promise<void>((done) => {
+    const welcome = (name: string, breed: string, isSpecial = false) => new Promise<void>((done) => {
       sfx.cheer?.();
       card(`${name}(이)가 가족이 되었어요!`,
         h('div', { class: 'ad-welcome' }, h('div', { class: 'ad-confetti', 'aria-hidden': 'true' }, ...Array.from({ length: 16 }, (_, i) => h('i', { style: `--i:${i};left:${Math.round(Math.random() * 94)}%;animation-delay:${(Math.random() * .8).toFixed(2)}s` }))), dogImg(breed, 'ad-dog big')),
-        h('p', { class: 'title-note' }, '매일 밥 주고, 빗질하고, 쓰다듬어 주면 쑥쑥 자라요!'),
+        h('p', { class: 'title-note' }, isSpecial ? `스페셜 칭호와 전용 선물도 받았어요! 매일 돌봐 주면 쑥쑥 자라요.` : '매일 밥 주고, 빗질하고, 쓰다듬어 주면 쑥쑥 자라요!'),
         h('button', { class: 'big puff primary go', onclick: () => done() }, '함께 집으로 가자!'));
     });
 
-    // ✨ 스페셜 친구 변신: 바탕 견종 → 반짝 → 스페셜 친구
-    const special = (key: string, name: string) => new Promise<void>((done) => {
+    // ✨ 스페셜 코드 확인 → 누가 올까? (그림자) → 반짝! 스페셜 친구 등장
+    const special = (key: string) => new Promise<void>((done) => {
       const sp = S[key];
-      const img = dogImg(chosen!.breed, 'ad-dog big');
-      const line = h('p', { class: 'ad-q' }, '…어? 이 이름, 어디서 들어 본 것 같은데?');
+      const img = dogImg(sp.breed, 'ad-dog big mystery');
+      const line = h('p', { class: 'ad-q' }, '…어? 스페셜 코드가 반짝반짝 빛나요!');
       const btn = h('button', { class: 'big puff primary', hidden: true, onclick: () => done() }, '와아! 반가워!');
       const info = h('div', { class: 'ad-special', hidden: true },
         h('span', { class: 'ad-chip gold' }, `✨ ${sp.label}`),
         h('b', {}, sp.title),
-        h('small', {}, sp.perk),
-        h('small', {}, `"${sp.title}" 칭호와 전용 선물도 받았어요!`));
-      card('어라라?', h('div', { class: 'ad-welcome' }, img), line, info, btn);
+        h('small', {}, sp.perk));
+      card('누가 올까?', h('div', { class: 'ad-welcome' }, img), line, info, btn);
       sfx.open?.();
       setTimeout(() => { img.classList.add('poof'); sfx.sparkle?.(); }, 1200);
       setTimeout(() => {
-        img.src = `assets/dogs/${artFor(sp.breed)}/pose_front.webp`;
-        img.classList.remove('poof'); img.classList.add('shine');
-        line.textContent = `${name}(이)가 스페셜 친구로 변신했어요!`;
+        img.classList.remove('poof', 'mystery'); img.classList.add('shine');
+        line.textContent = '스페셜 친구가 왔어요!';
         info.hidden = false; btn.hidden = false; sfx.cheer?.();
       }, 1900);
     });

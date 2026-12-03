@@ -1044,10 +1044,6 @@ export const LETTERS = {
     '{owner}, 내가 제일 좋아하는 건… 비밀이야! 힌트: 지금 이 편지를 읽고 있는 사람!',
     '빗방울 소리를 들으면서 낮잠을 잤어. 일어나 보니 {owner} 생각이 났어.',
     '{owner}에게. 오늘 공을 굴리다가 침대 밑에 들어가 버렸어. 꺼내 줄 수 있어?',
-    '{owner}, 소문 들었어? 구름보다 작은 비숑이 있대… 이름이 "ㅁㅊ"래!',
-    '놀이터에서 요크셔테리어 삼형제 소문을 들었어. ㅋㄹㅋ, ㄱ, ㅍㅊ… 누구일까?',
-    '{owner}, 엄청 커다란 말티즈가 있다는 소문이 있어. 이름이 "ㅃㅅㅇ"래. 만나 보고 싶다!',
-    '{owner}, 소파에서 젤리 발바닥을 쭉 내미는 곱슬 강아지가 있대. 이름이 "ㅋㅋ"래. 웃는 거 아니야!',
   ],
   sp_mungchi: ['{owner}, 나 오늘도 안 컸어! 헤헤. 작아서 침대 밑 탐험은 내가 최고야. 구름 뭉치 뭉치가.', '바람이 불어서 데굴데굴 굴러갔어. 나 진짜 구름인가 봐, {owner}!'],
   sp_bbosik: ['{owner}… 나 또 커졌어. 문에 머리 쿵 했어 헤헤. 그래도 안아 줄 거지?', '오늘 작은 친구들을 등에 태워 줬어. 다정한 거인 뽀식이는 힘이 세!'],
@@ -1081,32 +1077,32 @@ export const BOOST_RULES = {
 // 강아지 이름을 이렇게 지어 주면 누구나 스페셜 친구로 변신해요. 가족 계정은 원조 코드로 "👑 원조" 표시를 받아요.
 export const SPECIALS = {
   mungchi: {
-    name: '뭉치', breed: 'mini_bichon', label: '전설의 미니비숑', title: '구름 뭉치', trick: 'cloudroll', hint: 'ㅁㅊ',
+    name: '뭉치', breed: 'mini_bichon', label: '전설의 미니비숑', title: '구름 뭉치', trick: 'cloudroll',
     perk: '빗질을 안 해도 늘 뽀송뽀송 몽실몽실해요',
     games: ['멍뭉런: 가까운 간식이 구름처럼 둥실 끌려와요 (간식 자석)', '간식 받기: 받는 범위가 넓어요'], item: 'sp_cloud_pin',
   },
   bbosik: {
-    name: '뽀식이', breed: 'big_maltese', label: '전설의 빅말티', title: '다정한 거인', trick: 'bighug', hint: 'ㅃㅅㅇ',
+    name: '뽀식이', breed: 'big_maltese', label: '전설의 빅말티', title: '다정한 거인', trick: 'bighug',
     perk: '쓰다듬으면 애정도가 조금 더 올라요',
     games: ['멍뭉런: 튼튼한 몸! 부딪혀도 체력이 절반만 줄어요', '간식 받기: 커다란 몸으로 더 넓게 받아요'], item: 'sp_heart_locket',
   },
   kiriku: {
-    name: '키리쿠', breed: 'yorkie_kiriku', label: '요크 삼형제 · 모험가', title: '모험가 키리쿠', trick: 'sniff', hint: 'ㅋㄹㅋ', trio: true,
+    name: '키리쿠', breed: 'yorkie_kiriku', label: '요크 삼형제 · 모험가', title: '모험가 키리쿠', trick: 'sniff', trio: true,
     perk: '보물찾기 "따뜻해요" 힌트 범위가 넓어져요',
     games: ['멍뭉런: 별 간식(+10)이 두 배로 자주 나와요', '보물찾기: 힌트 범위가 넓어요'], item: 'sp_explorer_hat',
   },
   gun: {
-    name: '건', breed: 'yorkie_gun', label: '요크 삼형제 · 대장', title: '씩씩한 대장 건', trick: 'salute', hint: 'ㄱ', trio: true,
+    name: '건', breed: 'yorkie_gun', label: '요크 삼형제 · 대장', title: '씩씩한 대장 건', trick: 'salute', trio: true,
     perk: '멍뭉런 체력 +30, 첫 번째 부딪힘은 방패로 막아요',
     games: ['멍뭉런: 체력 +30', '멍뭉런: 방패 1번 (처음 부딪힐 때 안 아파요)'], item: 'sp_captain_cap',
   },
   pichu: {
-    name: '피츄', breed: 'yorkie_pichu', label: '요크 삼형제 · 막내', title: '애교 막내 피츄', trick: 'propeller', hint: 'ㅍㅊ', trio: true,
+    name: '피츄', breed: 'yorkie_pichu', label: '요크 삼형제 · 막내', title: '애교 막내 피츄', trick: 'propeller', trio: true,
     perk: '쓰다듬으면 하트가 두 배로 퐁퐁',
     games: ['멍뭉런: 꼬리 프로펠러로 3단 점프!', '간식 받기: 발이 빨라요'], item: 'sp_propeller_hat',
   },
   kiki: {
-    name: '키키', breed: 'bipoo_kiki', label: '비숑 푸들 · 느긋한 곱슬이', title: '말랑 젤리 키키', trick: 'jellypaw', hint: 'ㅋㅋ',
+    name: '키키', breed: 'bipoo_kiki', label: '비숑 푸들 · 느긋한 곱슬이', title: '말랑 젤리 키키', trick: 'jellypaw',
     perk: '느긋해서 쓰다듬기·빗질을 훨씬 오래 좋아해요 (참을성 +3)',
     games: ['멍뭉런: 첫 번째 이어 달리기는 공짜예요', '간식 받기: 곱슬 귀로 조금 더 넓게 받아요'], item: 'sp_jelly_pin',
   },

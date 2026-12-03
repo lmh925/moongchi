@@ -510,3 +510,6 @@ button.ad-chip.on { background: var(--butter); }
 .ad-confetti { position: absolute; inset: 0; pointer-events: none; }
 .ad-confetti i { position: absolute; top: -6px; width: 8px; height: 12px; border-radius: 2px; background: hsl(calc(var(--i) * 47), 85%, 70%); animation: confetti 1.6s ease-in both; }
 @keyframes confetti { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(190px) rotate(540deg); opacity: 0; } }
+.ad-code-btn { background: linear-gradient(90deg, #fff3c4, #ffe0ea); }
+.title .field.ad-code { font-size: 26px; letter-spacing: 4px; text-transform: uppercase; }
+.ad-dog.mystery { filter: brightness(0) opacity(.35); }
