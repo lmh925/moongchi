@@ -1,0 +1,87 @@
+// 👗 꾸미기 (강아지): 위에 강아지 정면 모습 + 입은 옷, 아래에 자리별(모자·안경·목걸이·옷) 가진 아이템
+// 누르면 바로 입어요. 입은 걸 다시 누르면 벗어요. 방에 있는 강아지도 같이 바뀌어요.
+import { sfx, device } from '@platform';
+import { bus } from '../bus';
+import { getMe, applyMe, artBreed } from '../state';
+import { post } from '../net/api';
+import { h } from './dom';
+import { WEAR_ART, SLOT_ORDER, placeWear, wearUrl, hasWearArt, type WearData, type Mat } from '../game/wear';
+// @ts-ignore — 서버와 함께 쓰는 데이터
+import * as DATA from '@shared/data.js';
+
+type Item = { name: string; slot: string; stage: number; rarity: string };
+const ITEMS = DATA.ITEMS as Record<string, Item>;
+const STAGES = DATA.STAGES as { name: string }[];
+const SLOTS: [string, string, string][] = [['head', '👒', '모자'], ['face', '👓', '안경'], ['neck', '🧣', '목걸이'], ['body', '👕', '옷']];
+const RARITY_CLASS: Record<string, string> = { rare: 'rare', epic: 'epic' };
+const SLOT_EMOJI: Record<string, string> = Object.fromEntries(SLOTS.map(([k, e]) => [k, e]));
+
+const wearCache: Record<string, Promise<WearData | null>> = {};
+const loadWear = (breed: string) => (wearCache[breed] ??= fetch(`assets/dogs/${breed}/wear.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+const sizeCache: Record<string, { w: number; h: number }> = {};
+const imgSize = (url: string) => new Promise<{ w: number; h: number }>((res) => {
+  if (sizeCache[url]) return res(sizeCache[url]);
+  const im = new Image(); im.onload = () => res((sizeCache[url] = { w: im.naturalWidth, h: im.naturalHeight })); im.onerror = () => res({ w: 1, h: 1 }); im.src = url;
+});
+
+/** 강아지 정면 그림 + 입은 옷 (그림 좌표를 % 로 바꿔 얹어요) */
+export async function dressedDog(equip: Record<string, string>, cls = '') {
+  const breed = artBreed();
+  const box = h('div', { class: `dressed ${cls}` });
+  const base = h('img', { src: `assets/dogs/${breed}/pose_front.webp`, alt: '' }) as HTMLImageElement;
+  box.append(base);
+  const [wear, size] = await Promise.all([loadWear(breed), imgSize(`assets/dogs/${breed}/pose_front.webp`)]);
+  const fr = wear?.frames.pose_front;
+  if (!wear || !fr) return box;
+  const ids = (Object.values(equip).filter(hasWearArt) as string[]).sort((a, b) => SLOT_ORDER.indexOf(WEAR_ART[a].slot) - SLOT_ORDER.indexOf(WEAR_ART[b].slot));
+  for (const id of ids) {
+    const sz = await imgSize(wearUrl(id, 'f'));
+    const p = placeWear(wear, fr[0], fr.slice(1) as Mat, id, () => sz);
+    if (!p) continue;
+    const hgt = p.w * (sz.h / sz.w);
+    box.append(h('img', { class: 'acc', src: wearUrl(id, p.v), alt: '', style: {
+      left: `${((p.x - p.w / 2) / size.w) * 100}%`, top: `${((p.y - hgt / 2) / size.h) * 100}%`, width: `${(p.w / size.w) * 100}%`,
+      transform: `rotate(${p.rot}rad)${p.flip ? ' scaleX(-1)' : ''}`,
+    } }));
+  }
+  return box;
+}
+
+export interface ClosetUi { toast: (m: string) => void }
+
+export function closetWear(ui: ClosetUi) {
+  let slot = 'head';
+  const root = h('div', { class: 'closet' });
+  const stage = h('div', { class: 'closet-stage' });
+  const tabs = h('div', { class: 'seg' });
+  const grid = h('div', { class: 'wear-grid' });
+  root.append(stage, tabs, grid);
+
+  const drawDog = async () => { const d = await dressedDog(getMe()?.dog?.equip ?? {}); stage.replaceChildren(d); };
+  const draw = () => {
+    const me = getMe(); const dog = me?.dog; const owned: string[] = me?.user?.owned ?? [];
+    const equip: Record<string, string> = dog?.equip ?? {};
+    tabs.replaceChildren(...SLOTS.map(([k, em, name]) => h('button', { class: `puff ${slot === k ? 'on' : ''}`, onclick: () => { sfx.tab(); slot = k; draw(); } }, `${em} ${name}`)));
+    const mine = owned.filter((id) => ITEMS[id]?.slot === slot);
+    grid.replaceChildren(
+      ...(equip[slot] ? [h('button', { class: 'puff wear-cell off', onclick: () => void wear(null) }, h('span', { class: 'em' }, '🙅'), h('b', {}, '벗기'))] : []),
+      ...mine.map((id) => {
+        const it = ITEMS[id]; const on = equip[slot] === id; const young = (dog?.stage ?? 0) < it.stage;
+        return h('button', { class: `puff wear-cell ${on ? 'on' : ''} ${RARITY_CLASS[it.rarity] ?? ''} ${young ? 'locked' : ''}`, onclick: () => (young ? ui.toast(`${STAGES[it.stage]?.name ?? '더 크면'}(으)로 자라면 입을 수 있어요.`) : void wear(on ? null : id)) },
+          hasWearArt(id) ? h('img', { src: wearUrl(id, 'f'), alt: '' }) : h('span', { class: 'em' }, SLOT_EMOJI[slot]),
+          h('b', {}, it.name), on ? h('span', { class: 'tag' }, '입었어요') : null);
+      }),
+      ...(mine.length ? [] : [h('p', { class: 'note' }, '아직 이 자리에 입을 게 없어요. 상점·뽑기·선물로 모아 보세요!')]));
+  };
+  const wear = async (id: string | null) => {
+    try {
+      const res = await post('/equip', { slot, itemId: id });
+      applyMe(res); sfx.tap(); device.haptic('tap');
+      bus.emit('me:changed');
+      if (res.events?.length) bus.emit('events', res.events);
+      draw(); void drawDog();
+    } catch (err) { sfx.error(); ui.toast((err as Error).message); }
+  };
+  draw(); void drawDog();
+  return root;
+}

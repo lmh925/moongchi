@@ -29,7 +29,7 @@ export class RoomScene extends Phaser.Scene {
 
   constructor() { super('room'); }
 
-  visit: { owner: { id: number; nickname: string }; dog: { name: string; breed: string } } | null = null;
+  visit: { owner: { id: number; nickname: string }; dog: { name: string; breed: string; equip?: Record<string, string> } } | null = null;
 
   init(data: { visit?: RoomScene['visit'] }) { this.visit = data?.visit ?? null; }
 
@@ -70,6 +70,11 @@ export class RoomScene extends Phaser.Scene {
     const h = Phaser.Math.Clamp(H * 0.2, 130, 210);
     const { walk } = this.L;
     this.dog = new Dog(this, W * 0.55, (walk.y0 + walk.y1) / 2, this.breed, h);
+    // 👒 입은 옷 (꾸미기에서 바꾸면 바로 따라 바뀌어요)
+    const qs = new URLSearchParams(location.search).get('wear');
+    const myEquip = () => (qs ? Object.fromEntries(qs.split(',').map((id, i) => [`t${i}`, id])) : getMe()?.dog?.equip);
+    this.dog.setEquip(this.visit ? this.visit.dog.equip : myEquip());
+    if (!this.visit) this.off.push(bus.on('me:applied', () => this.dog.setEquip(myEquip())));
 
     // 밤 조명: 곱하기로 방 전체를 어둑하게, 가운데만 은은하게 (HTML 메뉴는 그대로 밝아요)
     this.light = this.add.rectangle(0, 0, W, H, 0xffffff).setOrigin(0).setDepth(1e6).setBlendMode(Phaser.BlendModes.MULTIPLY);

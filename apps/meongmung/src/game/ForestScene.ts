@@ -6,7 +6,7 @@
 import Phaser from 'phaser';
 import { sfx, device } from '@platform';
 import { bus } from '../bus';
-import { artBreed } from '../state';
+import { getMe, artBreed } from '../state';
 import { Dog, preloadDog } from './Dog';
 // @ts-ignore — 서버와 함께 쓰는 탐험 숲 규칙
 import { FOREST } from '@shared/data.js';
@@ -98,6 +98,7 @@ export class ForestScene extends Phaser.Scene {
     this.joyG = this.add.graphics().setDepth(2e5);
     this.dx = this.W / 2; this.dy = this.field.y1 - 60;
     this.dog = new Dog(this, this.dx, this.dy, artBreed(), 56);
+    this.dog.setEquip(getMe()?.dog?.equip);
     this.input.addPointer(2);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { if (this.joy.id < 0) { this.joy = { id: p.id, bx: p.x / this.dpr, by: p.y / this.dpr, x: 0, y: 0 }; } });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {

@@ -5,6 +5,8 @@
 // 견종 그림은 public/assets/dogs/<견종>/ 에 있고, 모든 견종이 같은 파일 이름을 써요 (tools/art/breed_build.py)
 import Phaser from 'phaser';
 import { INK } from './room';
+import { OUTFITS, hasOutfit, paintTorso, torsoLines } from './clothes';
+import { WEAR_ART, artId, SLOT_ORDER, placeWear, wearTex, wearUrl, hasWearArt, type WearData, type WearSlot, type Mat } from './wear';
 
 export type DogMood = 'idle' | 'walk' | 'eat' | 'brush' | 'pet' | 'hop' | 'sleep' | 'trick';
 
@@ -45,7 +47,7 @@ interface Rig {
 }
 
 // 모든 견종 공통 그림 이름
-const PARTS = ['body', 'tail', 'head_neutral', 'head_blink', 'head_happy', 'head_sleepy', 'head_surprised', 'head_sad'];
+const PARTS = ['body', 'tail', 'head_neutral', 'head_blink', 'head_happy', 'head_sleepy', 'head_surprised', 'head_sad', 'hf_neutral'];
 const FRAMES = [
   'walk_1', 'walk_2', 'walk_3', 'walk_4', 'walk_5', 'walk_6',
   'wf_1', 'wf_2', 'wf_3', 'wf_4', 'wf_5', 'wf_6', 'wb_1', 'wb_2', 'wb_3', 'wb_4', 'wb_5', 'wb_6',
@@ -59,6 +61,8 @@ const FRAME_GROUPS = ['turn', 'walk_front', 'walk_back', 'petted', 'run', 'jump'
 export function preloadDog(scene: Phaser.Scene, breed: string) {
   const base = `assets/dogs/${breed}/`;
   scene.load.json(`${breed}:rig`, `${base}rig.json`);
+  scene.load.json(`${breed}:wear`, `${base}wear.json`);
+  for (const id of new Set(Object.keys(WEAR_ART).map(artId))) for (const v of ['f', 's'] as const) if (!scene.textures.exists(wearTex(id, v))) scene.load.image(wearTex(id, v), wearUrl(id, v));
   for (const n of [...PARTS, ...ALL_FRAMES()]) scene.load.image(`${breed}:${n}`, `${base}${n}.webp`);
 }
 
@@ -93,6 +97,14 @@ export class Dog extends Phaser.GameObjects.Container {
   blinkUntil = 0;
   walkKind: 'side' | 'front' | 'back' = 'side';
   hopT = -1;
+  /** 입은 옷: 자리 → 아이템 id */
+  equip: Record<string, string> = {};
+  wear: WearData | null;
+  accs: Record<WearSlot, Phaser.GameObjects.Image>;
+  /** 몸 옷 (쉬기 리그 몸 위 / 프레임 그림 위) */
+  clothRig: Phaser.GameObjects.Image;
+  clothFrame: Phaser.GameObjects.Image;
+  curFrame = '';
 
   constructor(scene: Phaser.Scene, x: number, y: number, breed: string, height: number) {
     super(scene, x, y);
@@ -119,7 +131,12 @@ export class Dog extends Phaser.GameObjects.Container {
     this.torso = bodyImg;
     this.head = place(scene.add.image(0, 0, k('head_neutral')), R.parts.head_neutral, R.pivots.neck);
     this.frame = scene.add.image(0, 0, k('walk_1')).setOrigin(0.5, 1).setVisible(false);
-    this.view = scene.add.container(0, 0, [this.tail, this.torso, this.head, this.frame]).setScale(this.baseScale);
+    this.wear = (scene.cache.json.get(`${breed}:wear`) as WearData | undefined) ?? null;
+    const acc = () => scene.add.image(0, 0, '__DEFAULT').setVisible(false);
+    this.accs = { body: acc(), neck: acc(), face: acc(), head: acc() };
+    this.clothRig = acc(); this.clothFrame = acc();
+    // 순서: 꼬리·몸·몸옷·(프레임·몸옷)·목·머리·안경·모자 — 쉬는 자세에선 목걸이가 머리 밑으로 가요
+    this.view = scene.add.container(0, 0, [this.tail, this.torso, this.clothRig, this.frame, this.clothFrame, this.accs.neck, this.head, this.accs.body, this.accs.face, this.accs.head]).setScale(this.baseScale);
 
     const bw = (R.bodyBox[1] - R.bodyBox[0]) * this.baseScale;
     this.shadow = scene.add.ellipse(0, 0, bw * 0.8, 22, 0x5a3a28, 0.18);
@@ -192,6 +209,7 @@ export class Dog extends Phaser.GameObjects.Container {
 
   /** 프레임 그림 하나로 보여 줘요 (발밑 가운데 기준) */
   showFrame(n: string) {
+    this.curFrame = n;
     const k = `${this.breed}:${n}`;
     this.frame.setTexture(k);
     const f = this.info(n);
@@ -285,6 +303,7 @@ export class Dog extends Phaser.GameObjects.Container {
         if (this.mood === 'idle') this.showFrame('cheer');
       }
     }
+    this.syncWear();
     this.shadow.setScale(1 + this.view.y / 120, 1);
     // 밤엔 침대에서 쿨쿨
     this.zzz.setVisible(this.mood === 'sleep');
@@ -294,6 +313,68 @@ export class Dog extends Phaser.GameObjects.Container {
     }
     this.drawNeeds(t);
     this.setDepth(this.y);
+  }
+
+  setEquip(eq: Record<string, string> | null | undefined) { this.equip = { ...(eq ?? {}) }; this.syncWear(); }
+
+  /** 옷 아이템을 지금 모습(쉬기 리그 또는 프레임 그림)의 머리 자리에 맞춰요 */
+  syncWear() {
+    for (const a of Object.values(this.accs)) a.setVisible(false);
+    this.clothRig.setVisible(false); this.clothFrame.setVisible(false);
+    if (!this.wear) return;
+    this.syncCloth();
+    const ids = (Object.values(this.equip).filter(hasWearArt) as string[]).sort((a, b) => SLOT_ORDER.indexOf(WEAR_ART[a].slot) - SLOT_ORDER.indexOf(WEAR_ART[b].slot));
+    if (!ids.length) return;
+    let view: 's' | 'f' | 'b' = 's'; let m: Mat = [1, 0, 0, 0, 1, 0]; let ox: number; let oy: number;
+    if (this.frame.visible) {
+      const fr = this.wear.frames[this.curFrame];
+      if (!fr) return; // 머리 자리를 모르는 동작: 잠깐 숨겨요
+      view = fr[0]; m = fr.slice(1) as Mat;
+      ox = this.frame.x - this.frame.originX * this.frame.width; oy = this.frame.y - this.frame.originY * this.frame.height;
+    } else {
+      ox = this.head.x - this.head.originX * this.head.width; oy = this.head.y - this.head.originY * this.head.height;
+    }
+    const tex = this.scene.textures;
+    for (const id of ids) {
+      const slot = WEAR_ART[id].slot;
+      const size = (v: 'f' | 's') => { const src = tex.get(wearTex(id, v)).getSourceImage() as { width: number; height: number }; return { w: src.width, h: src.height }; };
+      const p = placeWear(this.wear, view, m, id, size);
+      if (!p || !tex.exists(wearTex(id, p.v))) continue;
+      const img = this.accs[slot];
+      img.setTexture(wearTex(id, p.v)).setOrigin(0.5).setPosition(ox + p.x, oy + p.y).setRotation(p.rot);
+      const k = p.w / img.width;
+      img.setScale(p.flip ? -k : k, k).setVisible(true);
+    }
+  }
+
+  /** 몸 옷: 지금 그림의 몸통을 옷 색·무늬로 칠한 그림을 얹어요 (처음 한 번 만들고 캐시) */
+  private syncCloth() {
+    const id = Object.values(this.equip).find(hasOutfit);
+    if (!this.wear || !id) return;
+    const tex = this.scene.textures;
+    const src = (k: string) => tex.get(k).getSourceImage() as HTMLImageElement;
+    if (this.frame.visible) {
+      const fr = this.wear.frames[this.curFrame];
+      if (!fr) return;
+      const key = `cloth:${this.breed}:${this.curFrame}:${id}`;
+      if (!tex.exists(key)) {
+        const img = src(`${this.breed}:${this.curFrame}`);
+        const m = fr.slice(1) as Mat;
+        const lines = torsoLines(this.wear, fr[0], m, img.height, img.height - 1);
+        const headKey = `${this.breed}:${fr[0] === 's' ? 'head_neutral' : 'hf_neutral'}`;
+        if (fr[0] !== 's' && !tex.exists(headKey)) return;
+        tex.addCanvas(key, paintTorso({ img, head: { img: src(headKey), m }, neckY: lines.neckY, legY: lines.legY }, OUTFITS[id!]));
+      }
+      this.clothFrame.setTexture(key).setOrigin(this.frame.originX, this.frame.originY).setPosition(this.frame.x, this.frame.y).setScale(2).setVisible(true);
+    } else {
+      const key = `cloth:${this.breed}:rig:${id}`;
+      if (!tex.exists(key)) {
+        const b = this.rig.parts.body; const neck = this.rig.pivots.neck[1] - b.y;
+        tex.addCanvas(key, paintTorso({ img: src(`${this.breed}:body`), head: null, neckY: neck - 6, legY: neck + (b.h - neck) * 0.62 }, OUTFITS[id!]));
+      }
+      this.clothRig.setTexture(key).setOrigin(this.torso.originX, this.torso.originY).setPosition(this.torso.x, this.torso.y)
+        .setScale(2 * this.torso.scaleX, 2 * this.torso.scaleY).setVisible(true);
+    }
   }
 
   private drawNeeds(t: number) {

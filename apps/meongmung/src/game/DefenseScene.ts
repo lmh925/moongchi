@@ -7,7 +7,7 @@
 import Phaser from 'phaser';
 import { sfx, device } from '@platform';
 import { bus } from '../bus';
-import { artBreed, artFor, getPet } from '../state';
+import { getMe, artBreed, artFor, getPet } from '../state';
 import { Dog, preloadDog } from './Dog';
 // @ts-ignore — 서버와 함께 쓰는 규칙
 import { DEFENSE, FOREST } from '@shared/data.js';
@@ -112,6 +112,7 @@ export class DefenseScene extends Phaser.Scene {
     const end = this.paths[0].pts.at(-1)!;
     this.hx = this.htx = end.x + this.T * 2.2; this.hy = this.hty = end.y - this.T * 0.6;
     this.hero = new Dog(this, this.hx, this.hy, artBreed(), this.T * 1.15);
+    this.hero.setEquip(getMe()?.dog?.equip);
     const lv = getPet().level;
     this.heroDmg = DEFENSE.hero.dmg[Math.min(2, Math.floor(lv / 10))];
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.tap(p.x / this.dpr, p.y / this.dpr));
