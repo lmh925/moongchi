@@ -614,3 +614,4 @@ button.ad-chip.on { background: var(--butter); }
 .dc-rename button { padding: 0 14px; border-radius: 14px; background: var(--pink); color: #fff; }
 .dog-card .link { background: none; border: 0; color: var(--ink-soft); text-decoration: underline; font-size: 15px; padding: 6px; }
 @media (prefers-reduced-motion: reduce) { .lvup-stage .rays, .lvup-stage img, .dc-gift, .profile .badge.gift { animation: none; } .pop-confetti { display: none; } }
+.badge[hidden] { display: none; }
