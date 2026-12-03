@@ -5,12 +5,13 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [out, breeds, frames, items, cell = '200'] = process.argv.slice(2);
+const CROP = process.env.CROP === '1'; // 머리 둘레만 크게
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage();
   p.on('pageerror', (e) => console.error(e.message));
   await p.goto('http://localhost:5179/assets/wear/crown_f.webp');
-  const url = await p.evaluate(async ({ breeds, frames, items, cell }) => {
+  const url = await p.evaluate(async ({ breeds, frames, items, cell, CROP }) => {
     const W = await import('/src/game/wear.ts');
     const load = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
     const rows = [];
@@ -34,7 +35,15 @@ const [out, breeds, frames, items, cell = '200'] = process.argv.slice(2);
           g.drawImage(dog, 0, 0);
           if (L) put(L.front);
           g.fillStyle = '#000'; g.font = '28px sans-serif'; g.fillText(`${breed} ${fr} ${id}`, 6, 30 - pad);
-          row.push(c);
+          if (CROP) { // 머리 그림 자리 둘레만 잘라요
+            const [, a, b2, c2, d2, e2, f2] = f; const hd = heads[hv];
+            const xs = [0, hd.width].flatMap((x) => [0, hd.height].map((y) => a * x + b2 * y + c2));
+            const ys = [0, hd.width].flatMap((x) => [0, hd.height].map((y) => d2 * x + e2 * y + f2));
+            const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys) + pad, y1 = Math.max(...ys) + pad;
+            const m = (x1 - x0) * 0.35; const cc = document.createElement('canvas'); const W = x1 - x0 + 2 * m; cc.width = W; cc.height = W;
+            cc.getContext('2d').drawImage(c, x0 - m, y0 - m - (W - (y1 - y0) - 2 * m) / 2 - m * 0.3, W, W, 0, 0, W, W);
+            row.push(cc);
+          } else row.push(c);
         }
         rows.push(row);
       }
@@ -44,7 +53,7 @@ const [out, breeds, frames, items, cell = '200'] = process.argv.slice(2);
     const g = out.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, out.width, out.height);
     rows.forEach((r, y) => r.forEach((c, x) => { const k = Math.min(cell / c.width, cell / c.height); g.drawImage(c, x * cell, y * cell, c.width * k, c.height * k); }));
     return out.toDataURL('image/png');
-  }, { breeds: breeds.split(','), frames: frames.split(','), items: items.split(','), cell: +cell });
+  }, { breeds: breeds.split(','), frames: frames.split(','), items: items.split(','), cell: +cell, CROP });
   fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
   await b.close();
 })();
