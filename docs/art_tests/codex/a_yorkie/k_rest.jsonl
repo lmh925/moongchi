@@ -1,0 +1,3 @@
+{"type":"thread.started","thread_id":"01a23a88-4d38-7361-9919-e144b28c9c36"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’ll use the imagegen skill and the attached Yorkie reference to generate the six-pose rest sheet, then check the PNG before saving it."}}
